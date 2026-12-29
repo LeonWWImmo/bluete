@@ -1,0 +1,59 @@
+import {
+  mapValues,
+  type NutrientKey,
+  type NutrientTotals,
+  type NutrientValues,
+  type ValueKey,
+} from './nutrients';
+
+/** Zahl für Lebensmittel aus der Datenbank, "ean:…" für gescannte Produkte. */
+export type FoodId = number | `ean:${string}`;
+
+/**
+ * Die Nährwerte werden mitgespeichert. So bleiben alte Tage gleich,
+ * auch wenn die Datenbank später aktualisiert wird.
+ */
+export interface MealItem {
+  foodId: FoodId;
+  name: string;
+  grams: number;
+  per100: NutrientValues;
+}
+
+/** `waiting`: Foto oder Code gespeichert, Auswertung folgt bei Empfang. */
+export type MealStatus = 'waiting' | 'review' | 'ready';
+
+export interface Meal {
+  id: string;
+  /** Lokaler Kalendertag, YYYY-MM-DD. */
+  day: string;
+  eatenAt: number;
+  title: string;
+  items: MealItem[];
+  status: MealStatus;
+  photoId?: string;
+  pendingCode?: string;
+  /** Fehlgeschlagene Auswertungen, nach drei Versuchen ist Handarbeit gefragt. */
+  failedAttempts?: number;
+}
+
+export const emptyTotals = (): NutrientTotals => mapValues(() => 0);
+
+export function sumItems(items: readonly MealItem[]): NutrientTotals {
+  return mapValues((key) =>
+    items.reduce((sum, item) => sum + ((item.per100[key] ?? 0) * item.grams) / 100, 0),
+  );
+}
+
+export const sumMeals = (meals: readonly Meal[]) => sumItems(meals.flatMap((meal) => meal.items));
+
+/** Anteil am Tagesbedarf, 1 = gedeckt. */
+export const shareOf = (totals: NutrientTotals, targets: NutrientTotals, key: ValueKey) =>
+  targets[key] > 0 ? totals[key] / targets[key] : 0;
+
+/** Lebensmittel, für die ein Wert in der Quelle fehlt. */
+export const itemsWithoutValue = (items: readonly MealItem[], key: NutrientKey) =>
+  items.filter((item) => item.per100[key] === null);
+
+export const scaleItems = (items: readonly MealItem[], factor: number): MealItem[] =>
+  items.map((item) => ({ ...item, grams: Math.max(1, Math.round(item.grams * factor)) }));
