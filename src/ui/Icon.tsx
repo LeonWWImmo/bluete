@@ -1,0 +1,37 @@
+const PATHS = {
+  back: 'm15 5-7 7 7 7',
+  camera: 'M4 8h3l1.6-2.5h6.8L17 8h3v11H4zM15.4 13.2a3.4 3.4 0 1 1-6.8 0 3.4 3.4 0 0 1 6.8 0',
+  check: 'm5 12.5 4.5 4.5L19 7.5',
+  cloud:
+    'M7 17.5a4 4 0 0 1-.5-7.9 5.5 5.5 0 0 1 10.6.9A3.5 3.5 0 0 1 17 17.5M12 20v-7M9.5 15.2 12 12.7l2.5 2.5',
+  forward: 'm9 5 7 7-7 7',
+  garden: 'M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h5v5h-5z',
+  home: 'M4 11.5 12 5l8 6.5V19H4z',
+  image: 'M4 5h16v14H4zM4 16l4.5-4.5L13 16l3-3 4 4M15.5 9.2a.8.8 0 1 1 0-.1',
+  list: 'M5 7h14M5 12h14M5 17h9',
+  minus: 'M5 12h14',
+  person: 'M15.5 8.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0M5 19.5c.8-3.6 3.6-5.2 7-5.2s6.2 1.6 7 5.2',
+  plus: 'M12 5v14M5 12h14',
+  search: 'M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0M15.5 15.5l4 4',
+  trash: 'M5 7h14M9.5 7V4.5h5V7M7 7l.8 12.500h8.4L17 7M10.300 10.500v5.500M13.700 10.500v5.500',
+} as const;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
