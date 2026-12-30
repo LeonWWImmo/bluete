@@ -150,6 +150,7 @@ export function CaptureScreen() {
 
   return (
     <main className="screen capture">
+      <h1 className="visually-hidden">Essen aufnehmen</h1>
       <div className="viewfinder">
         <video ref={videoRef} playsInline muted hidden={camera !== 'ready'} />
         {camera === 'unavailable' && (

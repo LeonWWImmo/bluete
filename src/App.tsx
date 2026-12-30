@@ -2,8 +2,14 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect } from 'react';
 import { loadProfile } from './data/repository';
 import { dayKey, isDayKey } from './domain/days';
-import { dailyNeeds, type Profile } from './domain/needs';
+import { findMarker, type Person } from './domain/bloodMarkers';
+import { ageOf, dailyNeeds, phaseOf, type Profile } from './domain/needs';
+import { findTheme } from './domain/themes';
 import { useRoute, type Route } from './router';
+import { BodyScreen } from './screens/body/BodyScreen';
+import { MarkerScreen } from './screens/body/MarkerScreen';
+import { MarkersScreen } from './screens/body/MarkersScreen';
+import { ThemeScreen } from './screens/body/ThemeScreen';
 import { CaptureScreen } from './screens/CaptureScreen';
 import { GardenScreen } from './screens/GardenScreen';
 import { MealScreen } from './screens/MealScreen';
@@ -17,6 +23,8 @@ import { Nav } from './ui/Nav';
 
 function CurrentScreen({ route: { screen, param }, profile }: { route: Route; profile: Profile }) {
   const { targets } = dailyNeeds(profile);
+  const age = ageOf(profile);
+  const person: Person = { sex: profile.sex, age, phase: phaseOf(profile, age) };
   const day = param && isDayKey(param) ? param : dayKey(new Date());
   switch (screen) {
     case 'heute':
@@ -26,17 +34,38 @@ function CurrentScreen({ route: { screen, param }, profile }: { route: Route; pr
     case 'aufnehmen':
       return <CaptureScreen />;
     case 'suchen':
-      return <SearchScreen mealId={param} />;
+      return <SearchScreen mealId={param === day ? undefined : param} day={day} />;
     case 'mahlzeit':
       return <MealScreen key={param} id={param ?? ''} targets={targets} />;
     case 'garten':
       return <GardenScreen targets={targets} />;
+    case 'koerper': {
+      const theme = findTheme(param);
+      return theme ? (
+        <ThemeScreen key={theme.id} theme={theme} targets={targets} person={person} />
+      ) : (
+        <BodyScreen targets={targets} person={person} />
+      );
+    }
+    case 'blutwerte':
+      return <MarkersScreen person={person} />;
+    case 'blutwert': {
+      const marker = findMarker(param);
+      return marker ? (
+        <MarkerScreen key={marker.id} marker={marker} person={person} targets={targets} />
+      ) : (
+        <MarkersScreen person={person} />
+      );
+    }
     case 'bedarf':
       return <NeedsScreen profile={profile} />;
   }
 }
 
-const SCREENS_WITHOUT_NAV = ['aufnehmen', 'suchen', 'mahlzeit'];
+const SCREENS_WITHOUT_NAV = ['aufnehmen', 'suchen', 'mahlzeit', 'blutwerte', 'blutwert', 'bedarf'];
+
+const hasNav = ({ screen, param }: Route) =>
+  !SCREENS_WITHOUT_NAV.includes(screen) && !(screen === 'koerper' && findTheme(param));
 
 export function App() {
   const route = useRoute();
@@ -49,7 +78,7 @@ export function App() {
       {profile && (
         <>
           <CurrentScreen route={route} profile={profile} />
-          {!SCREENS_WITHOUT_NAV.includes(route.screen) && <Nav current={route.screen} />}
+          {hasNav(route) && <Nav current={route.screen} />}
         </>
       )}
     </div>

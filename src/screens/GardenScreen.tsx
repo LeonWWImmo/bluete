@@ -1,8 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { mealsBetween } from '../data/repository';
+import { allSupplements, mealsBetween } from '../data/repository';
 import { dayKey, formatMonth, monthGrid, parseDay } from '../domain/days';
-import { sharesByDay, shortages } from '../domain/garden';
+import { isComplete, sharesByDay, shortages } from '../domain/garden';
 import type { NutrientTotals } from '../domain/nutrients';
 import { hrefFor } from '../router';
 import { Bloom } from '../ui/Bloom';
@@ -20,9 +20,12 @@ export function GardenScreen({ targets }: { targets: NutrientTotals }) {
   const [first] = days;
   const last = days[days.length - 1];
   const meals = useLiveQuery(() => mealsBetween(first, last), [first, last]);
-  const shares = sharesByDay(meals ?? [], targets);
-  // Der laufende Tag ist noch offen und zählt nicht als zu kurz.
-  const finished = [...shares].filter(([day]) => day !== today).map(([, dayShares]) => dayShares);
+  const supplements = useLiveQuery(allSupplements);
+  const shares = sharesByDay(meals ?? [], targets, supplements);
+  // Der laufende Tag ist noch offen, bei halb eingetragenen Tagen wäre jede Lücke geraten.
+  const finished = [...shares]
+    .filter(([day, dayShares]) => day !== today && isComplete(dayShares))
+    .map(([, dayShares]) => dayShares);
   const short = shortages(finished);
   const isCurrentMonth = last >= today;
 
@@ -91,12 +94,15 @@ export function GardenScreen({ targets }: { targets: NutrientTotals }) {
         {short.length === 0 ? (
           <p>
             {finished.length === 0
-              ? 'Ab dem zweiten Tag siehst du hier, was dir oft fehlt.'
+              ? 'Sobald ein ganzer Tag eingetragen ist, siehst du hier ab dem nächsten Tag, was dir oft fehlt.'
               : 'Nichts kam diesen Monat zu kurz.'}
           </p>
         ) : (
           <>
-            <p>Tage mit weniger als 70 % des Bedarfs, von {finished.length}</p>
+            <p>
+              Weniger als 70 % des Bedarfs, von {finished.length} vollständigen{' '}
+              {finished.length === 1 ? 'Tag' : 'Tagen'}
+            </p>
             {short.map(({ label, days: count }) => (
               <div key={label}>
                 <span>{label}</span>

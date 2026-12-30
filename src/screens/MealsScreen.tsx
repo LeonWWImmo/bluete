@@ -1,7 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../data/db';
 import { createMeal, mealsOfDay, recentMeals } from '../data/repository';
-import { dayKey, formatDate, formatTime, formatWeekday, parseDay } from '../domain/days';
+import {
+  dayKey,
+  formatDate,
+  formatTime,
+  formatWeekday,
+  parseDay,
+  shiftDay,
+  timeOnDay,
+} from '../domain/days';
 import { sumItems, type Meal } from '../domain/meals';
 import { hrefFor, redirect } from '../router';
 import { PhotoImage } from '../ui/PhotoImage';
@@ -37,25 +45,24 @@ function MealRow({ meal }: { meal: Meal }) {
   );
 }
 
-const shiftDay = (day: string, offset: number) => {
-  const date = parseDay(day);
-  date.setDate(date.getDate() + offset);
-  return dayKey(date);
-};
-
 export function MealsScreen({ day }: { day: string }) {
   const meals = useLiveQuery(() => mealsOfDay(day), [day]);
   const recent = useLiveQuery(() => recentMeals(), []);
   const today = dayKey(new Date());
   const isToday = day === today;
 
-  const eatAgain = ({ title, items }: Meal) => createMeal({ title, items, status: 'ready' });
+  const eatAgain = ({ title, items }: Meal) =>
+    createMeal({ title, items, status: 'ready', eatenAt: timeOnDay(day) });
 
   return (
     <main className="screen meals">
       <header className="screen-header">
         <h1>Essen</h1>
-        <a href={hrefFor('suchen')} className="round-button" aria-label="Lebensmittel suchen">
+        <a
+          href={hrefFor('suchen', isToday ? undefined : day)}
+          className="round-button"
+          aria-label="Lebensmittel suchen"
+        >
           <Icon name="search" />
         </a>
       </header>
@@ -89,9 +96,9 @@ export function MealsScreen({ day }: { day: string }) {
         <MealRow key={meal.id} meal={meal} />
       ))}
 
-      {isToday && recent && recent.length > 0 && (
+      {recent && recent.length > 0 && (
         <section>
-          <h2>Nochmals essen</h2>
+          <h2>{isToday ? 'Nochmals essen' : 'Nachtragen'}</h2>
           <div className="again">
             {recent.map((meal) => (
               <button

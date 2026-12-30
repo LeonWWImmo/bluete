@@ -1,16 +1,24 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { mealsOfDay } from '../data/repository';
+import { allSupplements, mealsOfDay } from '../data/repository';
 import { dayKey, formatDate, formatWeekday, parseDay } from '../domain/days';
-import { itemsWithoutValue, shareOf, sumItems, sumMeals, type Meal } from '../domain/meals';
+import {
+  addTotals,
+  itemsWithoutValue,
+  shareOf,
+  sumItems,
+  sumMeals,
+  type Meal,
+} from '../domain/meals';
 import {
   mapValues,
-  nutrientByKey,
+  VALUE_INFO,
   NUTRIENTS,
   type MacroKey,
   type NutrientKey,
   type NutrientTotals,
 } from '../domain/nutrients';
+import { supplementTotals } from '../domain/supplements';
 import { hrefFor } from '../router';
 import { Bloom, Heart } from '../ui/Bloom';
 import { formatList, formatNumber, formatPercent } from '../ui/format';
@@ -23,6 +31,9 @@ const MACROS: readonly [key: MacroKey, label: string][] = [
   ['fiber', 'Ballaststoffe'],
 ];
 const LOW_SHARE = 0.7;
+
+/** Vitamin D kommt vor allem von der Sonne. Es wäre sonst jeden Tag die erste Lücke. */
+const NOT_FROM_FOOD: readonly NutrientKey[] = ['D'];
 
 interface DayProps {
   meals: Meal[];
@@ -40,10 +51,11 @@ function DaySummary({ meals, totals, targets }: DayProps) {
     );
   }
   const open = Math.round(targets.kcal - totals.kcal);
-  const lowest = NUTRIENTS.map(({ key, label }) => ({
-    label,
-    share: shareOf(totals, targets, key),
-  }))
+  const lowest = NUTRIENTS.filter(({ key }) => !NOT_FROM_FOOD.includes(key))
+    .map(({ key, label }) => ({
+      label,
+      share: shareOf(totals, targets, key),
+    }))
     .filter(({ share }) => share < LOW_SHARE)
     .sort((a, b) => a.share - b.share)
     .slice(0, 3)
@@ -58,7 +70,7 @@ function DaySummary({ meals, totals, targets }: DayProps) {
       <p>
         {lowest.length > 0
           ? `Am weitesten offen: ${formatList(lowest)}`
-          : 'Alle zwölf Nährstoffe sind gut gedeckt'}
+          : 'Alle Nährstoffe aus dem Essen sind gut gedeckt'}
       </p>
     </>
   );
@@ -69,8 +81,9 @@ function NutrientDetail({
   meals,
   totals,
   targets,
-}: DayProps & { nutrient: NutrientKey }) {
-  const { label, unit } = nutrientByKey(nutrient);
+  fromSupplements,
+}: DayProps & { nutrient: NutrientKey; fromSupplements: number }) {
+  const { label, unit } = VALUE_INFO[nutrient];
   const best = meals
     .map((meal) => ({ title: meal.title, amount: sumItems(meal.items)[nutrient] }))
     .sort((a, b) => b.amount - a.amount)
@@ -86,8 +99,10 @@ function NutrientDetail({
       </h2>
       <p>
         {formatNumber(totals[nutrient])} von {formatNumber(targets[nutrient])} {unit}
+        {fromSupplements > 0 && `, davon ${formatNumber(fromSupplements)} ${unit} aus Präparaten`}
         {best && `, am meisten aus ${best.title}`}
         {unknown > 0 && `. Bei ${unknown} ${unknown === 1 ? 'Zutat' : 'Zutaten'} fehlt der Wert`}
+        {nutrient === 'D' && '. Im Sommer bildet die Haut das meiste selbst'}
       </p>
     </>
   );
@@ -119,9 +134,11 @@ function OpenMeals({ meals }: { meals: Meal[] }) {
 export function TodayScreen({ day, targets }: { day: string; targets: NutrientTotals }) {
   const [selected, setSelected] = useState<NutrientKey | null>(null);
   const meals = useLiveQuery(() => mealsOfDay(day), [day]);
-  if (!meals) return <main className="screen today" />;
+  const supplements = useLiveQuery(allSupplements);
+  if (!meals || !supplements) return <main className="screen today" />;
 
-  const totals = sumMeals(meals);
+  const supplemented = supplementTotals(supplements, day);
+  const totals = addTotals(sumMeals(meals), supplemented);
   const shares = mapValues((key) => shareOf(totals, targets, key));
   const date = parseDay(day);
   const isToday = day === dayKey(new Date());
@@ -131,6 +148,9 @@ export function TodayScreen({ day, targets }: { day: string; targets: NutrientTo
       <header className="screen-header">
         <h1>{isToday ? 'Heute' : formatWeekday(date)}</h1>
         <span>{isToday ? `${formatWeekday(date)}, ${formatDate(date)}` : formatDate(date)}</span>
+        <a href={hrefFor('bedarf')} className="round-button" aria-label="Dein Bedarf">
+          <Icon name="person" />
+        </a>
       </header>
       <svg className="today-bloom" viewBox="0 0 390 392" aria-label="Tagesblüte">
         <g transform="translate(195 196)">
@@ -154,22 +174,28 @@ export function TodayScreen({ day, targets }: { day: string; targets: NutrientTo
       </svg>
       <section className="today-text" aria-live="polite">
         {selected ? (
-          <NutrientDetail nutrient={selected} meals={meals} totals={totals} targets={targets} />
+          <NutrientDetail
+            nutrient={selected}
+            meals={meals}
+            totals={totals}
+            targets={targets}
+            fromSupplements={supplemented[selected]}
+          />
         ) : (
           <DaySummary meals={meals} totals={totals} targets={targets} />
         )}
       </section>
-      <dl className="macros">
+      <ul className="macros">
         {MACROS.map(([key, label]) => (
-          <div key={key}>
-            <dt>{label}</dt>
-            <dd>
+          <li key={key}>
+            <span>{label}</span>
+            <span>
               <b>{Math.round(totals[key])}</b> / {targets[key]} g
-            </dd>
+            </span>
             <progress value={Math.min(1, shares[key])} aria-label={label} />
-          </div>
+          </li>
         ))}
-      </dl>
+      </ul>
       <OpenMeals meals={meals} />
     </main>
   );

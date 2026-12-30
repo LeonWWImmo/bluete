@@ -1,28 +1,42 @@
 import { useSyncExternalStore } from 'react';
 
-export type Screen = 'heute' | 'essen' | 'aufnehmen' | 'suchen' | 'mahlzeit' | 'garten' | 'bedarf';
-
-const SCREENS: readonly string[] = [
+const SCREENS = [
   'heute',
   'essen',
   'aufnehmen',
   'suchen',
   'mahlzeit',
   'garten',
+  'koerper',
+  'blutwerte',
+  'blutwert',
   'bedarf',
-];
+] as const;
+
+export type Screen = (typeof SCREENS)[number];
+
+const isScreen = (name: string): name is Screen => (SCREENS as readonly string[]).includes(name);
 
 export interface Route {
   screen: Screen;
-  /** Kalendertag oder ID der Mahlzeit, je nach Bildschirm. */
+  /** Kalendertag, Mahlzeit, Thema oder Blutwert, je nach Bildschirm. */
   param?: string;
+}
+
+/** Kaputte Adressen dürfen die App nicht anhalten. */
+function decode(text: string): string {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
 }
 
 /** Adressen im #-Teil: Damit funktioniert die Zurück-Geste, und die App braucht keinen Server. */
 export function parseRoute(hash: string): Route {
   const [screen, param] = hash.replace(/^#\/?/, '').split('/');
-  if (!SCREENS.includes(screen)) return { screen: 'heute' };
-  return { screen: screen as Screen, ...(param && { param: decodeURIComponent(param) }) };
+  if (!isScreen(screen)) return { screen: 'heute' };
+  return { screen, ...(param && { param: decode(param) }) };
 }
 
 export const hrefFor = (screen: Screen, param?: string) =>

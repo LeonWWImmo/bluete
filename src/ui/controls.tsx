@@ -1,4 +1,38 @@
+import { useState } from 'react';
+import { goBack } from '../router';
 import { Icon } from './Icon';
+
+export const BackButton = () => (
+  <button type="button" className="round-button" aria-label="Zurück" onClick={goBack}>
+    <Icon name="back" />
+  </button>
+);
+
+interface DecimalInputProps {
+  label: string;
+  unit?: string;
+  value: string;
+  onChange: (value: string) => void;
+}
+
+/** Text statt type="number": So geht auf jedem Handy das Komma. */
+export function DecimalInput({ label, unit, value, onChange }: DecimalInputProps) {
+  return (
+    <label className="field">
+      {label}
+      <span>
+        <input
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+        />
+        {unit}
+      </span>
+    </label>
+  );
+}
 
 interface SliderProps {
   label: string;
@@ -64,10 +98,16 @@ interface GramsInputProps {
 }
 
 export function GramsInput({ grams, onChange }: GramsInputProps) {
-  const set = (value: number) => onChange(Math.max(1, Math.min(MAX_GRAMS, Math.round(value) || 1)));
+  // Beim Tippen darf das Feld kurz leer sein, die letzte gültige Menge bleibt solange stehen.
+  const [draft, setDraft] = useState<string | null>(null);
+  const set = (value: number) => onChange(Math.max(1, Math.min(MAX_GRAMS, Math.round(value))));
+  const step = (value: number) => {
+    setDraft(null);
+    set(value);
+  };
   return (
     <div className="grams">
-      <button type="button" aria-label="Weniger" onClick={() => set(grams - stepFor(grams - 1))}>
+      <button type="button" aria-label="Weniger" onClick={() => step(grams - stepFor(grams - 1))}>
         <Icon name="minus" />
       </button>
       <label>
@@ -75,13 +115,18 @@ export function GramsInput({ grams, onChange }: GramsInputProps) {
           type="number"
           inputMode="numeric"
           aria-label="Menge in Gramm"
-          value={grams}
-          onFocus={(event) => event.target.select()}
-          onChange={(event) => set(Number(event.target.value))}
+          value={draft ?? grams}
+          onClick={(event) => event.currentTarget.select()}
+          onChange={(event) => {
+            const value = Number(event.target.value);
+            setDraft(event.target.value);
+            if (value > 0) set(value);
+          }}
+          onBlur={() => setDraft(null)}
         />
         g
       </label>
-      <button type="button" aria-label="Mehr" onClick={() => set(grams + stepFor(grams))}>
+      <button type="button" aria-label="Mehr" onClick={() => step(grams + stepFor(grams))}>
         <Icon name="plus" />
       </button>
     </div>

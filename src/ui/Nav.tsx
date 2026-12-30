@@ -6,7 +6,7 @@ const TABS: readonly [screen: Screen, icon: IconName, label: string][] = [
   ['essen', 'list', 'Essen'],
   ['aufnehmen', 'camera', 'Essen aufnehmen'],
   ['garten', 'garden', 'Garten'],
-  ['bedarf', 'person', 'Bedarf'],
+  ['koerper', 'body', 'Körper'],
 ];
 
 export function Nav({ current }: { current: Screen }) {

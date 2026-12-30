@@ -7,10 +7,13 @@
   --apricot-ground: #fbe0c6;
   --butter: #f5d98b;
   --lilac: #c3b0ea;
+  --lilac-ground: #e6dff5;
   --muted-on-green: #c9d8cc;
   --muted-on-light: #46604f;
   --line: #12382c2b;
   --danger: #9c2f3f;
+  --warning: #86540a;
+  --good: #26664a;
   --serif: 'Brygada 1918', Georgia, serif;
   --gutter: 24px;
   --safe-top: env(safe-area-inset-top, 0px);
@@ -47,6 +50,8 @@ h2 {
   letter-spacing: -0.02em;
   line-height: 1.1;
   text-wrap: balance;
+  hyphens: auto;
+  overflow-wrap: break-word;
 }
 
 p {
@@ -87,6 +92,14 @@ img,
 svg,
 video {
   display: block;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 [hidden] {

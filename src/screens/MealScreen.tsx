@@ -12,13 +12,15 @@ import type { CloudState } from '../services/cloudRecognition';
 import { processQueue } from '../services/queue';
 import { PhotoImage } from '../ui/PhotoImage';
 import { Bloom } from '../ui/Bloom';
-import { GramsInput } from '../ui/controls';
+import { BackButton, GramsInput } from '../ui/controls';
 import { formatList, formatNumber, formatPercent } from '../ui/format';
 import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
 
 /** Eine Mahlzeit deckt selten alles: Hier füllt schon ein Drittel des Tagesbedarfs das Blatt. */
 const FULL_PETAL_SHARE = 1 / 3;
+/** Beschriftung nie hinter dem runden Foto. */
+const LABEL_DISTANCE = 128;
 const PORTION_STEP = 1.1;
 
 const WAITING_TEXT: Record<CloudState, readonly [title: string, text: string]> = {
@@ -161,9 +163,7 @@ export function MealScreen({ id, targets }: { id: string; targets: NutrientTotal
     return (
       <main className="screen meal">
         <header className="toolbar">
-          <button type="button" className="round-button" aria-label="Zurück" onClick={goBack}>
-            <Icon name="back" />
-          </button>
+          <BackButton />
         </header>
         <p className="empty">Diese Mahlzeit gibt es nicht mehr.</p>
       </main>
@@ -184,9 +184,7 @@ export function MealScreen({ id, targets }: { id: string; targets: NutrientTotal
   return (
     <main className="screen meal">
       <header className="toolbar">
-        <button type="button" className="round-button" aria-label="Zurück" onClick={goBack}>
-          <Icon name="back" />
-        </button>
+        <BackButton />
         <input
           type="datetime-local"
           aria-label="Zeitpunkt"
@@ -207,6 +205,7 @@ export function MealScreen({ id, targets }: { id: string; targets: NutrientTotal
         </button>
       </header>
 
+      <h1 className="visually-hidden">{meal.title}</h1>
       <div className="meal-plate">
         <svg viewBox="0 0 390 372" aria-hidden="true">
           <g transform="translate(195 186)">
@@ -217,7 +216,11 @@ export function MealScreen({ id, targets }: { id: string; targets: NutrientTotal
               innerRadius={isEmptyPlate ? 96 : 110}
               widthFactor={0.27}
               animate
-              labels={isEmptyPlate ? undefined : { size: 13, distance: (length) => length + 11 }}
+              labels={
+                isEmptyPlate
+                  ? undefined
+                  : { size: 13, distance: (length) => Math.max(LABEL_DISTANCE, length + 11) }
+              }
             />
           </g>
         </svg>

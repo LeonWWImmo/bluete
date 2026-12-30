@@ -1,5 +1,14 @@
-import { ageOf, allowedGoals, dailyNeeds, MIN_AGE, type Goal, type Profile } from '../domain/needs';
-import { mapValues, nutrientByKey } from '../domain/nutrients';
+import {
+  ageOf,
+  allowedGoals,
+  dailyNeeds,
+  MIN_AGE,
+  phaseOf,
+  type Goal,
+  type Phase,
+  type Profile,
+} from '../domain/needs';
+import { mapValues, VALUE_INFO } from '../domain/nutrients';
 import { Bloom, Heart } from '../ui/Bloom';
 import { Segments, Slider } from '../ui/controls';
 import { formatNumber } from '../ui/format';
@@ -9,6 +18,12 @@ const GOAL_LABELS: Record<Goal, string> = {
   halten: 'Halten',
   zunehmen: 'Zunehmen',
 };
+
+const PHASES: readonly (readonly [Phase, string])[] = [
+  ['periode', 'Mit Periode'],
+  ['ohne', 'Ohne Periode'],
+  ['danach', 'Menopause'],
+];
 
 const ACTIVITY_LEVELS: readonly [upTo: number, text: string][] = [
   [1.35, 'Fast nur sitzend'],
@@ -43,7 +58,7 @@ export function ProfileForm({ profile, onChange }: ProfileFormProps) {
             labels={{
               size: 13,
               distance: () => 158,
-              text: (key) => `${formatNumber(targets[key])} ${nutrientByKey(key).unit}`,
+              text: (key) => `${formatNumber(targets[key])} ${VALUE_INFO[key].unit}`,
             }}
           >
             <Heart progress={1} value={formatNumber(targets.kcal)} caption="kcal" radius={50} />
@@ -71,6 +86,14 @@ export function ProfileForm({ profile, onChange }: ProfileFormProps) {
         value={profile.sex}
         onChange={(sex) => set({ sex })}
       />
+      {profile.sex === 'w' && (
+        <Segments
+          label="Zyklus"
+          options={PHASES}
+          value={phaseOf(profile, age)}
+          onChange={(phase) => set({ phase })}
+        />
+      )}
       <Slider
         label="Gewicht"
         unit="kg"

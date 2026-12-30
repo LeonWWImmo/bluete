@@ -1,5 +1,5 @@
 import { useId, type KeyboardEvent, type ReactNode } from 'react';
-import { nutrientByKey, type NutrientKey } from '../domain/nutrients';
+import { VALUE_INFO, type NutrientKey } from '../domain/nutrients';
 import {
   buildPetals,
   petalPath,
@@ -76,7 +76,7 @@ export function Bloom({
     onSelect && {
       role: 'button',
       tabIndex: 0,
-      'aria-label': `${nutrientByKey(key).label}, ${formatPercent(shares[key])}`,
+      'aria-label': `${VALUE_INFO[key].label}, ${formatPercent(shares[key])}`,
       'aria-pressed': selected === key,
       onClick: () => onSelect(key),
       onKeyDown: (event: KeyboardEvent) => {
@@ -166,7 +166,7 @@ export function Heart({ progress, value, caption, radius = 45 }: HeartProps) {
           />
         );
       })}
-      <text className="bloom-value" y="6">
+      <text className="bloom-value" y="6" fontSize={value.length > 5 ? 22 : 27}>
         {value}
       </text>
       <text className="bloom-caption" y="21">

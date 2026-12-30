@@ -23,7 +23,11 @@ export function BackupSection() {
     if (!file) return;
     try {
       const count = await importBackup(await file.text());
-      setMessage(count === 0 ? 'Es war schon alles da.' : `${count} Mahlzeiten ergänzt.`);
+      setMessage(
+        count === 0
+          ? 'Es war schon alles da.'
+          : `${count} ${count === 1 ? 'Eintrag' : 'Einträge'} ergänzt.`,
+      );
     } catch {
       setMessage('Diese Datei ist keine Sicherung aus dieser App.');
     }

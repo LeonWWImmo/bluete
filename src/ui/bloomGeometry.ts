@@ -1,7 +1,9 @@
-import { NUTRIENTS, type NutrientKey } from '../domain/nutrients';
+import { NUTRIENTS, type NutrientKey, type ValueKey } from '../domain/nutrients';
 
 /** Farbe je Blatt: [Spitze, Ansatz]. Vitamine rosa bis apricot, Mineralstoffe lila bis blau. */
-const COLORS: Record<NutrientKey, readonly [tip: string, base: string]> = {
+type PetalColors = readonly [tip: string, base: string];
+
+const COLORS: Record<NutrientKey, PetalColors> = {
   C: ['#fbd5d6', '#e07f97'],
   D: ['#fcdccb', '#e88d7c'],
   B12: ['#f9c9d3', '#d56b8c'],
@@ -16,7 +18,32 @@ const COLORS: Record<NutrientKey, readonly [tip: string, base: string]> = {
   I: ['#d9d5f7', '#9187cf'],
 };
 
-const MAX_SHARE = 1.1;
+const NEUTRAL: PetalColors = ['#f7e3bd', '#dba95f'];
+
+/** Auch für Werte ohne eigenes Blatt in der Tagesblüte. */
+export const PETAL_COLORS: Record<ValueKey, PetalColors> = {
+  ...COLORS,
+  kcal: NEUTRAL,
+  carbs: NEUTRAL,
+  fat: NEUTRAL,
+  sugar: NEUTRAL,
+  alcohol: NEUTRAL,
+  protein: ['#f7d9c0', '#d98d62'],
+  fiber: ['#f7e3bd', '#dba95f'],
+  E: ['#fde2c4', '#e0a070'],
+  B1: ['#fbd5d6', '#dc8a94'],
+  B2: ['#fcdccb', '#e39a80'],
+  B3: ['#f9d6e0', '#cf7ba0'],
+  B5: ['#fbd0cd', '#d87a7a'],
+  Se: ['#d2dcf4', '#7893c8'],
+  ala: ['#d5dcf6', '#7f95d2'],
+  omega3: ['#d3d8f6', '#6f86cc'],
+  satFat: ['#f9d3d9', '#d3738d'],
+  salt: ['#e2d3f3', '#9b7ccb'],
+};
+
+/** Etwas länger als der Umriss, aber nie so lang, dass die Beschriftung aus dem Bild rutscht. */
+const MAX_SHARE = 1.03;
 const STEP_DEGREES = 360 / NUTRIENTS.length;
 const MINERAL_WIDTH = 1.06;
 

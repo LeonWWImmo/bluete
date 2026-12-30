@@ -1,0 +1,329 @@
+/* Körper */
+.body {
+  background: var(--lilac-ground);
+}
+.detail {
+  padding-bottom: calc(28px + var(--safe-bottom));
+}
+.detail h1 {
+  margin-top: 8px;
+  font-size: 34px;
+}
+.detail h1 + p {
+  margin-top: 6px;
+}
+.body-section {
+  margin-top: 28px;
+}
+.body-section h2 {
+  margin-bottom: 8px;
+  font-size: 23px;
+}
+.body-section .button {
+  margin-top: 16px;
+}
+.body-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.body-row > span:not(.marker-value) {
+  flex: 1;
+  color: var(--muted-on-light);
+  font-size: 15px;
+  line-height: 1.3;
+}
+.body-row b {
+  display: block;
+  color: var(--green);
+  font-size: 17px;
+}
+.body-row > svg:last-child {
+  flex: none;
+}
+.blossom {
+  flex: none;
+}
+.theme-head .blossom {
+  width: clamp(72px, 27vw, 104px);
+  height: auto;
+}
+.body-note {
+  margin-top: 28px;
+  font-size: 14.5px;
+}
+.marker-value {
+  text-align: right;
+  white-space: nowrap;
+  font-size: 14.5px;
+}
+.marker-value b {
+  font-weight: 600;
+}
+.theme-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.theme-head h1 {
+  margin: 0 0 6px;
+  font-size: clamp(22px, 7.2vw, 30px);
+}
+
+/* Zustände tragen immer auch ein Wort, nie nur Farbe */
+[data-level='gut'],
+[data-state='gut'] {
+  --tone: var(--good);
+  --fill: #7db596;
+}
+[data-level='beobachten'],
+[data-state='knapp'] {
+  --tone: var(--warning);
+  --fill: #e6b85c;
+}
+[data-level='abklaeren'],
+[data-state='schlecht'] {
+  --tone: var(--danger);
+  --fill: #cf7a85;
+}
+[data-state='unklar'] {
+  --tone: var(--muted-on-light);
+}
+strong[data-level],
+strong[data-state] {
+  color: var(--tone);
+  font-weight: 700;
+}
+
+/* Nährstoffe mit Durchschnitt und Bedarf */
+.checks {
+  --bar: var(--green);
+}
+.checks li {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  color: var(--muted-on-light);
+  font-size: 15px;
+}
+.check-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--green);
+  font-size: 17px;
+}
+.checks progress {
+  margin: 4px 0;
+  background: #12382c1f;
+}
+.checks progress[data-state] {
+  --bar: var(--danger);
+}
+.check-sources {
+  color: var(--green);
+}
+
+/* Blutwert */
+.marker-result {
+  margin: 18px 0 16px;
+}
+.marker-number {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.marker-number b {
+  font-family: var(--serif);
+  font-size: 46px;
+  font-weight: 500;
+  line-height: 1.1;
+}
+.marker-number span {
+  margin-left: auto;
+  color: var(--muted-on-light);
+  font-size: 15px;
+}
+.range {
+  position: relative;
+  margin: 18px 0 32px;
+}
+.range-bands {
+  display: flex;
+  gap: 2px;
+}
+.range-bands span {
+  position: relative;
+  flex: 1;
+  height: 10px;
+  background: var(--fill);
+}
+.range-bands span:first-child {
+  border-radius: 5px 0 0 5px;
+}
+.range-bands span:last-child {
+  border-radius: 0 5px 5px 0;
+}
+.range-bands small {
+  position: absolute;
+  top: 15px;
+  right: -1px;
+  translate: 50%;
+  color: var(--muted-on-light);
+  font-size: 13px;
+}
+.range-marker {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  translate: -50% -50%;
+  border: 3px solid var(--lilac-ground);
+  border-radius: 50%;
+  background: var(--green);
+}
+.trend {
+  width: 100%;
+  margin-top: 18px;
+  overflow: visible;
+}
+.trend-good {
+  fill: var(--good);
+  opacity: 0.16;
+}
+.trend polyline {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.trend circle {
+  fill: var(--green);
+  stroke: var(--lilac-ground);
+  stroke-width: 2;
+}
+.trend text {
+  fill: var(--green);
+  font-size: 14px;
+  font-weight: 700;
+  text-anchor: start;
+}
+.trend text[data-end] {
+  text-anchor: end;
+}
+.trend .trend-date {
+  fill: var(--muted-on-light);
+  font-size: 13px;
+  font-weight: 500;
+}
+.entries li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  border-top: 1px solid var(--line);
+}
+.entries li button:first-child {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  min-height: 48px;
+  align-items: center;
+}
+.entry-delete {
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  display: grid;
+  place-items: center;
+}
+
+/* Eingabe */
+.value-form {
+  display: grid;
+  gap: 14px;
+}
+.detail > .value-form {
+  margin-top: 20px;
+}
+.field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  white-space: nowrap;
+  padding: 0 18px;
+  border-radius: 26px;
+  background: #fff;
+  font-weight: 600;
+}
+.field:focus-within {
+  box-shadow: 0 0 0 2px var(--green);
+}
+.field span {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.field input {
+  height: 48px;
+  outline: none;
+  text-align: right;
+}
+.field input[type='text'] {
+  flex: 1;
+  width: 100%;
+  font-size: 20px;
+  font-weight: 700;
+}
+.lab-range {
+  padding: 0;
+  border: 0;
+}
+/* Eigenes Element, weil Safari die Überschrift sonst als Spalte setzt */
+.lab-range div {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.lab-range legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--muted-on-light);
+}
+.value-form .chips {
+  margin: 0;
+}
+.chips button[aria-pressed='true'] {
+  background: var(--green);
+  color: var(--cream);
+}
+
+.marker-result strong {
+  display: block;
+  font-size: 18px;
+}
+.marker-result strong::first-letter,
+.check-title strong::first-letter,
+.checks p::first-letter {
+  text-transform: uppercase;
+}
+.check-title strong {
+  display: block;
+}
+.body-section p + .checks {
+  margin-top: 12px;
+}
+.today .round-button {
+  background: var(--green-raised);
+}

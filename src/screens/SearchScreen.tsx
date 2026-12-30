@@ -1,10 +1,11 @@
 import { useDeferredValue, useState } from 'react';
 import { db } from '../data/db';
 import { createMeal, titleFromItems, updateMeal } from '../data/repository';
+import { timeOnDay } from '../domain/days';
 import { searchFoods, splitName, toMealItem, type Food } from '../domain/foods';
 import { sumItems, type MealItem } from '../domain/meals';
 import { goBack, redirect } from '../router';
-import { GramsInput } from '../ui/controls';
+import { BackButton, GramsInput } from '../ui/controls';
 import { formatNumber } from '../ui/format';
 import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
@@ -35,8 +36,14 @@ function Result({ food, onChoose }: { food: Food; onChoose: () => void }) {
   );
 }
 
-/** Mit `mealId` wird eine Zutat ergänzt, ohne entsteht eine neue Mahlzeit. */
-export function SearchScreen({ mealId }: { mealId?: string }) {
+interface SearchScreenProps {
+  /** Ergänzt eine Zutat. Ohne Angabe entsteht eine neue Mahlzeit. */
+  mealId?: string;
+  /** Tag der neuen Mahlzeit. */
+  day: string;
+}
+
+export function SearchScreen({ mealId, day }: SearchScreenProps) {
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState<MealItem | null>(null);
   const deferredQuery = useDeferredValue(query);
@@ -52,16 +59,16 @@ export function SearchScreen({ mealId }: { mealId?: string }) {
       title: titleFromItems([item]),
       items: [item],
       status: 'ready',
+      eatenAt: timeOnDay(day),
     });
     redirect('mahlzeit', meal.id);
   };
 
   return (
     <main className="screen search">
+      <h1 className="visually-hidden">Lebensmittel suchen</h1>
       <header className="toolbar">
-        <button type="button" className="round-button" aria-label="Zurück" onClick={goBack}>
-          <Icon name="back" />
-        </button>
+        <BackButton />
         <label className="search-field">
           <Icon name="search" size={20} />
           <input

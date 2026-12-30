@@ -34,7 +34,6 @@
 .bloom-value {
   fill: var(--green);
   font-family: var(--serif);
-  font-size: 27px;
   font-weight: 600;
   text-anchor: middle;
 }
@@ -54,7 +53,8 @@
   min-height: 44px;
 }
 .screen-header h1 {
-  font-size: 34px;
+  flex: none;
+  font-size: clamp(26px, 9vw, 34px);
 }
 .toolbar {
   display: flex;
