@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { BloodValue } from '../domain/bloodMarkers';
+import type { CycleDay } from '../domain/cycle';
 import { findFood } from '../domain/foods';
 import type { FoodId, Meal, MealItem } from '../domain/meals';
 import type { Profile } from '../domain/needs';
@@ -36,6 +37,7 @@ export const db = new Dexie('bluete') as Dexie & {
   profile: EntityTable<StoredProfile, 'id'>;
   bloodValues: EntityTable<BloodValue, 'id'>;
   supplements: EntityTable<Supplement, 'id'>;
+  cycleDays: EntityTable<CycleDay, 'day'>;
 };
 
 db.version(1).stores({
@@ -63,3 +65,16 @@ db.version(2)
     // Produkte werden mit allen Werten neu geladen, sobald sie wieder gescannt werden.
     await transaction.table('products').clear();
   });
+
+db.version(3)
+  .stores({ cycleDays: 'day' })
+  .upgrade((transaction) =>
+    // Fotos warten nicht mehr auf eine Auswertung im Netz, das Handy erkennt sie selbst.
+    transaction
+      .table<Meal>('meals')
+      .where('status')
+      .equals('waiting')
+      .modify((meal) => {
+        if (!meal.pendingCode) meal.status = 'review';
+      }),
+  );

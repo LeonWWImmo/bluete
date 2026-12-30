@@ -1,6 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks';
-import { allBloodValues } from '../../data/repository';
-import { findMarker, type Person } from '../../domain/bloodMarkers';
+import type { Person } from '../../domain/bloodMarkers';
 import { checkValue } from '../../domain/health';
 import type { NutrientTotals } from '../../domain/nutrients';
 import type { Theme } from '../../domain/themes';
@@ -8,7 +6,6 @@ import { useAverage } from '../../hooks/useAverage';
 import { Blossom } from '../../ui/Blossom';
 import { BackButton } from '../../ui/controls';
 import { CheckList, summarize } from './CheckList';
-import { latestByMarker, MarkerRow } from './MarkerRow';
 
 interface ThemeScreenProps {
   theme: Theme;
@@ -18,10 +15,8 @@ interface ThemeScreenProps {
 
 export function ThemeScreen({ theme, targets, person }: ThemeScreenProps) {
   const average = useAverage(targets);
-  const values = useLiveQuery(allBloodValues);
-  if (average === undefined || !values) return <main className="screen body detail" />;
+  if (average === undefined) return <main className="screen body detail" />;
   const checks = average && theme.roles.map(([key]) => checkValue(key, average, targets));
-  const latest = latestByMarker(values);
   return (
     <main className="screen body detail">
       <header className="toolbar">
@@ -47,19 +42,6 @@ export function ThemeScreen({ theme, targets, person }: ThemeScreenProps) {
           <p>{theme.habitForWomen}</p>
         )}
       </section>
-      {theme.markers.length > 0 && (
-        <section className="body-section">
-          <h2>Im Blut messbar</h2>
-          {theme.markers.map((id) => {
-            const marker = findMarker(id);
-            return (
-              marker && (
-                <MarkerRow key={id} marker={marker} latest={latest.get(id)} person={person} />
-              )
-            );
-          })}
-        </section>
-      )}
     </main>
   );
 }

@@ -1,9 +1,9 @@
 import { useDeferredValue, useState } from 'react';
 import { db } from '../data/db';
-import { createMeal, titleFromItems, updateMeal } from '../data/repository';
+import { createMeal, updateMeal } from '../data/repository';
 import { timeOnDay } from '../domain/days';
 import { searchFoods, splitName, toMealItem, type Food } from '../domain/foods';
-import { sumItems, type MealItem } from '../domain/meals';
+import { sumItems, titleFromItems, type MealItem } from '../domain/meals';
 import { goBack, redirect } from '../router';
 import { BackButton, GramsInput } from '../ui/controls';
 import { formatNumber } from '../ui/format';

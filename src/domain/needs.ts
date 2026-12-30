@@ -1,3 +1,5 @@
+import type { Diet } from './foodGroups';
+import type { ThemeId } from './themes';
 import type { BodyKey, NutrientKey, NutrientTotals } from './nutrients';
 
 export type Sex = 'm' | 'w';
@@ -15,6 +17,12 @@ export interface Profile {
   goal: Goal;
   /** Nur bei Frauen. Ohne Angabe entscheidet das Alter. */
   phase?: Phase;
+  /** Lenkt die Vorschläge. Ohne Angabe passt alles. */
+  diet?: Diet;
+  /** Thema aus dem Bereich Körper, das bei Vorschlägen Vorrang hat. */
+  focus?: ThemeId;
+  /** Vorschläge, die nicht mehr kommen sollen. */
+  hiddenIdeas?: string[];
 }
 
 export interface DailyNeeds {

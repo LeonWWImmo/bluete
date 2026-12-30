@@ -14,7 +14,7 @@ export interface MealItem {
   per100: NutrientValues;
 }
 
-/** `waiting`: Foto oder Code gespeichert, Auswertung folgt bei Empfang. */
+/** `waiting`: Strichcode gemerkt, das Produkt wird bei Empfang nachgeschlagen. */
 export type MealStatus = 'waiting' | 'review' | 'ready';
 
 export interface Meal {
@@ -27,8 +27,6 @@ export interface Meal {
   status: MealStatus;
   photoId?: string;
   pendingCode?: string;
-  /** Fehlgeschlagene Auswertungen, nach drei Versuchen ist Handarbeit gefragt. */
-  failedAttempts?: number;
 }
 
 export const emptyTotals = (): NutrientTotals => mapValues(() => 0);
@@ -55,3 +53,11 @@ export const addTotals = (a: NutrientTotals, b: NutrientTotals) =>
 
 export const scaleItems = (items: readonly MealItem[], factor: number): MealItem[] =>
   items.map((item) => ({ ...item, grams: Math.max(1, Math.round(item.grams * factor)) }));
+
+export const titleFromItems = (items: readonly MealItem[]) => {
+  const [first, second] = [...items]
+    .sort((a, b) => b.grams - a.grams)
+    .map((item) => item.name.split(',')[0]);
+  if (!first) return 'Mahlzeit';
+  return second && second !== first ? `${first} mit ${second}` : first;
+};

@@ -19,7 +19,7 @@ const isScreen = (name: string): name is Screen => (SCREENS as readonly string[]
 
 export interface Route {
   screen: Screen;
-  /** Kalendertag, Mahlzeit, Thema oder Blutwert, je nach Bildschirm. */
+  /** Kalendertag, Mahlzeit, Thema, Blutwert oder Ansicht, je nach Bildschirm. */
   param?: string;
 }
 

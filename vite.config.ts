@@ -3,8 +3,6 @@ import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 
-const API_URL = 'http://127.0.0.1:8780';
-
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
@@ -36,11 +34,10 @@ export default defineConfig(({ mode }) => ({
         globPatterns: ['**/*.{js,css,html,woff2,png,svg}', 'wasm/zxing_reader.wasm'],
         // Das Offline-Modell verwaltet src/services/offlineModel.ts selbst.
         globIgnores: ['models/**', 'wasm/ort-*', 'assets/ort-*'],
-        navigateFallbackDenylist: [/^\/api\//],
       },
     }),
   ],
-  server: { port: 5180, strictPort: true, proxy: { '/api': API_URL } },
-  preview: { port: 4180, strictPort: true, proxy: { '/api': API_URL } },
-  test: { include: ['src/**/*.test.ts', 'server/**/*.test.ts'] },
+  server: { port: 5180, strictPort: true },
+  preview: { port: 4180, strictPort: true },
+  test: { include: ['src/**/*.test.ts'] },
 }));

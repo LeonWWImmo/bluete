@@ -18,11 +18,13 @@ import {
   type NutrientKey,
   type NutrientTotals,
 } from '../domain/nutrients';
+import type { Profile } from '../domain/needs';
 import { supplementTotals } from '../domain/supplements';
 import { hrefFor } from '../router';
 import { Bloom, Heart } from '../ui/Bloom';
 import { formatList, formatNumber, formatPercent } from '../ui/format';
 import { Icon } from '../ui/Icon';
+import { SuggestionSection } from './today/SuggestionSection';
 
 const MACROS: readonly [key: MacroKey, label: string][] = [
   ['protein', 'Eiweiss'],
@@ -124,14 +126,21 @@ function OpenMeals({ meals }: { meals: Meal[] }) {
         </b>
         {review.length > 0
           ? 'Stimmen Zutaten und Mengen?'
-          : 'Zählt mit, sobald sie ausgewertet ist'}
+          : 'Zählt mit, sobald das Produkt nachgeschlagen ist'}
       </span>
       <Icon name="forward" size={18} />
     </a>
   );
 }
 
-export function TodayScreen({ day, targets }: { day: string; targets: NutrientTotals }) {
+interface TodayScreenProps {
+  day: string;
+  profile: Profile;
+  targets: NutrientTotals;
+  hasCycle: boolean;
+}
+
+export function TodayScreen({ day, profile, targets, hasCycle }: TodayScreenProps) {
   const [selected, setSelected] = useState<NutrientKey | null>(null);
   const meals = useLiveQuery(() => mealsOfDay(day), [day]);
   const supplements = useLiveQuery(allSupplements);
@@ -185,6 +194,10 @@ export function TodayScreen({ day, targets }: { day: string; targets: NutrientTo
           <DaySummary meals={meals} totals={totals} targets={targets} />
         )}
       </section>
+      <OpenMeals meals={meals} />
+      {isToday && !selected && (
+        <SuggestionSection profile={profile} targets={targets} hasCycle={hasCycle} />
+      )}
       <ul className="macros">
         {MACROS.map(([key, label]) => (
           <li key={key}>
@@ -196,7 +209,6 @@ export function TodayScreen({ day, targets }: { day: string; targets: NutrientTo
           </li>
         ))}
       </ul>
-      <OpenMeals meals={meals} />
     </main>
   );
 }

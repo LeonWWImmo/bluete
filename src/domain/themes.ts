@@ -1,4 +1,3 @@
-import type { MarkerId } from './bloodMarkers';
 import type { ValueKey } from './nutrients';
 
 export type ThemeId =
@@ -16,6 +15,8 @@ export type ThemeId =
 export interface Theme {
   id: ThemeId;
   label: string;
+  /** Kurz genug für die Beschriftung am Blütenblatt. */
+  petalLabel: string;
   intro: string;
   /**
    * Was der Nährstoff hier tut. Der Wortlaut folgt den in der EU und der Schweiz zugelassenen
@@ -25,13 +26,13 @@ export interface Theme {
   /** Was ausser Nährstoffen zählt. */
   habit: string;
   habitForWomen?: string;
-  markers: readonly MarkerId[];
 }
 
 export const THEMES: readonly Theme[] = [
   {
     id: 'schilddruese',
     label: 'Schilddrüse',
+    petalLabel: 'Schilddrüse',
     intro: 'Ihre Hormone steuern, wie viel Energie dein Körper verbraucht.',
     roles: [
       ['I', 'Baustein der Schilddrüsenhormone'],
@@ -39,11 +40,11 @@ export const THEMES: readonly Theme[] = [
     ],
     habit:
       'Koch mit jodiertem Salz und wähle Brot, das damit gebacken ist. Hoch dosiertes Jod kann der Schilddrüse schaden, nimm es nur nach Absprache.',
-    markers: ['tsh', 'ft4'],
   },
   {
     id: 'sexualhormone',
     label: 'Sexualhormone',
+    petalLabel: 'Hormone',
     intro: 'Testosteron und Östrogen beeinflussen Muskeln, Knochen, Stimmung und Fruchtbarkeit.',
     roles: [
       ['Zn', 'trägt zu einem normalen Testosteronspiegel bei'],
@@ -52,11 +53,11 @@ export const THEMES: readonly Theme[] = [
     ],
     habit: 'Iss genug: Wer viel trainiert und lange zu wenig isst, kann den Hormonhaushalt stören.',
     habitForWomen: 'Bleibt die Periode ungewollt aus, gehört das abgeklärt.',
-    markers: ['testosteron', 'oestradiol', 'prolaktin'],
   },
   {
     id: 'stress',
     label: 'Stress und Nerven',
+    petalLabel: 'Nerven',
     intro: 'Das Nervensystem und das Stresshormon Cortisol bestimmen, wie gut du dich erholst.',
     roles: [
       ['Mg', 'trägt zur normalen Funktion des Nervensystems bei'],
@@ -64,11 +65,11 @@ export const THEMES: readonly Theme[] = [
       ['C', 'trägt zur normalen Funktion des Nervensystems bei'],
     ],
     habit: 'Cortisol hängt vor allem von Schlaf, Belastung und Tageszeit ab, weniger vom Essen.',
-    markers: ['cortisol', 'magnesium'],
   },
   {
     id: 'blutbildung',
     label: 'Blutbildung',
+    petalLabel: 'Blut',
     intro: 'Rote Blutkörperchen tragen den Sauerstoff. Fehlt ein Baustein, wirst du müde.',
     roles: [
       ['Fe', 'Baustein von Hämoglobin und roten Blutkörperchen'],
@@ -78,11 +79,11 @@ export const THEMES: readonly Theme[] = [
     ],
     habit:
       'Trink Kaffee und Tee mit Abstand zum Essen, sie hemmen die Aufnahme von Eisen. Saures wie Früchte oder Sauerkraut fördert sie.',
-    markers: ['ferritin', 'haemoglobin', 'b12', 'holotc', 'folat'],
   },
   {
     id: 'blutfette',
     label: 'Blutfette',
+    petalLabel: 'Blutfette',
     intro:
       'LDL-Cholesterin lagert sich in den Gefässen ab. Die Wahl der Fette wirkt direkt darauf.',
     roles: [
@@ -92,21 +93,21 @@ export const THEMES: readonly Theme[] = [
       ['omega3', 'gut für das Herz'],
     ],
     habit: 'Ersetze Butter, Rahm und Wurst öfter durch Rapsöl, Nüsse und Fisch.',
-    markers: ['ldl', 'hdl', 'triglyceride'],
   },
   {
     id: 'blutzucker',
     label: 'Blutzucker',
+    petalLabel: 'Blutzucker',
     intro:
       'Insulin hält den Blutzucker stabil. Je gleichmässiger er ist, desto leichter fällt das.',
     roles: [['fiber', 'lassen den Blutzucker langsamer steigen']],
     habit:
       'Bewegung nach dem Essen senkt den Blutzucker. Süsse Getränke treiben ihn am schnellsten hoch.',
-    markers: ['hba1c', 'glukose'],
   },
   {
     id: 'blutdruck',
     label: 'Blutdruck',
+    petalLabel: 'Blutdruck',
     intro: 'Zu hoher Druck schadet Herz und Nieren, lange ohne dass man es merkt.',
     roles: [
       ['salt', 'weniger davon hilft, den Blutdruck normal zu halten'],
@@ -114,11 +115,11 @@ export const THEMES: readonly Theme[] = [
     ],
     habit:
       'Das meiste Salz steckt in Brot, Käse, Wurst und Fertigem. Alkohol erhöht den Blutdruck.',
-    markers: [],
   },
   {
     id: 'energie',
     label: 'Energie und Muskeln',
+    petalLabel: 'Muskeln',
     intro: 'Aus Essen wird Kraft. Dafür braucht es Eiweiss und die richtigen Helfer.',
     roles: [
       ['protein', 'erhält Muskeln und baut sie auf'],
@@ -128,11 +129,11 @@ export const THEMES: readonly Theme[] = [
       ['B3', 'trägt zum Energiestoffwechsel bei'],
     ],
     habit: 'Verteil das Eiweiss auf mehrere Mahlzeiten und gib den Muskeln regelmässig einen Reiz.',
-    markers: ['magnesium'],
   },
   {
     id: 'knochen',
     label: 'Knochen',
+    petalLabel: 'Knochen',
     intro: 'Sie werden ein Leben lang umgebaut und brauchen Nachschub.',
     roles: [
       ['Ca', 'Baustein der Knochen'],
@@ -140,11 +141,11 @@ export const THEMES: readonly Theme[] = [
       ['protein', 'trägt zur Erhaltung der Knochen bei'],
     ],
     habit: 'Vitamin D bildet vor allem die Haut an der Sonne, im Winter reicht das hier kaum.',
-    markers: ['vitaminD'],
   },
   {
     id: 'abwehr',
     label: 'Abwehr',
+    petalLabel: 'Abwehr',
     intro: 'Das Immunsystem erneuert laufend Zellen und reagiert empfindlich auf Lücken.',
     roles: [
       ['C', 'trägt zur normalen Funktion des Immunsystems bei'],
@@ -154,14 +155,7 @@ export const THEMES: readonly Theme[] = [
       ['A', 'trägt zur normalen Funktion des Immunsystems bei'],
     ],
     habit: 'Schlaf und Bewegung zählen hier mindestens so viel wie einzelne Vitamine.',
-    markers: ['crp'],
   },
-];
-
-export const THEME_GROUPS: readonly (readonly [label: string, ids: readonly ThemeId[]])[] = [
-  ['Hormone', ['schilddruese', 'sexualhormone', 'stress']],
-  ['Blut und Gefässe', ['blutbildung', 'blutfette', 'blutzucker', 'blutdruck']],
-  ['Kraft und Schutz', ['energie', 'knochen', 'abwehr']],
 ];
 
 export const findTheme = (id: string | undefined) => THEMES.find((theme) => theme.id === id);

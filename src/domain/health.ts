@@ -92,3 +92,10 @@ export function checkValue(key: ValueKey, average: Average, targets: NutrientTot
 /** Wie voll das Blatt ist: Bei Obergrenzen schrumpft es, sobald sie überschritten sind. */
 export const fulfilment = ({ isLimit, share }: Check) =>
   isLimit ? (share <= 1 ? 1 : 1 / share ** 2) : Math.min(1, share);
+
+/** Wie gut das Essen ein Thema versorgt, 0 bis 1. `null`, wenn zu viele Werte fehlen. */
+export function supplyOf(checks: readonly Check[]): number | null {
+  const known = checks.filter(({ state }) => state !== 'unklar' && state !== 'info');
+  if (known.length === 0) return null;
+  return known.reduce((sum, check) => sum + fulfilment(check), 0) / known.length;
+}

@@ -7,7 +7,7 @@ import { dailyNeeds } from './needs';
 import { mapValues, VALUE_KEYS } from './nutrients';
 import { sourcesOf } from './sources';
 import { exceedsLimit, supplementTotals, type Supplement } from './supplements';
-import { findTheme, THEME_GROUPS, THEMES } from './themes';
+import { findTheme, THEMES } from './themes';
 
 const { targets } = dailyNeeds(
   { sex: 'm', birthYear: 1997, heightCm: 180, weightKg: 78, activity: 1.5, goal: 'halten' },
@@ -194,12 +194,9 @@ describe('Blutwerte', () => {
     }
   });
 
-  it('erreicht jeden Blutwert und jedes Thema über die Listen', () => {
+  it('erreicht jeden Blutwert über die Listen', () => {
     expect(MARKER_GROUPS.flatMap(([, ids]) => ids).sort()).toEqual(
       MARKERS.map(({ id }) => id).sort(),
-    );
-    expect(THEME_GROUPS.flatMap(([, ids]) => ids).sort()).toEqual(
-      THEMES.map(({ id }) => id).sort(),
     );
     expect(findTheme('gibt-es-nicht')).toBeUndefined();
   });

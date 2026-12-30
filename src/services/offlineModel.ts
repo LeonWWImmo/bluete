@@ -1,8 +1,14 @@
-const MODEL_URL = '/models/clip-vit-b32.onnx';
+/** SigLIP 2 von Google (Apache 2.0), nur der Bildteil. */
+const MODEL_URL = '/models/siglip2-b16.onnx';
 const WASM_URL = '/wasm/ort-wasm-simd-threaded.wasm';
-const CACHE_NAME = 'offline-erkennung-v1';
+const CACHE_NAME = 'fotoerkennung-v2';
+const OLD_CACHES = ['offline-erkennung-v1'];
 
-export const OFFLINE_MODEL_MB = 104;
+/** Eingabe, mit der das Modell trainiert wurde. */
+export const INPUT = { size: 224, mean: 0.5, std: 0.5 };
+export const OUTPUT_NAME = 'pooler_output';
+
+export const OFFLINE_MODEL_MB = 110;
 
 export async function isOfflineModelInstalled(): Promise<boolean> {
   if (!('caches' in globalThis)) return false;
@@ -11,6 +17,7 @@ export async function isOfflineModelInstalled(): Promise<boolean> {
 
 /** Lädt das Modell einmalig aufs Gerät. `onProgress` erhält Werte von 0 bis 1. */
 export async function installOfflineModel(onProgress: (share: number) => void): Promise<void> {
+  await Promise.all(OLD_CACHES.map((name) => caches.delete(name)));
   const cache = await caches.open(CACHE_NAME);
   await cache.add(WASM_URL);
 

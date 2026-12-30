@@ -327,3 +327,141 @@ strong[data-state] {
 .today .round-button {
   background: var(--green-raised);
 }
+
+/* Körperblüte */
+.body-bloom {
+  width: calc(100% + 2 * var(--gutter));
+  margin: 8px calc(-1 * var(--gutter)) 0;
+  overflow: visible;
+}
+.body-petal {
+  cursor: pointer;
+  outline: none;
+}
+.body-petal > g {
+  transition: opacity 0.25s;
+}
+.body-petal-hit {
+  fill: transparent;
+}
+.body-petal-outline {
+  fill: none;
+  stroke: #8f82b5;
+  stroke-dasharray: 2 5;
+  stroke-linecap: round;
+}
+.body-petal[aria-pressed='true'] .body-petal-outline {
+  stroke: var(--green);
+  stroke-dasharray: none;
+  stroke-width: 1.6;
+}
+.body-petal:focus-visible .body-petal-outline {
+  stroke: var(--green);
+  stroke-dasharray: none;
+  stroke-width: 2.5;
+}
+.body-petal-label {
+  fill: var(--green);
+  font-size: 14px;
+  font-weight: 500;
+}
+.body-petal[aria-pressed='true'] .body-petal-label {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.theme-panel {
+  margin-top: 8px;
+  padding: 20px 20px 8px;
+  border-radius: 28px;
+  background: var(--cream);
+}
+.theme-panel h2 {
+  font-size: 26px;
+}
+.theme-panel h2 + p {
+  margin: 4px 0 12px;
+  color: var(--muted-on-light);
+}
+.theme-panel .button {
+  margin-top: 12px;
+}
+.food-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.food-row > span {
+  flex: 1;
+  color: var(--muted-on-light);
+  font-size: 15px;
+  line-height: 1.35;
+}
+.food-row b {
+  display: block;
+  color: var(--green);
+  font-size: 17px;
+}
+.food-row .round-button {
+  background: var(--pink);
+}
+.week-dots {
+  display: flex;
+  gap: 4px;
+  margin-top: 6px;
+}
+.week-dots i {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px var(--line);
+  color: var(--muted-on-light);
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 600;
+}
+.week-dots i[data-eaten] {
+  background: var(--green);
+  box-shadow: none;
+  color: var(--cream);
+}
+.habit-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+.habit-row b {
+  font-size: 17px;
+}
+.habit-row > span {
+  grid-column: 1 / -1;
+  color: var(--muted-on-light);
+  font-size: 15px;
+}
+.cycle-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+  padding: 16px 20px;
+  border-radius: 28px;
+  background: var(--pink);
+  line-height: 1.35;
+}
+.cycle-card span {
+  flex: 1;
+  font-size: 15px;
+}
+.cycle-card b {
+  display: block;
+  font-size: 17px;
+}
+.cycle-card svg {
+  flex: none;
+}

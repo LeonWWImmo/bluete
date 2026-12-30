@@ -20,15 +20,17 @@ import { TodayScreen } from './screens/TodayScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { watchQueue } from './services/queue';
 import { Nav } from './ui/Nav';
+import { Toast } from './ui/Toast';
 
 function CurrentScreen({ route: { screen, param }, profile }: { route: Route; profile: Profile }) {
   const { targets } = dailyNeeds(profile);
   const age = ageOf(profile);
   const person: Person = { sex: profile.sex, age, phase: phaseOf(profile, age) };
+  const hasCycle = person.sex === 'w' && person.phase === 'periode';
   const day = param && isDayKey(param) ? param : dayKey(new Date());
   switch (screen) {
     case 'heute':
-      return <TodayScreen day={day} targets={targets} />;
+      return <TodayScreen day={day} profile={profile} targets={targets} hasCycle={hasCycle} />;
     case 'essen':
       return <MealsScreen day={day} />;
     case 'aufnehmen':
@@ -38,13 +40,13 @@ function CurrentScreen({ route: { screen, param }, profile }: { route: Route; pr
     case 'mahlzeit':
       return <MealScreen key={param} id={param ?? ''} targets={targets} />;
     case 'garten':
-      return <GardenScreen targets={targets} />;
+      return <GardenScreen targets={targets} hasCycle={hasCycle} view={param} />;
     case 'koerper': {
       const theme = findTheme(param);
       return theme ? (
         <ThemeScreen key={theme.id} theme={theme} targets={targets} person={person} />
       ) : (
-        <BodyScreen targets={targets} person={person} />
+        <BodyScreen profile={profile} targets={targets} hasCycle={hasCycle} />
       );
     }
     case 'blutwerte':
@@ -58,7 +60,7 @@ function CurrentScreen({ route: { screen, param }, profile }: { route: Route; pr
       );
     }
     case 'bedarf':
-      return <NeedsScreen profile={profile} />;
+      return <NeedsScreen profile={profile} targets={targets} age={age} />;
   }
 }
 
@@ -78,6 +80,7 @@ export function App() {
       {profile && (
         <>
           <CurrentScreen route={route} profile={profile} />
+          <Toast />
           {hasNav(route) && <Nav current={route.screen} />}
         </>
       )}

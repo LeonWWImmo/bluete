@@ -1,0 +1,288 @@
+# Katalog für die Fotoerkennung. Eine Zeile pro Begriff:
+# Name | Lebensmittel-ID:Gramm, … | Namen in den Trainingsdaten
+# IDs aus src/data/foods.json, Mengen für eine normale Portion.
+# Trainingsnamen: Food Recognition 2022, mit "101:" aus Food-101.
+
+## Früchte
+Apfel | 378:150 | apple
+Banane | 381:120 | banana
+Birne | 382:150 | pear
+Orange | 405:160 | orange
+Mandarinen | 397:120 | mandarine
+Grapefruit | 388:200 | grapefruit-pomelo
+Trauben | 478:125 | grapes
+Erdbeeren | 385:150 | strawberries
+Heidelbeeren | 389:125 | blueberries
+Himbeeren | 390:125 | raspberries
+Gemischte Beeren | 1119:125 | berries blackberry
+Kiwi | 395:75 | kiwi
+Mango | 396:150 | mango
+Ananas | 377:150 | pineapple
+Wassermelone | 402:250 | watermelon-fresh
+Melone | 399:200 | sugar-melon
+Pfirsich | 401:130 | peach
+Nektarine | 404:130 | nectarine
+Aprikosen | 379:120 | apricots
+Zwetschgen | 474:120 | plums damson-plum
+Kirschen | 394:125 | cherries
+Feigen | 386:100 | figs
+Kaki | 393:150 | kaki
+Granatapfel | 13882:100 | pomegranate
+Datteln | 384:40 | dates
+Dörrfrüchte | 1120:40 | dried-raisins fig-dried mango-dried apricot-dried
+Fruchtsalat | 1123:200 | fruit-salad
+Apfelmus | 628:150 | applesauce-unsweetened-canned fruit-compotes
+
+## Gemüse und Salat
+Karotten | 355:100 | carrot-raw carrot-steamed-without-addition-of-salt vegetable-mix-peas-and-carrots
+Tomaten | 348:100 | tomato-raw tomato-stewed-without-addition-of-fat-without-addition-of-salt sun-dried-tomatoe
+Gurke | 354:100 | cucumber
+Essiggurken | 491:40 | cucumber-pickled
+Peperoni | 360:100 | bell-pepper-red-raw bell-pepper-red-stewed-without-addition-of-fat-without-addition-of-salt
+Broccoli | 1005:150 | broccoli romanesco
+Blumenkohl | 1004:150 | cauliflower
+Spinat | 1025:150 | leaf-spinach spinach-steamed-without-addition-of-salt cream-spinach spinach-raw swiss-chard
+Zucchetti | 1031:150 | zucchini zucchini-stewed-without-addition-of-fat-without-addition-of-salt
+Aubergine | 1003:150 | eggplant
+Lauch | 1015:120 | leek
+Fenchel | 1008:150 | fennel
+Grüne Bohnen | 1009:150 | french-beans green-bean-steamed-without-addition-of-salt
+Erbsen | 1010:100 | peas
+Spargeln | 1024:200 | green-asparagus white-asparagus
+Kohlrabi | 449:120 | kolhrabi
+Randen | 1019:120 | beetroot-steamed-without-addition-of-salt beetroot-raw 101:beet_salad
+Rotkraut | 1022:150 | red-cabbage
+Kabis | 1167:120 | white-cabbage chinese-cabbage savoy-cabbage-steamed-without-addition-of-salt coleslaw-chopped-without-sauce
+Rosenkohl | 1021:150 | brussel-sprouts
+Sauerkraut | 647:150 | sauerkraut
+Champignons | 1037:100 | mushrooms mushroom mushroom-average-stewed-without-addition-of-fat-without-addition-of-salt
+Zwiebeln | 1035:40 | onion spring-onion-scallion pearl-onions
+Radieschen | 456:50 | red-radish white-radish
+Knollensellerie | 1013:120 | celeriac celery
+Chicorée | 447:80 | witloof-chicory
+Maiskolben | 1032:120 | corn sweet-corn-canned
+Kürbis | 1020:180 | pumpkin
+Artischocke | 13449:100 | artichoke
+Avocado | 380:80 | avocado
+Guacamole | 14292:80 | guacamole 101:guacamole
+Oliven | 493:30 | black-olives green-olives
+Gemischtes Gemüse | 14193:200 | mixed-vegetables vegetables
+Ratatouille | 1665:250 | ratatouille
+Gemüsegratin | 1580:250 | vegetable-au-gratin-baked
+Grüner Salat | 1127:80, 1199:20 | salad-leaf-salad-green
+Nüsslisalat | 372:60, 1199:20 | salad-lambs-ear
+Rucola | 468:40 | salad-rocket
+Gemischter Salat | 1127:70, 348:80, 354:50, 1199:25 | mixed-salad-chopped-without-sauce
+Caesar Salad | 448:120, 13276:80, 482:15, 823:20, 13503:30 | 101:caesar_salad
+Griechischer Salat | 348:120, 354:100, 549:60, 493:25, 591:12 | greek-salad 101:greek_salad
+Caprese | 348:150, 82:100, 591:10 | caprese-salad-tomato-mozzarella 101:caprese_salad
+
+## Frühstück und Milchprodukte
+Haferbrei | 1512:300 | porridge-prepared-with-partially-skimmed-milk
+Haferflocken | 198:60 | flakes-oat
+Birchermüesli | 1198:300 | birchermuesli-prepared-no-sugar-added
+Müesli | 943:60 | muesli crunch-muesli
+Cornflakes | 940:40 | corn-flakes
+Joghurt | 52:180 | yaourt-yahourt-yogourt-ou-yoghourt-natural greek-yaourt-yahourt-yogourt-ou-yoghourt soya-yaourt-yahourt-yogourt-ou-yoghourt kefir-drink 101:frozen_yogurt
+Quark | 571:150 | curds-natural-with-at-most-10-fidm curd
+Hüttenkäse | 505:100 | cottage-cheese
+Rührei | 1602:150 | egg-scrambled-prepared
+Ei | 1070:55 | egg 101:deviled_eggs
+Omelette | 1500:160 | omelette-plain 101:omelette
+Pancakes | 1522:180, 14093:20 | pancakes 101:pancakes
+Crêpe | 1487:150 | crepe-plain buckwheat-pancake
+Waffel | 14016:100 | waffle 101:waffles
+Fotzelschnitten | 1515:180 | 101:french_toast
+Eggs Benedict | 1070:110, 826:60, 691:40, 666:50 | 101:eggs_benedict 101:croque_madame
+
+## Brot und Aufstriche
+Weissbrot | 845:60 | bread-white bread-french-white-flour bread roll-of-half-white-or-white-flour-with-large-void bread-half-white bread-ticino white-bread-with-butter-eggs-and-milk
+Ruchbrot | 829:70 | bread-wholemeal bread-sourdough bread-black bread-rye bread-spelt bread-nut bread-fruit bread-olive gluten-free-bread
+Vollkornbrot | 821:70 | bread-whole-wheat bread-grain bread-5-grain
+Zopf | 820:60 | braided-white-loaf brioche
+Toast | 826:50 | bread-toast bread-wholemeal-toast
+Fladenbrot | 14158:80 | bread-pita naan-indien-bread fajita-bread-only focaccia 101:garlic_bread
+Gipfeli | 836:50 | croissant croissant-wholegrain
+Schoggigipfeli | 836:50, 196:12 | croissant-with-chocolate-filling roll-with-pieces-of-chocolate
+Schinkengipfeli | 13446:90 | ham-croissant savoury-puff-pastry turnover-with-meat-small-meat-pie-empanadas
+Laugenbrezel | 832:80 | lye-pretzel-soft
+Knäckebrot | 918:25 | crisp-bread-wasa rusk-wholemeal crackers grissini rice-waffels savoury-puff-pastry-stick
+Butter | 49:10 | butter margarine butter-herb
+Konfitüre | 696:20 | jam fruit-coulis
+Honig | 472:20 | honey
+Nutella | 703:20 | hazelnut-chocolate-spread-nutella-ovomaltine-caotina
+Erdnussbutter | 751:20 | peanut-butter butter-spread-puree-almond
+Bruschetta | 845:80, 348:80, 591:8 | 101:bruschetta
+
+## Käse und Fleischwaren
+Käse | 1193:40 | hard-cheese cheese gruyere semi-hard-cheese emmental-cheese cheddar tomme tete-de-moine processed-cheese
+Weichkäse | 613:40 | soft-cheese brie goat-cheese-soft blue-mould-cheese
+Käseplatte | 1193:60, 613:40 | 101:cheese_plate
+Frischkäse | 567:30 | fresh-cheese cream-cheese philadelphia
+Parmesan | 482:10 | parmesan
+Mozzarella | 82:80 | mozzarella
+Feta | 549:50 | feta halloumi
+Raclette | 532:150 | cheese-for-raclette
+Fondue | 797:250 | fondue
+Schinken | 691:50 | ham-cooked ham ham-turkey
+Rohschinken | 693:40 | ham-raw 101:foie_gras
+Salami | 1091:30 | salami chorizo processed-meat-charcuterie meat-terrine-pate
+Trockenfleisch | 709:40 | dried-meat 101:beef_carpaccio
+Speck | 704:30 | bacon-frying bacon-cooking bacon bacon-raw
+
+## Saucen
+Salatsauce | 1199:25 | balsamic-salad-dressing salad-dressing french-salad-dressing oil-vinegar-salad-dressing italian-salad-dressing
+Mayonnaise | 771:20 | mayonnaise sauce-cocktail tartar-sauce dips
+Ketchup | 635:20 | ketchup
+
+## Teigwaren, Reis, Kartoffeln
+Teigwaren | 1063:220 | pasta-spaghetti pasta pasta-penne pasta-twist pasta-linguini-parpadelle-tagliatelle pasta-hornli pasta-in-butterfly-form-farfalle pasta-in-conch-form pasta-noodles high-protein-pasta-made-of-lentils-peas
+Vollkornteigwaren | 1064:220 | pasta-wholemeal
+Tomatensauce | 667:120 | tomato-sauce
+Bolognese | 653:150 | bolognaise-sauce
+Spaghetti Bolognese | 1063:220, 653:150, 482:10 | 101:spaghetti_bolognese
+Spaghetti Carbonara | 1063:230, 704:40, 290:50, 482:20, 67:30 | sauce-carbonara 101:spaghetti_carbonara
+Pesto | 13459:40 | sauce-pesto
+Rahmsauce | 683:80 | sauce-cream sauce-mushroom cream thickened-cream-35 sour-cream sauce-savoury
+Bratensauce | 650:60 | sauce-roast
+Lasagne | 1664:350 | lasagne-meat-prepared lasagne-vegetable-prepared 101:lasagna
+Ravioli | 13498:250 | pasta-ravioli-stuffing pasta-tortelloni-stuffing 101:ravioli
+Gnocchi | 14197:250 | potato-gnocchi 101:gnocchi
+Älplermagronen | 1478:350 | 101:macaroni_and_cheese
+Spätzli | 14198:200 | spaetzle
+Reis | 1066:180 | rice rice-basmati rice-jasmin
+Vollreis | 1067:180 | rice-whole-grain rice-wild
+Risotto | 14255:300 | risotto-without-cheese-cooked risotto-with-mushrooms-cooked 101:risotto
+Paella | 1579:300, 14293:80 | 101:paella
+Gebratener Reis | 1579:350 | cantonese-fried-rice 101:fried_rice
+Asia-Nudeln | 1577:350 | rice-noodles-vermicelli 101:pad_thai
+Couscous | 14191:180 | couscous taboule-prepared-with-couscous bulgur ebly
+Quinoa | 13396:180 | quinoa buckwheat-grain-peeled
+Polenta | 1619:250 | grits-polenta-maize-flour 101:shrimp_and_grits
+Kartoffeln | 1057:220 | potatoes-steamed
+Ofenkartoffeln | 14258:220, 591:8 | baked-potato country-fries
+Pommes frites | 10449:150 | chips-french-fries 101:french_fries 101:poutine
+Kartoffelstock | 863:220 | mashed-potatoes-prepared-with-full-fat-milk-with-butter
+Kartoffelgratin | 1599:250 | potatoes-au-gratin-dauphinois-prepared
+Rösti | 858:250, 50:10 | rosti
+Kartoffelsalat | 1517:220 | potato-salad-with-mayonnaise-yogurt-dressing
+Süsskartoffel | 14262:200 | sweet-potato
+
+## Fleisch, Fisch, Pflanzliches
+Rindfleisch | 13262:140 | beef beef-filet beef-cut-into-stripes-only-meat beef-roast meat 101:prime_rib 101:filet_mignon
+Steak | 13258:180 | beef-sirloin-steak 101:steak
+Hackfleisch | 13297:120 | beef-minced-only-meat minced-meat
+Tatar | 14280:150 | tartar-meat 101:beef_tartare
+Poulet | 13276:140 | chicken chicken-breast chicken-cut-into-stripes-only-meat 101:peking_duck
+Pouletschenkel | 13310:180 | chicken-leg chicken-wing 101:chicken_wings
+Chicken Nuggets | 14052:130 | chicken-nuggets
+Schnitzel | 14052:180 | pork-escalope cordon-bleu-from-pork-schnitzel-fried
+Schweinefleisch | 13283:140 | pork pork-chop pork-roast 101:pork_chop
+Spareribs | 13284:250, 13937:40 | 101:baby_back_ribs
+Lammfleisch | 13304:140 | lamb lamb-chop
+Wurst | 14183:130 | sausage veal-sausage frying-sausage cervelat cooked-sausage smoked-cooked-sausage-of-pork-and-beef-meat-sausag
+Wienerli | 1589:100 | wienerli-swiss-sausage
+Hackbraten | 1582:180 | meatloaf
+Fleischbällchen | 1583:150 | meat-balls
+Chili con Carne | 1648:350 | chili-con-carne-prepared
+Lachs | 13354:150 | salmon 101:grilled_salmon
+Rauchlachs | 193:60 | salmon-smoked
+Fisch | 13350:160 | fish cod perch-fillets-lake
+Fischstäbchen | 1169:150 | fish-fingers-breaded fish-crunchies-battered 101:fish_and_chips
+Thon | 417:80 | tuna tuna-in-oil-drained
+Crevetten | 14293:100 | shrimp-prawn-large shrimp-prawn-small shrimp-boiled
+Muscheln | 13977:150 | 101:mussels 101:oysters 101:scallops
+Tintenfisch-Ringe | 1169:150 | 101:fried_calamari
+Sushi | 1066:180, 194:80, 13466:4 | sushi 101:sushi
+Sashimi | 194:120 | 101:sashimi 101:tuna_tartare 101:ceviche
+Tofu | 14167:120 | tofu
+Vegi-Burger | 14066:120 | veggie-burger
+Falafel | 14066:130 | falafel-balls 101:falafel
+Hummus | 14055:80 | hummus eggplant-caviar 101:hummus
+Linsen | 1060:200 | lentils lentils-green-du-puy-du-berry
+Kichererbsen | 1059:120 | chickpeas
+Bohnen | 13388:150 | beans-kidney beans-white bean-seeds
+Edamame | 14160:100 | 101:edamame
+
+## Ganze Gerichte
+Bibimbap | 1066:200, 13297:80, 290:55, 1025:50, 355:40, 466:40 | 101:bibimbap
+Poulet-Curry | 1674:250 | chicken-curry-cream-coconut-milk-curry-spices-paste 101:chicken_curry
+Gemüsecurry | 14193:200, 13458:80 | curry-vegetarian sauce-curry
+Ramen | 1062:200, 665:350, 1070:55, 1077:60 | 101:ramen 101:pho
+Frühlingsrollen | 14061:150 | spring-roll-fried 101:spring_rolls
+Teigtaschen | 13462:200 | dumplings 101:gyoza 101:dumplings
+Samosa | 10562:120 | 101:samosa
+Pizza | 1535:350 | pizza-margherita-baked 101:pizza
+Pizza mit Gemüse | 1540:380 | pizza-with-vegetables-baked
+Pizza mit Schinken | 1537:370 | pizza-with-ham-baked pizza-with-ham-with-mushrooms-baked
+Flammkuchen | 1504:250 | french-pizza-from-alsace-baked
+Hamburger | 14025:200 | hamburger-bread-meat-ketchup hamburger hamburger-bun 101:hamburger
+Hotdog | 1590:160 | 101:hot_dog
+Kebab | 1572:350 | kebab-in-pita-bread
+Wrap | 1572:280 | 101:breakfast_burrito 101:chicken_quesadilla
+Tacos | 13297:100, 932:50, 348:40, 1193:25 | 101:tacos 101:huevos_rancheros
+Nachos | 932:100, 1193:50 | 101:nachos
+Sandwich | 1557:180 | sandwich-ham-cheese-and-butter bread-meat-substitute-lettuce-sauce 101:club_sandwich 101:pulled_pork_sandwich 101:lobster_roll_sandwich
+Croque | 14056:150 | croque-monsieur 101:grilled_cheese_sandwich
+Käsewähe | 1543:200 | quiche-with-cheese-baked-with-puff-pastry
+Gemüsewähe | 1567:200 | salt-cake-vegetables-filled quiche-with-spinach-baked-with-cake-dough cake-salted
+Tomatensuppe | 670:300 | soup-tomato
+Gemüsesuppe | 671:350 | soup-vegetable soup-cream-of-vegetables soup-potato 101:french_onion_soup 101:hot_and_sour_soup
+Kürbissuppe | 1020:250, 67:30 | soup-pumpkin 101:lobster_bisque 101:clam_chowder
+Linsensuppe | 13386:200, 664:150 | soup-of-lentils-dahl-dhal
+Misosuppe | 664:250, 14120:30 | soup-miso 101:miso_soup
+Bouillon | 664:250 | bouillon bouillon-vegetable
+
+## Nüsse und Salziges
+Mandeln | 273:30 | almonds
+Baumnüsse | 271:30 | walnut pecan-nut
+Haselnüsse | 270:30 | hazelnut
+Cashews | 275:30 | cashew-nut
+Pistazien | 274:30 | pistachio
+Erdnüsse | 14238:30 | peanut
+Gemischte Nüsse | 1170:30 | mixed-nuts nuts mix-of-dried-fruits-and-nuts brazil-nut
+Kerne und Samen | 281:15 | mixed-seeds seeds pumpkin-seeds sunflower-seeds sesame-seeds linseeds pine-nuts chia-grains
+Marroni | 14301:100 | chestnuts
+Pommes Chips | 12982:40 | crisps paprika-chips corn-crisps
+Popcorn | 424:30 | popcorn-salted
+
+## Süsses
+Milchschokolade | 195:25 | chocolate milk-chocolate milk-chocolate-with-hazelnuts chocolate-egg-small chocolate-filled m-m-s white-chocolate
+Dunkle Schokolade | 196:25 | dark-chocolate
+Pralinen | 655:25 | praline
+Gummibärli | 951:40 | gummi-bears-fruit-jellies-jelly-babies-with-fruit-essence sweets-candies
+Guetzli | 14008:30 | cookies biscuits chocolate-cookies biscuit-with-butter macaroon meringue 101:macarons
+Schokoladenkuchen | 14230:90 | cake-chocolate brownie cake-marble black-forest-tart 101:chocolate_cake 101:red_velvet_cake
+Cake | 901:80 | cake-oblong lemon-cake banana-cake 101:strawberry_shortcake 101:bread_pudding
+Rüeblitorte | 916:100 | carrot-cake 101:carrot_cake
+Cheesecake | 567:60, 571:40, 14074:30 | cheesecake 101:cheesecake
+Fruchtwähe | 14270:150 | tart fruit-tart pie-plum-baked-with-cake-dough pie-apricot-baked-with-cake-dough pie-rhubarb-baked-with-cake-dough lemon-pie
+Apfelkuchen | 1480:150 | apple-pie apple-crumble 101:apple_pie
+Tiramisu | 14023:150 | tiramisu 101:tiramisu
+Muffin | 889:80 | muffin 101:cup_cakes
+Donut | 14233:60 | 101:donuts 101:churros 101:beignets
+Glace | 14206:100 | dairy-ice-cream sorbet 101:ice_cream
+Schokoladenmousse | 14302:120 | chocolate-mousse mousse 101:chocolate_mousse
+Pudding | 809:150 | vanille-cream-cooked-custard-creme-dessert panna-cotta 101:panna_cotta 101:creme_brulee
+
+## Getränke
+Wasser | 47:250 | water water-mineral water-with-lemon-juice
+Kaffee | 994:150 | coffee-with-caffeine coffee-decaffeinated
+Espresso | 1190:40 | espresso-with-caffeine ristretto-with-caffeine
+Milchkaffee | 1187:200 | white-coffee-with-caffeine
+Cappuccino | 1121:200 | cappuccino latte-macchiato-with-caffeine
+Tee | 803:250 | tea tea-green tea-black herbal-tea tea-peppermint tea-verveine tea-rooibos tea-spice tea-ginger tea-fruit
+Orangensaft | 576:250 | juice-orange
+Fruchtsaft | 1130:250 | juice-apple juice-multifruit
+Smoothie | 1123:300 | smoothie
+Milch | 61:250 | milk soya-drink-soy-milk oat-milk
+Kakao | 14220:250 | chocolate-milk-chocolate-drink cocoa-powder
+Eistee | 804:300 | ice-tea
+Cola | 498:330 | coca-cola
+Cola Zero | 499:330 | coca-cola-zero
+Sirup | 1132:300 | syrup-diluted-ready-to-drink glucose-drink-50g
+Bier | 816:330 | beer light-beer
+Rotwein | 509:120 | wine-red
+Weisswein | 511:120 | wine-white wine-rose
+Prosecco | 551:120 | prosecco sekt champagne
+Aperitif | 551:100, 1132:50 | aperitif-with-alcohol-aperol-spritz cocktail

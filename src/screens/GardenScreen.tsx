@@ -1,22 +1,73 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { allSupplements, mealsBetween } from '../data/repository';
-import { dayKey, formatMonth, monthGrid, parseDay } from '../domain/days';
-import { isComplete, sharesByDay, shortages } from '../domain/garden';
+import { dayKey, formatMonth, monthGrid } from '../domain/days';
+import { isComplete, sharesByDay, shortages, type DayShares } from '../domain/garden';
 import type { NutrientTotals } from '../domain/nutrients';
-import { hrefFor } from '../router';
+import { hrefFor, redirect } from '../router';
 import { Bloom } from '../ui/Bloom';
+import { Segments } from '../ui/controls';
 import { Icon } from '../ui/Icon';
+import { MonthCalendar } from '../ui/MonthCalendar';
+import { CycleView } from './cycle/CycleView';
 
-const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+/** Adresse des Zykluskalenders: #/garten/zyklus */
+export const CYCLE_VIEW = 'zyklus';
 
-export function GardenScreen({ targets }: { targets: NutrientTotals }) {
-  const today = dayKey(new Date());
-  const [month, setMonth] = useState(() => {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), 1);
-  });
-  const { days, leadingBlanks } = monthGrid(month.getFullYear(), month.getMonth());
+function DayFlower({ shares }: { shares?: DayShares }) {
+  return (
+    <svg viewBox="-25 -25 50 50" aria-hidden="true">
+      {shares ? (
+        <Bloom shares={shares} radius={23} simple>
+          <circle r="5" fill="#f5d98b" />
+        </Bloom>
+      ) : (
+        <circle r="3.5" className="calendar-seed" />
+      )}
+    </svg>
+  );
+}
+
+function Shortages({ days }: { days: readonly DayShares[] }) {
+  const short = shortages(days);
+  return (
+    <section className="shortages">
+      <h2>Am häufigsten zu kurz</h2>
+      {short.length === 0 ? (
+        <p>
+          {days.length === 0
+            ? 'Sobald ein ganzer Tag eingetragen ist, siehst du hier ab dem nächsten Tag, was dir oft fehlt.'
+            : 'Nichts kam diesen Monat zu kurz.'}
+        </p>
+      ) : (
+        <>
+          <p>
+            Weniger als 70 % des Bedarfs, von {days.length} vollständigen{' '}
+            {days.length === 1 ? 'Tag' : 'Tagen'}
+          </p>
+          {short.map(({ label, days: count }) => (
+            <div key={label}>
+              <span>{label}</span>
+              <progress value={count} max={days.length} aria-label={label} />
+              <b>
+                {count} {count === 1 ? 'Tag' : 'Tage'}
+              </b>
+            </div>
+          ))}
+        </>
+      )}
+    </section>
+  );
+}
+
+interface FoodViewProps {
+  month: Date;
+  today: string;
+  targets: NutrientTotals;
+}
+
+function FoodView({ month, today, targets }: FoodViewProps) {
+  const { days } = monthGrid(month.getFullYear(), month.getMonth());
   const [first] = days;
   const last = days[days.length - 1];
   const meals = useLiveQuery(() => mealsBetween(first, last), [first, last]);
@@ -26,9 +77,46 @@ export function GardenScreen({ targets }: { targets: NutrientTotals }) {
   const finished = [...shares]
     .filter(([day, dayShares]) => day !== today && isComplete(dayShares))
     .map(([, dayShares]) => dayShares);
-  const short = shortages(finished);
-  const isCurrentMonth = last >= today;
+  return (
+    <>
+      <MonthCalendar
+        month={month}
+        renderDay={(day, number) => {
+          const dayShares = shares.get(day);
+          const content = (
+            <>
+              <DayFlower shares={dayShares} />
+              {number}
+            </>
+          );
+          return dayShares || day === today ? (
+            <a href={hrefFor('heute', day)} aria-current={day === today ? 'date' : undefined}>
+              {content}
+            </a>
+          ) : (
+            <div>{content}</div>
+          );
+        }}
+      />
+      <Shortages days={finished} />
+    </>
+  );
+}
 
+interface GardenScreenProps {
+  targets: NutrientTotals;
+  hasCycle: boolean;
+  view?: string;
+}
+
+export function GardenScreen({ targets, hasCycle, view }: GardenScreenProps) {
+  const today = dayKey(new Date());
+  const [month, setMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1);
+  });
+  const isCurrentMonth = dayKey(month).slice(0, 7) >= today.slice(0, 7);
+  const isCycle = hasCycle && view === CYCLE_VIEW;
   const shiftMonth = (offset: number) =>
     setMonth(new Date(month.getFullYear(), month.getMonth() + offset, 1));
 
@@ -43,78 +131,30 @@ export function GardenScreen({ targets }: { targets: NutrientTotals }) {
           <button
             type="button"
             aria-label="Monat danach"
-            disabled={isCurrentMonth}
+            // Beim Zyklus lohnt sich der Blick auf die erwarteten Tage im nächsten Monat.
+            disabled={isCurrentMonth && !isCycle}
             onClick={() => shiftMonth(1)}
           >
             <Icon name="forward" size={20} />
           </button>
         </span>
       </header>
-
-      <div className="calendar">
-        {WEEKDAYS.map((name) => (
-          <span key={name}>{name}</span>
-        ))}
-        {Array.from({ length: leadingBlanks }, (_, index) => (
-          <i key={index} />
-        ))}
-        {days.map((day) => {
-          const dayShares = shares.get(day);
-          const number = parseDay(day).getDate();
-          const content = (
-            <>
-              <svg viewBox="-25 -25 50 50" aria-hidden="true">
-                {dayShares ? (
-                  <Bloom shares={dayShares} radius={23} simple>
-                    <circle r="5" fill="#f5d98b" />
-                  </Bloom>
-                ) : (
-                  <circle r="3.5" className="calendar-seed" />
-                )}
-              </svg>
-              {number}
-            </>
-          );
-          return dayShares || day === today ? (
-            <a
-              key={day}
-              href={hrefFor('heute', day)}
-              aria-current={day === today ? 'date' : undefined}
-            >
-              {content}
-            </a>
-          ) : (
-            <div key={day}>{content}</div>
-          );
-        })}
-      </div>
-
-      <section className="shortages">
-        <h2>Am häufigsten zu kurz</h2>
-        {short.length === 0 ? (
-          <p>
-            {finished.length === 0
-              ? 'Sobald ein ganzer Tag eingetragen ist, siehst du hier ab dem nächsten Tag, was dir oft fehlt.'
-              : 'Nichts kam diesen Monat zu kurz.'}
-          </p>
-        ) : (
-          <>
-            <p>
-              Weniger als 70 % des Bedarfs, von {finished.length} vollständigen{' '}
-              {finished.length === 1 ? 'Tag' : 'Tagen'}
-            </p>
-            {short.map(({ label, days: count }) => (
-              <div key={label}>
-                <span>{label}</span>
-                <progress value={count} max={finished.length} aria-label={label} />
-                <b>
-                  {count} {count === 1 ? 'Tag' : 'Tage'}
-                </b>
-              </div>
-            ))}
-          </>
-        )}
-      </section>
+      {hasCycle && (
+        <Segments
+          label="Ansicht"
+          options={[
+            ['essen', 'Essen'],
+            [CYCLE_VIEW, 'Zyklus'],
+          ]}
+          value={isCycle ? CYCLE_VIEW : 'essen'}
+          onChange={(next) => redirect('garten', next === CYCLE_VIEW ? CYCLE_VIEW : undefined)}
+        />
+      )}
+      {isCycle ? (
+        <CycleView month={month} today={today} />
+      ) : (
+        <FoodView month={month} today={today} targets={targets} />
+      )}
     </main>
   );
 }

@@ -1,14 +1,16 @@
 import { createMeal } from '../data/repository';
 import type { Meal } from '../domain/meals';
 import { toCompactJpeg } from './image';
-import { processQueue } from './queue';
 
-/** Speichert zuerst und wertet danach aus. So geht auch bei Funkloch kein Foto verloren. */
-export async function capturePhoto(source: Blob): Promise<Meal> {
+export const UNTITLED_MEAL = 'Neue Mahlzeit';
+
+/** Speichert zuerst, erkannt wird auf dem Bildschirm der Mahlzeit. So geht kein Foto verloren. */
+export async function capturePhoto(source: Blob, eatenAt?: number): Promise<Meal> {
   const jpeg = await (await toCompactJpeg(source)).arrayBuffer();
-  const meal = await createMeal({ title: 'Neue Mahlzeit', items: [], status: 'waiting' }, { jpeg });
-  void processQueue();
-  return meal;
+  return createMeal(
+    { title: UNTITLED_MEAL, items: [], status: 'review', ...(eatenAt && { eatenAt }) },
+    { jpeg },
+  );
 }
 
 export const saveCodeForLater = (code: string) =>

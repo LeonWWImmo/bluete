@@ -19,9 +19,8 @@ export default defineConfig({
     { name: 'iphone', use: devices['iPhone SE'] },
   ],
   webServer: {
-    command: 'npm run build && npm start',
-    url: `http://localhost:${PORT}/api/status`,
-    env: { PORT, ANTHROPIC_API_KEY: '' },
+    command: `npm run build && npx vite preview --port ${PORT}`,
+    url: `http://localhost:${PORT}`,
     timeout: 90_000,
   },
 });

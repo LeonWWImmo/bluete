@@ -2,12 +2,13 @@ import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { findFood, toMealItem } from '../domain/foods';
-import type { MealItem } from '../domain/meals';
+import { titleFromItems, type MealItem } from '../domain/meals';
 import { processQueue } from '../services/queue';
 import { exportBackup, importBackup } from './backup';
 import { db } from './db';
 import {
   addSupplement,
+  allCycleDays,
   allBloodValues,
   allSupplements,
   bloodValuesOf,
@@ -15,9 +16,9 @@ import {
   deleteMeal,
   recentMeals,
   saveBloodValue,
+  saveCycleDay,
   saveProfile,
   stopSupplement,
-  titleFromItems,
   updateMeal,
 } from './repository';
 
@@ -33,13 +34,15 @@ const photo = { jpeg: new Uint8Array([0xff, 0xd8]).buffer };
 const withoutNewValues = (values: MealItem['per100']) =>
   Object.fromEntries(Object.entries(values).filter(([key]) => !['satFat', 'Se'].includes(key)));
 
-const mockApi = (recognize: () => Response) =>
+const mockProduct = (respond: () => Response) =>
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (url: string) =>
-      url === '/api/status' ? Response.json({ recognition: true }) : recognize(),
-    ),
+    vi.fn(async () => respond()),
   );
+const bar = () =>
+  Response.json({
+    product: { product_name: 'Riegel', nutriments: { 'energy-kcal_100g': 400 } },
+  });
 
 beforeEach(async () => {
   await Promise.all(db.tables.map((table) => table.clear()));
@@ -74,37 +77,27 @@ describe('Mahlzeiten', () => {
   });
 });
 
-describe('Warteschlange', () => {
-  const waiting = () => createMeal({ title: 'Foto', items: [], status: 'waiting' }, photo);
+describe('Gemerkte Strichcodes', () => {
+  const waiting = () =>
+    createMeal({ title: 'Code', items: [], status: 'waiting', pendingCode: '7610000000004' });
 
-  it('wertet wartende Fotos aus', async () => {
+  it('schlägt sie nach, sobald Netz da ist', async () => {
     const { id } = await waiting();
-    mockApi(() => Response.json({ title: 'Apfel', items: [{ foodId: 378, grams: 150 }] }));
+    mockProduct(bar);
     await processQueue();
-    expect(await db.meals.get(id)).toMatchObject({ title: 'Apfel', status: 'review' });
+    expect(await db.meals.get(id)).toMatchObject({ title: 'Riegel', status: 'review' });
   });
 
-  it('behält das Foto, wenn der Dienst nicht erreichbar ist', async () => {
+  it('wartet weiter, wenn der Dienst nicht erreichbar ist', async () => {
     const { id } = await waiting();
-    mockApi(() => new Response(null, { status: 503 }));
+    mockProduct(() => Response.error());
     await processQueue();
     expect((await db.meals.get(id))?.status).toBe('waiting');
-    expect(await db.photos.count()).toBe(1);
-  });
-
-  it('gibt ein Foto nach drei Fehlern zur Handarbeit frei, ohne andere zu blockieren', async () => {
-    const { id } = await waiting();
-    mockApi(() => new Response(null, { status: 502 }));
-    await processQueue();
-    await processQueue();
-    expect((await db.meals.get(id))?.status).toBe('waiting');
-    await processQueue();
-    expect(await db.meals.get(id)).toMatchObject({ title: 'Nicht erkannt', status: 'review' });
   });
 
   it('überschreibt keine Eingabe von Hand', async () => {
     const { id } = await waiting();
-    mockApi(() => Response.json({ title: 'Birne', items: [{ foodId: 382, grams: 150 }] }));
+    mockProduct(bar);
     const running = processQueue();
     await updateMeal(id, { title: 'Mein Apfel', items: [apple], status: 'ready' });
     await running;
@@ -113,10 +106,20 @@ describe('Warteschlange', () => {
 
   it('macht ohne Netz nichts', async () => {
     await waiting();
-    mockApi(() => Response.error());
+    mockProduct(bar);
     vi.stubGlobal('navigator', { onLine: false });
     await processQueue();
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe('Zyklustage', () => {
+  it('ändert einen Tag und löscht ihn, sobald nichts mehr eingetragen ist', async () => {
+    await saveCycleDay({ day: '2026-12-01', flow: 'stark', symptoms: ['kraempfe'] });
+    await saveCycleDay({ day: '2026-12-01', flow: undefined, symptoms: ['kraempfe'] });
+    expect(await allCycleDays()).toMatchObject([{ day: '2026-12-01', symptoms: ['kraempfe'] }]);
+    await saveCycleDay({ day: '2026-12-01', symptoms: [] });
+    expect(await allCycleDays()).toEqual([]);
   });
 });
 
@@ -178,6 +181,32 @@ describe('Sicherung', () => {
     expect((await allSupplements())[0]).toMatchObject({ key: 'D', amount: 20 });
   });
 
+  it('sichert Zyklus und Vorlieben mit', async () => {
+    await saveProfile({
+      sex: 'w',
+      birthYear: 1990,
+      heightCm: 170,
+      weightKg: 65,
+      activity: 1.4,
+      goal: 'halten',
+      diet: 'vegan',
+      focus: 'blutbildung',
+      hiddenIdeas: ['kiwi'],
+    });
+    await saveCycleDay({ day: '2026-12-01', flow: 'mittel', symptoms: ['muede'] });
+    const text = await (await exportBackup()).text();
+    await Promise.all(db.tables.map((table) => table.clear()));
+    expect(await importBackup(text)).toBe(1);
+    expect(await allCycleDays()).toEqual([
+      { day: '2026-12-01', flow: 'mittel', symptoms: ['muede'] },
+    ]);
+    expect(await db.profile.get('me')).toMatchObject({
+      diet: 'vegan',
+      focus: 'blutbildung',
+      hiddenIdeas: ['kiwi'],
+    });
+  });
+
   it('liest Sicherungen von früher und füllt neue Nährwerte nach', async () => {
     const oldValues = withoutNewValues(apple.per100);
     const old = {
@@ -216,10 +245,16 @@ it('übernimmt Daten aus der ersten Version der Datenbank', async () => {
   const scanned = { ...apple, foodId: 'ean:123', per100: withoutNewValues(apple.per100) };
   const items = [{ ...apple, per100: withoutNewValues(apple.per100) }, scanned];
   await old.table('meals').add({ id: 'alt', day: '2026-01-05', eatenAt: 1, title: 'Alt', items });
+  const photoMeal = { id: 'foto', day: '2026-01-05', eatenAt: 2, title: 'Foto', items: [] };
+  await old.table('meals').add({ ...photoMeal, status: 'waiting', photoId: 'x' });
+  await old.table('meals').add({ ...photoMeal, id: 'code', status: 'waiting', pendingCode: '1' });
   old.close();
 
   await db.open();
   const meal = await db.meals.get('alt');
   expect(meal?.items[0].per100).toEqual(apple.per100);
   expect(meal?.items[1].per100).toMatchObject({ kcal: apple.per100.kcal, satFat: null, Se: null });
+  // Fotos warten nicht mehr auf eine Auswertung im Netz, Strichcodes schon.
+  expect((await db.meals.get('foto'))?.status).toBe('review');
+  expect((await db.meals.get('code'))?.status).toBe('waiting');
 });

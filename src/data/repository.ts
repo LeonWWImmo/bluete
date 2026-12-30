@@ -1,6 +1,7 @@
 import type { BloodValue, MarkerId } from '../domain/bloodMarkers';
+import type { CycleDay } from '../domain/cycle';
 import { dayKey, shiftDay } from '../domain/days';
-import type { Meal, MealItem } from '../domain/meals';
+import type { Meal } from '../domain/meals';
 import type { Profile } from '../domain/needs';
 import type { Supplement } from '../domain/supplements';
 import { db, type Photo } from './db';
@@ -14,6 +15,10 @@ export async function loadProfile(): Promise<Profile | null> {
 
 export async function saveProfile(profile: Profile): Promise<void> {
   await db.profile.put({ ...profile, id: 'me' });
+}
+
+export async function changeProfile(changes: Partial<Profile>): Promise<void> {
+  await db.profile.update('me', changes);
 }
 
 export async function createMeal(draft: MealDraft, photo?: Omit<Photo, 'id'>): Promise<Meal> {
@@ -82,6 +87,14 @@ export async function recentMeals(limit = 8): Promise<Meal[]> {
   return [...byTitle.values()].slice(0, limit);
 }
 
+export const allCycleDays = () => db.cycleDays.orderBy('day').toArray();
+
+/** Ein leerer Tag wird gelöscht, damit nur echte Einträge übrig bleiben. */
+export async function saveCycleDay(entry: CycleDay): Promise<void> {
+  if (entry.flow || entry.symptoms.length > 0) await db.cycleDays.put(entry);
+  else await db.cycleDays.delete(entry.day);
+}
+
 export const allSupplements = () => db.supplements.toArray();
 
 export async function addSupplement(supplement: Omit<Supplement, 'id'>): Promise<void> {
@@ -119,11 +132,3 @@ export async function saveBloodValue(
 }
 
 export const deleteBloodValue = (id: string) => db.bloodValues.delete(id);
-
-export const titleFromItems = (items: readonly MealItem[]) => {
-  const [first, second] = [...items]
-    .sort((a, b) => b.grams - a.grams)
-    .map((item) => item.name.split(',')[0]);
-  if (!first) return 'Mahlzeit';
-  return second && second !== first ? `${first} mit ${second}` : first;
-};

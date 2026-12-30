@@ -319,3 +319,45 @@ progress::-moz-progress-bar {
     border-radius: 32px 32px 46px 46px;
   }
 }
+
+/* Kurze Rückmeldung über dem Hauptmenü */
+.toast {
+  position: absolute;
+  z-index: 3;
+  inset: auto 20px calc(94px + var(--safe-bottom));
+  pointer-events: none;
+}
+.toast p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 52px;
+  padding: 4px 8px 4px 20px;
+  border-radius: 26px;
+  background: var(--cream);
+  color: var(--green);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 10px 30px -10px #0b2a2080;
+  font-weight: 500;
+  line-height: 1.25;
+  pointer-events: auto;
+  animation: rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.toast button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.installer {
+  --bar: var(--green);
+  display: grid;
+  gap: 6px;
+}
+.installer progress {
+  background: #12382c22;
+}

@@ -5,17 +5,14 @@ import { deleteMeal, updateMeal } from '../data/repository';
 import { scaleItems, shareOf, sumItems, type Meal, type MealItem } from '../domain/meals';
 import { dayKey } from '../domain/days';
 import { mapValues, NUTRIENTS, type NutrientTotals } from '../domain/nutrients';
-import { useCloudState } from '../hooks/useCloudState';
-import { useSuggestions } from '../hooks/useSuggestions';
 import { goBack, hrefFor } from '../router';
-import type { CloudState } from '../services/cloudRecognition';
-import { processQueue } from '../services/queue';
 import { PhotoImage } from '../ui/PhotoImage';
 import { Bloom } from '../ui/Bloom';
 import { BackButton, GramsInput } from '../ui/controls';
 import { formatList, formatNumber, formatPercent } from '../ui/format';
 import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
+import { PhotoPanel } from './meal/PhotoPanel';
 
 /** Eine Mahlzeit deckt selten alles: Hier füllt schon ein Drittel des Tagesbedarfs das Blatt. */
 const FULL_PETAL_SHARE = 1 / 3;
@@ -23,87 +20,35 @@ const FULL_PETAL_SHARE = 1 / 3;
 const LABEL_DISTANCE = 128;
 const PORTION_STEP = 1.1;
 
-const WAITING_TEXT: Record<CloudState, readonly [title: string, text: string]> = {
-  ready: ['Wird ausgewertet', 'Das dauert meist ein paar Sekunden.'],
-  offline: ['Wartet auf Netz', 'Das Foto ist gespeichert und wird später ausgewertet.'],
-  'not-configured': [
-    'KI-Erkennung nicht eingerichtet',
-    'Nimm einen Vorschlag oder ergänze die Zutaten selbst.',
-  ],
-};
-
-function Suggestions({ meal }: { meal: Meal }) {
-  const result = useSuggestions(meal.photoId);
-  if (result.state === 'working') return <p className="hint">Vorschläge werden gesucht …</p>;
-  if (result.state === 'failed') return <p className="hint">Gerade keine Vorschläge möglich.</p>;
-  if (result.state === 'not-installed') {
-    return (
-      <a className="text-button" href={hrefFor('bedarf')}>
-        Vorschläge ohne Netz einrichten
-        <Icon name="forward" size={18} />
-      </a>
-    );
-  }
-  return (
-    <div className="chips" role="group" aria-label="Vorschläge">
-      {result.suggestions.map(({ title, items, known }) => (
-        <button
-          key={title}
-          type="button"
-          onClick={() => void updateMeal(meal.id, { title, items, status: 'ready' })}
-        >
-          {title}
-          {known && <small>wie letztes Mal</small>}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function OpenState({ meal }: { meal: Meal }) {
-  const cloud = useCloudState();
-  const retry = async () => {
-    await updateMeal(meal.id, { status: 'waiting', failedAttempts: 0 });
-    void processQueue();
-  };
-
+/** Ein Produkt vom Strichcode, das noch nachgeschlagen oder geprüft werden muss. */
+function ProductState({ meal }: { meal: Meal }) {
   if (meal.status === 'waiting') {
-    const [title, text] = meal.pendingCode
-      ? ['Produkt wird nachgeschlagen', 'Sobald du wieder Netz hast.']
-      : WAITING_TEXT[cloud ?? 'ready'];
     return (
       <section className="open-state">
-        <b>{title}</b>
-        <p>{text}</p>
-        {meal.photoId && <Suggestions meal={meal} />}
+        <b>Produkt wird nachgeschlagen</b>
+        <p>Sobald du wieder Netz hast.</p>
       </section>
     );
   }
-  if (meal.items.length > 0) {
+  if (meal.items.length === 0) {
     return (
       <section className="open-state">
-        <b>Stimmt das so?</b>
-        <p>Die Mengen sind geschätzt. Tippe auf eine Zutat, um sie anzupassen.</p>
-        <button
-          type="button"
-          className="button"
-          onClick={() => void updateMeal(meal.id, { status: 'ready' })}
-        >
-          Passt
-        </button>
+        <b>Produkt nicht gefunden</b>
+        <p>Ergänze ein ähnliches Lebensmittel, die Nährwerte sind oft fast gleich.</p>
       </section>
     );
   }
   return (
     <section className="open-state">
-      <b>Nicht erkannt</b>
-      <p>Ergänze die Zutaten selbst.</p>
-      {meal.photoId && <Suggestions meal={meal} />}
-      {meal.photoId && cloud === 'ready' && (
-        <button type="button" className="text-button" onClick={() => void retry()}>
-          Nochmals auswerten
-        </button>
-      )}
+      <b>Stimmt das so?</b>
+      <p>Tippe auf das Produkt, um die Menge anzupassen.</p>
+      <button
+        type="button"
+        className="button"
+        onClick={() => void updateMeal(meal.id, { status: 'ready' })}
+      >
+        Passt
+      </button>
     </section>
   );
 }
@@ -175,6 +120,7 @@ export function MealScreen({ id, targets }: { id: string; targets: NutrientTotal
   const setItems = (next: MealItem[]) => void updateMeal(id, { items: next });
   const editedItem = editing === null ? undefined : items[editing];
   const isEmptyPlate = items.length === 0;
+  const isOpen = meal.status !== 'ready';
 
   const remove = async () => {
     await deleteMeal(id);
@@ -210,7 +156,6 @@ export function MealScreen({ id, targets }: { id: string; targets: NutrientTotal
         <svg viewBox="0 0 390 372" aria-hidden="true">
           <g transform="translate(195 186)">
             <Bloom
-              key={meal.status}
               shares={mapValues((key) => shareOf(totals, targets, key) / FULL_PETAL_SHARE)}
               radius={166}
               innerRadius={isEmptyPlate ? 96 : 110}
@@ -253,7 +198,8 @@ export function MealScreen({ id, targets }: { id: string; targets: NutrientTotal
         </p>
       )}
 
-      {meal.status !== 'ready' && <OpenState meal={meal} />}
+      {isOpen && meal.photoId && <PhotoPanel meal={meal} />}
+      {isOpen && !meal.photoId && <ProductState meal={meal} />}
 
       {!isEmptyPlate && (
         <>

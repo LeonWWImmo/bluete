@@ -1,13 +1,32 @@
 import { useState } from 'react';
 import { saveProfile } from '../data/repository';
-import type { Profile } from '../domain/needs';
-import { BackButton } from '../ui/controls';
+import type { Diet } from '../domain/foodGroups';
+import { ADULT_AGE, type Profile } from '../domain/needs';
+import type { NutrientTotals } from '../domain/nutrients';
+import { useAverage } from '../hooks/useAverage';
+import { hrefFor } from '../router';
+import { BackButton, Segments } from '../ui/controls';
+import { SupplementSection } from './body/SupplementSection';
 import { BackupSection } from './settings/BackupSection';
 import { OfflineSection } from './settings/OfflineSection';
 import { ProfileForm } from './ProfileForm';
 
-export function NeedsScreen({ profile: saved }: { profile: Profile }) {
+const DIETS: readonly (readonly [Diet, string])[] = [
+  ['alles', 'Alles'],
+  ['vegetarisch', 'Vegetarisch'],
+  ['vegan', 'Vegan'],
+];
+
+interface NeedsScreenProps {
+  profile: Profile;
+  targets: NutrientTotals;
+  age: number;
+}
+
+export function NeedsScreen({ profile: saved, targets, age }: NeedsScreenProps) {
   const [profile, setProfile] = useState(saved);
+  const average = useAverage(targets);
+  const hiddenCount = profile.hiddenIdeas?.length ?? 0;
   const change = (next: Profile) => {
     setProfile(next);
     void saveProfile(next);
@@ -19,6 +38,37 @@ export function NeedsScreen({ profile: saved }: { profile: Profile }) {
       </header>
       <h1>Dein Bedarf</h1>
       <ProfileForm profile={profile} onChange={change} />
+      <section className="settings">
+        <h2>Vorschläge</h2>
+        <Segments
+          label="Ernährung"
+          options={DIETS}
+          value={profile.diet ?? 'alles'}
+          onChange={(diet) => change({ ...profile, diet })}
+        />
+        {hiddenCount > 0 && (
+          <p>
+            {hiddenCount === 1
+              ? 'Eine Idee kommt nicht mehr.'
+              : `${hiddenCount} Ideen kommen nicht mehr.`}{' '}
+            <button
+              type="button"
+              className="link"
+              onClick={() => change({ ...profile, hiddenIdeas: [] })}
+            >
+              Wieder zeigen
+            </button>
+          </p>
+        )}
+      </section>
+      <SupplementSection targets={targets} average={average ?? null} isAdult={age >= ADULT_AGE} />
+      <section className="settings">
+        <h2>Blutwerte</h2>
+        <p>Werte vom Laborbefund festhalten und sehen, was dein Essen dazu beiträgt.</p>
+        <a className="button quiet" href={hrefFor('blutwerte')}>
+          Blutwerte öffnen
+        </a>
+      </section>
       <OfflineSection />
       <BackupSection />
       <section className="settings">

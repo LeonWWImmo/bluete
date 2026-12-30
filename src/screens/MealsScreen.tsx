@@ -28,7 +28,7 @@ export function MealThumbnail({ meal }: { meal: Meal }) {
   );
 }
 
-const STATUS_TEXT = { waiting: 'wartet auf Auswertung', review: 'kurz prüfen', ready: '' };
+const STATUS_TEXT = { waiting: 'wartet auf Netz', review: 'kurz prüfen', ready: '' };
 
 function MealRow({ meal }: { meal: Meal }) {
   const status = STATUS_TEXT[meal.status];
