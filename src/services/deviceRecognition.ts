@@ -2,13 +2,13 @@ import type { InferenceSession, TypedTensor } from 'onnxruntime-web/wasm';
 import { db } from '../data/db';
 import { itemsFromIds } from '../domain/foods';
 import type { MealItem } from '../domain/meals';
+import type { PlatePart } from '../domain/plate';
+import { likelyEntries, scoreEntries, type HeadEntry } from '../domain/recognitionHead';
 import { INPUT, isOfflineModelInstalled, OUTPUT_NAME, readOfflineModel } from './offlineModel';
 import { normalizeVector, rankBySimilarity } from './vectors';
 
 /** Ein Begriff aus dem Katalog, etwa "Reis" oder "Pizza", mit üblicher Portion. */
-export interface Guess {
-  name: string;
-  items: MealItem[];
+export interface Guess extends PlatePart {
   /** Die Erkennung ist sich sicher genug, um ihn gleich einzutragen. */
   isLikely: boolean;
 }
@@ -17,6 +17,8 @@ export interface Guess {
 export interface KnownMeal {
   title: string;
   items: MealItem[];
+  /** Ähnlich genug, um sie gleich einzutragen. Sonst wird sie nur angeboten. */
+  isLikely: boolean;
 }
 
 export interface Recognition {
@@ -27,8 +29,11 @@ export interface Recognition {
 const GUESS_COUNT = 8;
 /** Unter dieser Wahrscheinlichkeit lohnt sich ein Vorschlag nicht mehr. */
 const MIN_PROBABILITY = 0.02;
-/** Ab dieser Ähnlichkeit gilt ein Foto als dieselbe Mahlzeit wie früher. */
-const KNOWN_MEAL_THRESHOLD = 0.9;
+/**
+ * Ähnlichkeit zu einem früheren Foto. Gemessen an 3000 Fotos: Ab 0.9 liegt in 7 von 10 Fällen genau
+ * dasselbe auf dem Teller, ab 0.94 in fast 9 von 10.
+ */
+const KNOWN_MEAL = { offer: 0.9, enter: 0.94 };
 
 let sessionPromise: Promise<InferenceSession> | undefined;
 
@@ -95,26 +100,20 @@ async function embed(photo: Blob): Promise<Float32Array> {
   return normalizeVector((output[OUTPUT_NAME] as TypedTensor<'float32'>).data);
 }
 
-/** Pro Begriff eine Zeile Gewichte, trainiert mit scripts/erkennung. */
 async function classify(embedding: Float32Array): Promise<Guess[]> {
   const { default: head } = await import('../data/recognition.json');
   const weights = Int8Array.from(atob(head.weights), (char) => char.charCodeAt(0));
-  const ranked = head.entries
-    .map(({ name, items, scale, bias }, row) => {
-      const offset = row * head.dimensions;
-      const sum = embedding.reduce((total, value, i) => total + value * weights[offset + i], 0);
-      return { name, items, probability: 1 / (1 + Math.exp(-(sum * scale + bias))) };
-    })
-    .filter(({ probability }) => probability >= MIN_PROBABILITY)
-    .sort((a, b) => b.probability - a.probability)
-    .slice(0, GUESS_COUNT);
-  return ranked.map(({ name, items, probability }) => ({
-    name,
-    items: itemsFromIds(
-      (items as [number, number][]).map(([foodId, grams]) => ({ foodId, grams })),
-    ),
-    isLikely: probability >= head.threshold,
-  }));
+  const scored = scoreEntries(embedding, head.entries as unknown as HeadEntry[], weights);
+  const likely = likelyEntries(scored, head.threshold);
+  return scored
+    .filter(({ entry, probability }) => probability >= MIN_PROBABILITY || likely.has(entry))
+    .slice(0, GUESS_COUNT)
+    .map(({ entry }) => ({
+      name: entry.name,
+      items: itemsFromIds(entry.items.map(([foodId, grams]) => ({ foodId, grams }))),
+      family: entry.family,
+      isLikely: likely.has(entry),
+    }));
 }
 
 /** Sucht das ähnlichste frühere Foto. So lernt die Erkennung aus jeder bestätigten Mahlzeit. */
@@ -123,10 +122,10 @@ async function findKnownMeal(embedding: Float32Array, photoId: string): Promise<
     .filter(({ id, embedding: other }) => id !== photoId && other?.length === embedding.length)
     .toArray();
   const [best] = rankBySimilarity(embedding, photos, (photo) => photo.embedding as Float32Array);
-  if (!best || best.score < KNOWN_MEAL_THRESHOLD) return null;
+  if (!best || best.score < KNOWN_MEAL.offer) return null;
   const meal = await db.meals.filter(({ photoId: id }) => id === best.entry.id).first();
   if (meal?.status !== 'ready' || meal.items.length === 0) return null;
-  return { title: meal.title, items: meal.items };
+  return { title: meal.title, items: meal.items, isLikely: best.score >= KNOWN_MEAL.enter };
 }
 
 export async function recognizeOnDevice(

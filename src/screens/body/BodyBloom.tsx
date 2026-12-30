@@ -92,6 +92,12 @@ export function BodyBloom({ supply, selected, focus, onSelect }: BodyBloomProps)
           </g>
         );
       })}
+      {/* Zuletzt gezeichnet, sonst verdecken die Nachbarblätter den Umriss. */}
+      <path
+        className="body-petal-selected"
+        d={petalPath(RADIUS, WIDTH)}
+        transform={`rotate(${(THEMES.findIndex((theme) => theme.id === selected) * 360) / THEMES.length})`}
+      />
       <circle r="17" fill="#f5d98b" className="bloom-heart" />
     </svg>
   );

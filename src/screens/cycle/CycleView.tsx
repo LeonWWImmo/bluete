@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { allCycleDays, saveCycleDay } from '../../data/repository';
+import { allCycleDays, changeCycleDay } from '../../data/repository';
 import {
   cycleNotes,
   cycleStatus,
@@ -44,14 +44,12 @@ function describeDay(day: string, entry: CycleDay | undefined, isExpected: boole
 
 function DayEditor({ day, entry }: { day: string; entry?: CycleDay }) {
   const symptoms = entry?.symptoms ?? [];
-  const save = (changes: Partial<CycleDay>) =>
-    void saveCycleDay({ day, flow: entry?.flow, symptoms, ...changes });
   const toggle = (symptom: Symptom) =>
-    save({
-      symptoms: symptoms.includes(symptom)
-        ? symptoms.filter((other) => other !== symptom)
-        : [...symptoms, symptom],
-    });
+    void changeCycleDay(day, ({ symptoms: saved }) => ({
+      symptoms: saved.includes(symptom)
+        ? saved.filter((other) => other !== symptom)
+        : [...saved, symptom],
+    }));
   const date = parseDay(day);
   return (
     <section className="cycle-editor">
@@ -62,7 +60,9 @@ function DayEditor({ day, entry }: { day: string; entry?: CycleDay }) {
         label="Blutung"
         options={[['keine', 'Keine'], ...FLOWS]}
         value={entry?.flow ?? 'keine'}
-        onChange={(flow) => save({ flow: flow === 'keine' ? undefined : flow })}
+        onChange={(flow) =>
+          void changeCycleDay(day, () => ({ flow: flow === 'keine' ? undefined : flow }))
+        }
       />
       <div className="chips" role="group" aria-label="Beschwerden">
         {SYMPTOMS.map(([id, label]) => (

@@ -9,6 +9,8 @@ import { db } from './db';
 import {
   addSupplement,
   allCycleDays,
+  changeCycleDay,
+  changeMeal,
   allBloodValues,
   allSupplements,
   bloodValuesOf,
@@ -16,7 +18,6 @@ import {
   deleteMeal,
   recentMeals,
   saveBloodValue,
-  saveCycleDay,
   saveProfile,
   stopSupplement,
   updateMeal,
@@ -115,11 +116,26 @@ describe('Gemerkte Strichcodes', () => {
 
 describe('Zyklustage', () => {
   it('ändert einen Tag und löscht ihn, sobald nichts mehr eingetragen ist', async () => {
-    await saveCycleDay({ day: '2026-12-01', flow: 'stark', symptoms: ['kraempfe'] });
-    await saveCycleDay({ day: '2026-12-01', flow: undefined, symptoms: ['kraempfe'] });
+    await changeCycleDay('2026-12-01', () => ({ flow: 'stark', symptoms: ['kraempfe'] }));
+    await changeCycleDay('2026-12-01', () => ({ flow: undefined }));
     expect(await allCycleDays()).toMatchObject([{ day: '2026-12-01', symptoms: ['kraempfe'] }]);
-    await saveCycleDay({ day: '2026-12-01', symptoms: [] });
+    await changeCycleDay('2026-12-01', () => ({ symptoms: [] }));
     expect(await allCycleDays()).toEqual([]);
+  });
+
+  it('verliert bei schnellem Tippen nichts', async () => {
+    await Promise.all([
+      changeCycleDay('2026-12-01', () => ({ flow: 'leicht' })),
+      changeCycleDay('2026-12-01', ({ symptoms }) => ({ symptoms: [...symptoms, 'muede'] })),
+    ]);
+    expect(await allCycleDays()).toMatchObject([{ flow: 'leicht', symptoms: ['muede'] }]);
+    const { id } = await createMeal({ title: 'Teller', items: [], status: 'review' });
+    await Promise.all(
+      [apple, itemOf(381, 120)].map((item) =>
+        changeMeal(id, ({ items }) => ({ items: [...items, item] })),
+      ),
+    );
+    expect((await db.meals.get(id))?.items).toHaveLength(2);
   });
 });
 
@@ -193,7 +209,7 @@ describe('Sicherung', () => {
       focus: 'blutbildung',
       hiddenIdeas: ['kiwi'],
     });
-    await saveCycleDay({ day: '2026-12-01', flow: 'mittel', symptoms: ['muede'] });
+    await changeCycleDay('2026-12-01', () => ({ flow: 'mittel', symptoms: ['muede'] }));
     const text = await (await exportBackup()).text();
     await Promise.all(db.tables.map((table) => table.clear()));
     expect(await importBackup(text)).toBe(1);

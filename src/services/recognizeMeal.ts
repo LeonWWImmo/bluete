@@ -4,7 +4,7 @@ import { addPart, plateTitle } from '../domain/plate';
 import { recognizeOnDevice, type Recognition } from './deviceRecognition';
 
 function firstPlate({ known, guesses }: Recognition): { title: string; items: MealItem[] } | null {
-  if (known) return known;
+  if (known?.isLikely) return { title: known.title, items: known.items };
   const items = guesses
     .filter(({ isLikely }) => isLikely)
     .reduce<MealItem[]>((plate, guess) => addPart(plate, guess), []);

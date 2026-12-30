@@ -84,6 +84,11 @@ export function NeedsScreen({ profile: saved, targets, age }: NeedsScreenProps) 
           mediX, EEK/BAG, AGLA, ESC/EAS, SGED, EAU, EASL und gesundheit.gv.at.
         </p>
         <p>
+          Wochenziele: Schweizer Ernährungsempfehlungen (BLV/SGE 2024). Fotoerkennung: Bildmodell
+          SigLIP&nbsp;2 von Google, trainiert mit den Fotodatensätzen Food Recognition Benchmark
+          2022 und Food-101.
+        </p>
+        <p>
           Die Werte sind Richtgrössen für gesunde Menschen und ersetzen keine ärztliche Beratung.
           Für Schwangerschaft und Stillzeit gelten andere Werte.
         </p>

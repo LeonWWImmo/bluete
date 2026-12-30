@@ -254,7 +254,7 @@ export interface FoodOffer {
 const WORTH_MENTIONING = 0.1;
 /** Mehr als das zählt nicht zusätzlich, sonst gewinnt immer die Paranuss. */
 const ENOUGH = 0.6;
-const LACK_BONUS = 1.5;
+const LACK_BONUS = 5;
 /** Abwechslung: höchstens zwei von fünf Vorschlägen sind Fleisch oder Fisch. */
 const MAX_MEAT = 2;
 const isMeatOrFish = (origin: FoodOrigin) => origin === 'fleisch' || origin === 'fisch';

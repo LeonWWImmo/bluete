@@ -169,6 +169,8 @@
   padding: 4px;
   border-radius: 26px;
   background: #12382c14;
+  /* Auf ganz schmalen Handys müssen auch lange Wörter in einer Zeile Platz haben. */
+  font-size: clamp(13.5px, 4.1vw, 16px);
 }
 .segments button {
   height: 44px;

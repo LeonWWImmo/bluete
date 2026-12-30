@@ -18,22 +18,6 @@ const pickPhoto = async (page: Page, file: string | { name: string; buffer: Buff
   ).setFiles(typeof file === 'string' ? file : { ...file, mimeType: 'image/png' });
 };
 
-const mockRecognition = (page: Page) =>
-  Promise.all([
-    page.route('**/api/status', (route) => route.fulfill({ json: { recognition: true } })),
-    page.route('**/api/recognize', (route) =>
-      route.fulfill({
-        json: {
-          title: 'Lachs mit Reis',
-          items: [
-            { foodId: 13354, grams: 150 },
-            { foodId: 1066, grams: 180 },
-          ],
-        },
-      }),
-    ),
-  ]);
-
 test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => {
     throw error;
@@ -61,7 +45,7 @@ test('Lebensmittel suchen, Menge anpassen, in der Blüte sehen', async ({ page }
   await expect(page.getByRole('heading', { name: /Magnesium, 69/ })).toBeVisible();
 });
 
-test('Ohne Netz: App startet, Foto bleibt und wird später ausgewertet', async ({
+test('Ohne Netz: App startet, Foto bleibt und lässt sich von Hand ausfüllen', async ({
   page,
   context,
 }) => {
@@ -73,22 +57,35 @@ test('Ohne Netz: App startet, Foto bleibt und wird später ausgewertet', async (
 
   await page.getByRole('link', { name: 'Essen aufnehmen' }).click();
   await pickPhoto(page, PHOTO);
-  await expect(page.getByText('Wartet auf Netz')).toBeVisible();
+  await expect(page.getByText('Was ist drauf?')).toBeVisible();
+  await page.getByRole('button', { name: /^Fotoerkennung laden/ }).click();
+  await expect(page.getByRole('alert')).toContainText('nicht geklappt');
 
-  await context.setOffline(false);
-  await page.evaluate(() => {
-    const original = window.fetch;
-    window.fetch = (input, init) => {
-      if (input === '/api/status') return Promise.resolve(Response.json({ recognition: true }));
-      if (input === '/api/recognize') {
-        const items = [{ foodId: 378, grams: 150 }];
-        return Promise.resolve(Response.json({ title: 'Apfel', items }));
-      }
-      return original(input, init);
-    };
-    window.dispatchEvent(new Event('online'));
-  });
-  await expect(page.getByText('Stimmt das so?')).toBeVisible();
+  await page.getByRole('link', { name: 'Zutat ergänzen' }).click();
+  await page.getByRole('searchbox').fill('apfel roh');
+  await page.locator('.results button').first().click();
+  await page.getByRole('button', { name: 'Ergänzen' }).click();
+  await expect(mealName(page)).toHaveValue('Apfel');
+  await expect(page.locator('.meal-plate img')).toBeVisible();
+});
+
+test('Foto wird auf dem Gerät erkannt und lässt sich korrigieren', async ({ page }) => {
+  test.slow();
+  await start(page);
+  await page.goto('/#/aufnehmen');
+  await pickPhoto(page, PHOTO);
+  await page.getByRole('button', { name: /^Fotoerkennung laden/ }).click();
+  const guesses = page.getByRole('group', { name: 'Erkannt' }).getByRole('button');
+  await expect(guesses.first()).toBeVisible({ timeout: 60_000 });
+  const off = page.getByRole('group', { name: 'Erkannt' }).locator('[aria-pressed="false"]');
+  const name = await off.first().innerText();
+  const toggled = page.getByRole('button', { name, exact: true });
+  const before = await page.locator('.ingredients li').count();
+  await toggled.click();
+  await expect(toggled).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.locator('.ingredients li').count()).toBeGreaterThan(before);
+  await page.getByRole('button', { name: 'Passt' }).click();
+  await expect(page.getByText('Stimmt das so?')).toHaveCount(0);
 });
 
 test('Mahlzeit löschen und nochmals eintragen', async ({ page }) => {
@@ -117,23 +114,38 @@ const mealsFor = async (page: Page, day: string, query: string, grams: string) =
   await expect(mealName(page)).toBeVisible();
 };
 
-test('Körper: gestriges Essen, Präparat und Hormone', async ({ page }) => {
+const dayBefore = (page: Page, offset: number) =>
+  page.evaluate((days) => {
+    const date = new Date();
+    date.setDate(date.getDate() - days);
+    const pad = (value: number) => String(value).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }, offset);
+
+test('Körper: gestriges Essen, passende Lebensmittel und Fokus', async ({ page }) => {
   await start(page);
   await page.goto('/#/koerper');
-  await expect(page.getByText('Sobald ein ganzer Tag eingetragen ist')).toBeVisible();
-
-  const yesterday = await page.evaluate(() => {
-    const date = new Date();
-    date.setDate(date.getDate() - 1);
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-  });
-  await mealsFor(page, yesterday, 'mandel', '400');
+  await expect(page.getByText('Tippe auf ein Blatt')).toBeVisible();
+  await mealsFor(page, await dayBefore(page, 1), 'mandel', '400');
   await page.goto('/#/koerper');
-  await expect(page.getByText('Schnitt aus einem vollständigen Tag')).toBeVisible();
-  await page.getByRole('link', { name: /^Schilddrüse/ }).click();
-  await expect(page.locator('.checks li').filter({ hasText: 'Jod' })).toContainText('zu wenig');
-  await page.getByRole('button', { name: 'Zurück' }).click();
+  await expect(page.getByText('Aus einem vollständigen Tag')).toBeVisible();
 
+  await page.getByRole('button', { name: /^Schilddrüse/ }).click();
+  await expect(page.getByText('Jod zu wenig')).toBeVisible();
+  await page.getByRole('button', { name: /^Dorsch, .* eintragen/ }).click();
+  await expect(page.getByText('Dorsch eingetragen')).toBeVisible();
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await page.getByRole('button', { name: 'Bei Vorschlägen bevorzugen' }).click();
+  await expect(page.getByRole('button', { name: 'Im Fokus deiner Vorschläge' })).toBeVisible();
+  await page.getByRole('link', { name: 'Nährstoffe und Hintergrund' }).click();
+  await expect(page.locator('.checks li').filter({ hasText: 'Jod' })).toContainText('zu wenig');
+  await page.goto('/#/essen');
+  await expect(page.getByText('Heute ist noch nichts eingetragen.')).toBeVisible();
+});
+
+test('Ergänzungsmittel zählt mit und warnt über der Obergrenze', async ({ page }) => {
+  await start(page);
+  await page.goto('/#/bedarf');
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
   await page.getByLabel('Menge pro Tag').fill('120');
   await expect(page.getByText('Über der Obergrenze von 100 µg')).toBeVisible();
@@ -142,6 +154,52 @@ test('Körper: gestriges Essen, Präparat und Hormone', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Vitamin D absetzen' })).toBeVisible();
   await page.goto('/#/heute');
   await expect(page.getByRole('button', { name: /Vitamin D, 100/ })).toBeVisible();
+});
+
+test('Vorschlag eintragen, zurücknehmen und ausblenden', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 30, 18, 0));
+  await start(page);
+  await expect(page.getByRole('heading', { name: 'Zum Znacht' })).toBeVisible();
+  await page.locator('.suggestions .round-button').first().click();
+  await expect(page.getByRole('heading', { name: 'Noch nichts eingetragen' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.getByRole('heading', { name: 'Noch nichts eingetragen' })).toBeVisible();
+
+  const first = page.locator('.suggestion-open b').first();
+  const title = await first.innerText();
+  await first.click();
+  await page.getByRole('button', { name: 'Nicht mehr vorschlagen' }).click();
+  await expect(first).not.toHaveText(title);
+  await page.goto('/#/bedarf');
+  await page.getByRole('button', { name: 'Wieder zeigen' }).click();
+  await page.goto('/#/heute');
+  await expect(first).toHaveText(title);
+});
+
+test('Zyklus: Periode und spontanen Tag eintragen, Vorhersage sehen', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 30, 12, 0));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Frau' }).click();
+  await page.getByRole('button', { name: 'Loslegen' }).click();
+  await page.goto('/#/garten');
+  await page.getByRole('button', { name: 'Zyklus', exact: true }).click();
+  const editor = page.locator('.cycle-editor');
+  for (const day of ['19. Dezember', '20. Dezember', '21. Dezember']) {
+    await page.getByRole('button', { name: new RegExp(`^${day}`) }).click();
+    await editor.getByRole('button', { name: 'Mittel' }).click();
+    await editor.getByRole('button', { name: 'Krämpfe' }).click();
+  }
+  await expect(page.getByRole('heading', { name: 'Tag 12: Erste Hälfte' })).toBeVisible();
+  await page.getByRole('button', { name: /^30\. Dezember/ }).click();
+  await editor.getByRole('button', { name: 'Schmier' }).click();
+  await expect(page.getByRole('heading', { name: 'Tag 12: Erste Hälfte' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: '21. Dezember, Blutung Mittel, Krämpfe' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Monat danach' }).click();
+  await expect(page.getByRole('button', { name: '16. Januar, Periode erwartet' })).toBeVisible();
+  await page.goto('/#/koerper');
+  await expect(page.getByRole('link', { name: /Zyklustag 12/ })).toBeVisible();
 });
 
 test('Blutwert eintragen, falsche Einheit bemerken, korrigieren, löschen', async ({ page }) => {
@@ -194,6 +252,7 @@ test('Kein Bildschirm lässt sich seitlich verschieben', async ({ page }) => {
     'garten',
     'bedarf',
     'koerper',
+    'garten/zyklus',
     'koerper/sexualhormone',
     'blutwerte',
     'blutwert/tsh',
@@ -242,20 +301,6 @@ const drawBarcode = (page: Page, code: string) =>
 test.describe('mit nachgestellten Antworten', () => {
   // In WebKit gehen Anfragen über den Service Worker sonst an page.route vorbei.
   test.use({ serviceWorkers: 'block' });
-
-  test('Foto wird von der KI ausgewertet und lässt sich korrigieren', async ({ page }) => {
-    await mockRecognition(page);
-    await start(page);
-    await page.goto('/#/aufnehmen');
-    await pickPhoto(page, PHOTO);
-    await expect(page.getByText('Stimmt das so?')).toBeVisible();
-    await page.getByRole('button', { name: /^Lachs, .*150 g/ }).click();
-    await page.getByRole('spinbutton').fill('200');
-    await page.getByRole('button', { name: 'Fertig' }).click();
-    await expect(page.getByRole('button', { name: /^Lachs, .*200 g/ })).toBeVisible();
-    await page.getByRole('button', { name: 'Passt' }).click();
-    await expect(page.getByText('Stimmt das so?')).toHaveCount(0);
-  });
 
   test('Strichcode aus einem Bild lesen und Produkt eintragen', async ({ page }) => {
     await page.route('https://world.openfoodfacts.org/**', (route) =>

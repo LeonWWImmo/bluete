@@ -30,7 +30,7 @@ const MACROS: readonly [key: MacroKey, label: string][] = [
   ['protein', 'Eiweiss'],
   ['carbs', 'Kohlenh.'],
   ['fat', 'Fett'],
-  ['fiber', 'Ballaststoffe'],
+  ['fiber', 'Ballastst.'],
 ];
 const LOW_SHARE = 0.7;
 

@@ -4,6 +4,8 @@ import { titleFromItems, type MealItem } from './meals';
 export interface PlatePart {
   name: string;
   items: MealItem[];
+  /** Sorten mit gleicher Nummer ersetzen einander, etwa Weiss- und Ruchbrot. */
+  family?: number;
 }
 
 const MAX_NAMES = 3;
@@ -19,6 +21,19 @@ export const addPart = (plate: readonly MealItem[], { items }: PlatePart): MealI
 
 export const removePart = (plate: readonly MealItem[], { items }: PlatePart): MealItem[] =>
   plate.filter(({ foodId }) => !items.some((item) => item.foodId === foodId));
+
+/** Schaltet einen Begriff an oder aus. Eine ähnliche Sorte wird dabei ausgetauscht. */
+export function togglePart(
+  plate: readonly MealItem[],
+  part: PlatePart,
+  parts: readonly PlatePart[],
+): MealItem[] {
+  if (isOnPlate(plate, part)) return removePart(plate, part);
+  const replaced = parts.filter(
+    (other) => part.family !== undefined && other.family === part.family && isOnPlate(plate, other),
+  );
+  return addPart(replaced.reduce<MealItem[]>(removePart, [...plate]), part);
+}
 
 /** "Lachs, Kartoffeln und Broccoli": aus den angewählten Begriffen, sonst aus den Zutaten. */
 export function plateTitle(plate: readonly MealItem[], parts: readonly PlatePart[]): string {

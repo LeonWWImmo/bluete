@@ -49,6 +49,17 @@ export async function updateMeal(
   });
 }
 
+/** Ändert eine Mahlzeit ausgehend vom gespeicherten Stand, sicher auch bei schnellem Tippen. */
+export async function changeMeal(
+  id: string,
+  change: (meal: Meal) => Partial<Pick<Meal, 'title' | 'items' | 'status'>>,
+): Promise<void> {
+  await db.transaction('rw', db.meals, async () => {
+    const meal = await db.meals.get(id);
+    if (meal) await db.meals.update(id, change(meal));
+  });
+}
+
 /** Trägt ein Ergebnis nur ein, solange niemand die Mahlzeit von Hand ausgefüllt hat. */
 export async function resolveWaiting(
   id: string,
@@ -89,10 +100,20 @@ export async function recentMeals(limit = 8): Promise<Meal[]> {
 
 export const allCycleDays = () => db.cycleDays.orderBy('day').toArray();
 
-/** Ein leerer Tag wird gelöscht, damit nur echte Einträge übrig bleiben. */
-export async function saveCycleDay(entry: CycleDay): Promise<void> {
-  if (entry.flow || entry.symptoms.length > 0) await db.cycleDays.put(entry);
-  else await db.cycleDays.delete(entry.day);
+/**
+ * Ändert einen Zyklustag ausgehend vom gespeicherten Stand, sonst ginge beim schnellen Tippen die
+ * vorherige Eingabe verloren. Ein leerer Tag wird gelöscht.
+ */
+export async function changeCycleDay(
+  day: string,
+  change: (entry: CycleDay) => Partial<Omit<CycleDay, 'day'>>,
+): Promise<void> {
+  await db.transaction('rw', db.cycleDays, async () => {
+    const entry = (await db.cycleDays.get(day)) ?? { day, symptoms: [] };
+    const next = { ...entry, ...change(entry) };
+    if (next.flow || next.symptoms.length > 0) await db.cycleDays.put(next);
+    else await db.cycleDays.delete(day);
+  });
 }
 
 export const allSupplements = () => db.supplements.toArray();

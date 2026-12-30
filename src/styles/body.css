@@ -350,10 +350,11 @@ strong[data-state] {
   stroke-dasharray: 2 5;
   stroke-linecap: round;
 }
-.body-petal[aria-pressed='true'] .body-petal-outline {
+.body-petal-selected {
+  fill: none;
   stroke: var(--green);
-  stroke-dasharray: none;
   stroke-width: 1.6;
+  pointer-events: none;
 }
 .body-petal:focus-visible .body-petal-outline {
   stroke: var(--green);

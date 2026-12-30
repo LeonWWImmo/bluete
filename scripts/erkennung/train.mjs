@@ -20,7 +20,7 @@ export function scalerOf(samples, dim) {
 
 /** Ergebnis: pro Begriff `dim` Gewichte und ein Versatz, direkt für normierte Bildvektoren. */
 export async function train(samples, dim, options = {}) {
-  const { epochs = 8, rate = 0.002, decay = 0.02, weight101 = 0.5 } = options;
+  const { epochs = 8, rate = 0.002, decay = 0.02, weight101 = 0.5, unsure101 = 0.15 } = options;
   const { mean, std } = scalerOf(samples, dim);
   const x = new Float32Array(new SharedArrayBuffer(samples.length * dim * 4));
   samples.forEach(({ vector }, row) => {
@@ -33,6 +33,7 @@ export async function train(samples, dim, options = {}) {
     rate,
     decay,
     weight101,
+    unsure101,
     labels: samples.map(({ labels }) => labels),
     is101: samples.map(({ is101 }) => is101),
     has101: HAS_101,

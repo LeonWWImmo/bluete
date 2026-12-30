@@ -286,3 +286,26 @@ Rotwein | 509:120 | wine-red
 Weisswein | 511:120 | wine-white wine-rose
 Prosecco | 551:120 | prosecco sekt champagne
 Aperitif | 551:100, 1132:50 | aperitif-with-alcohol-aperol-spritz cocktail
+
+## Sorten, die auf einem Foto fast gleich aussehen: Davon trägt die App nur die wahrscheinlichste ein.
+~ Weissbrot, Ruchbrot, Vollkornbrot, Zopf, Toast, Fladenbrot
+~ Kaffee, Espresso, Milchkaffee, Cappuccino
+~ Wasser, Sirup
+~ Cola, Cola Zero
+~ Orangensaft, Fruchtsaft, Smoothie
+~ Weisswein, Prosecco
+~ Teigwaren, Vollkornteigwaren
+~ Reis, Vollreis
+~ Kartoffeln, Ofenkartoffeln
+~ Grüner Salat, Gemischter Salat, Nüsslisalat, Rucola, Caesar Salad, Griechischer Salat
+~ Milchschokolade, Dunkle Schokolade, Pralinen
+~ Orange, Mandarinen
+~ Pfirsich, Nektarine, Aprikosen
+~ Ei, Rührei, Omelette
+~ Lachs, Rauchlachs, Sashimi
+~ Rindfleisch, Steak
+~ Poulet, Pouletschenkel
+~ Wurst, Wienerli
+~ Joghurt, Quark
+~ Pizza, Pizza mit Gemüse, Pizza mit Schinken, Flammkuchen
+~ Tomatensuppe, Gemüsesuppe, Kürbissuppe, Linsensuppe

@@ -1,45 +1,67 @@
 # Aufbau
 
 ```
-src/domain     Rechnen und Regeln, ohne Browser und ohne Datenbank
-src/data       Datenbank auf dem Gerät (IndexedDB), Sicherung, Nährwerttabelle
-src/services   Erkennung, Warteschlange, Strichcode, Produktabfrage
-src/ui         Bausteine: Blüte, Regler, Dialog, Menü
-src/screens    Bildschirme
-server         Kleiner Dienst, der Fotos an die KI weitergibt
-data, scripts  Katalog der Gerichte und Skripte, die Daten erzeugen
+src/domain         Rechnen und Regeln, ohne Browser und ohne Datenbank
+src/data           Datenbank auf dem Gerät (IndexedDB), Sicherung, Nährwerttabelle, Erkennungsgewichte
+src/services       Fotoerkennung, Strichcode, Produktabfrage, Warteschlange
+src/ui             Bausteine: Blüte, Kalender, Regler, Dialog, Menü
+src/screens        Bildschirme
+data/catalog.txt   Begriffe, die die Fotoerkennung kennt, mit Portion und Trainingsfotos
+scripts            Skripte, die Daten erzeugen
+scripts/erkennung  Training und Messung der Fotoerkennung
 ```
 
 Abhängigkeiten zeigen nach unten: `screens` nutzt `services` und `data`, diese nutzen `domain`.
+Einen Server gibt es nicht.
 
 ## Vom Foto zur Mahlzeit
 
-1. Das Foto wird verkleinert und **zuerst gespeichert** (Status `waiting`). Es geht also auch im
-   Funkloch nicht verloren.
-2. Die Warteschlange schickt es an `/api/recognize`, sobald Netz da ist: beim Öffnen, bei neuem
-   Empfang und bei jeder Rückkehr zur App. Im Hintergrund darf eine Web-App auf dem iPhone nicht
-   arbeiten.
-3. Die KI wählt nur Lebensmittel und schätzt Gramm. Die Nährwerte kommen immer aus der Schweizer
-   Datenbank, nie von der KI.
-4. Das Ergebnis erhält den Status `review`, bis es bestätigt ist. Es zählt schon mit.
+1. Das Foto wird verkleinert und **zuerst gespeichert**. Es geht also nie verloren.
+2. Das Bildmodell (SigLIP 2) macht daraus auf dem Gerät einen Vektor aus 768 Zahlen.
+3. Für jeden Begriff aus `data/catalog.txt` rechnet eine Zeile Gewichte aus, wie wahrscheinlich er
+   auf dem Teller liegt. Begriffe sind einzelne Bestandteile (Reis, Broccoli) oder ganze Gerichte.
+4. Was sicher genug ist, wird eingetragen. Der Rest steht als Vorschlag zum Antippen bereit.
+5. Ähnelt das Foto stark einem früheren, bietet die App die damals bestätigte Mahlzeit an.
 
-Währenddessen schlägt das Gerät selbst Gerichte vor, falls das Offline-Modell geladen ist. Wer von
-Hand auswählt, hat das letzte Wort: Eine spätere Auswertung überschreibt nichts.
+Portionen sind übliche Mengen, das Foto verrät kein Gewicht. Sie lassen sich anpassen. Die Nährwerte
+kommen immer aus der Schweizer Datenbank.
 
-Nach drei fehlgeschlagenen Auswertungen gilt ein Foto als nicht erkannt. Ist nur der Dienst nicht
-erreichbar, zählt das nicht als Fehlversuch.
+Wer von Hand etwas einträgt, hat das letzte Wort: Die Erkennung überschreibt nichts.
 
-## Offline-Erkennung
+## Fotoerkennung trainieren
 
-Der Bildteil von CLIP läuft per WebAssembly auf dem Gerät. Die Textvektoren der 176 Gerichte aus
-`data/catalog.mjs` sind vorberechnet. Der Bildvektor wird beim Foto gespeichert. Ist ein neues Foto
-einem alten sehr ähnlich, erscheint die eigene frühere Mahlzeit zuerst.
+Das Bildmodell bleibt unverändert, trainiert wird nur die letzte Schicht (`train.mjs`). Darum
+braucht es weder viel Rechenzeit noch einen bezahlten Dienst. Ablauf und Messwerte stehen in
+[erkennung.md](erkennung.md).
+
+## Vorschläge
+
+`suggestions.ts` bestimmt aus Uhrzeit und Eingetragenem die nächste Gelegenheit und bewertet Ideen
+(`ideas.ts`) und eigene frühere Mahlzeiten danach, wie gut sie Lücken schliessen:
+
+- was heute noch offen ist, im Verhältnis zu den offenen Kalorien
+- was gestern zu wenig war, sofern gestern ein vollständiger Tag ist
+- der gewählte Fokus unter «Körper» und die Zyklusphase
+- Abzug für alles, was es gerade erst gab, und für zu viel Salz oder gesättigtes Fett
+
+## Zyklus
+
+`cycle.ts` leitet alles aus den eingetragenen Tagen ab, gespeichert wird keine Berechnung.
+
+- Eine Periode beginnt mit einer richtigen Blutung. Schmierblutungen und einzelne spontane Tage
+  zählen nicht als neuer Zyklus.
+- Die Vorhersage nutzt die eigenen letzten Zyklen und zeigt die Unsicherheit mit an. Ohne eigene
+  Daten rechnet sie mit 28 Tagen und sagt das.
+- Die Phase ändert den Kalorienbedarf nicht. Der Unterschied ist im Schnitt klein und von Person zu
+  Person verschieden.
+- Zur Verhütung taugt die Vorhersage nicht, das steht in der App.
 
 ## Körper und Blutwerte
 
 - `health.ts` bildet den Schnitt der letzten höchstens sieben vollständigen Tage. Vollständig heisst:
   mindestens die Hälfte des Kalorienziels ist eingetragen. Der laufende Tag zählt nicht.
 - Ist ein Nährwert für weniger als 70 % der Kalorien bekannt, sagt die App «unklar» statt «zu wenig».
+- `foodGroups.ts` sucht zu jedem Thema Lebensmittel, die zusammen das Fehlende liefern.
 - `bloodMarkers.ts` enthält je Blutwert Einheiten, Umrechnung und Bereiche. Bei Werten, die vom
   Messverfahren abhängen, geht der Bereich des eigenen Labors vor.
 - Unter 18 Jahren ordnet die App Blutwerte nicht nach Leitlinien für Erwachsene ein.
@@ -48,6 +70,7 @@ einem alten sehr ähnlich, erscheint die eigene frühere Mahlzeit zuerst.
 
 ## Entscheidungen
 
+- **Keine bezahlte KI und kein Server.** Alles läuft auf dem Gerät, kein Foto verlässt das Handy.
 - **Nährwerte werden in der Mahlzeit mitgespeichert.** Alte Tage ändern sich nicht, wenn die
   Datenbank aktualisiert wird.
 - **Fehlende Werte sind `null`, nicht 0.** Die App sagt, bei wie vielen Zutaten ein Wert fehlt.

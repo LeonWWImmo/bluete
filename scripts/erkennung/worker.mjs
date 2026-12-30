@@ -1,7 +1,8 @@
 /** Trainiert für einen Teil der Begriffe je eine logistische Regression (Adam, L2). */
 import { parentPort, workerData } from 'node:worker_threads';
 
-const { classes, x, labels, is101, has101, dim, epochs, rate, decay, weight101 } = workerData;
+const { classes, x, labels, is101, has101, dim, epochs, rate, decay, weight101, unsure101 } =
+  workerData;
 const count = is101.length;
 const BATCH = 256;
 const weights = classes.map(() => new Float32Array(dim + 1));
@@ -15,6 +16,22 @@ weights.forEach((w) => (w[dim] = -5));
 let seed = 7;
 const random = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
 const order = Uint32Array.from({ length: count }, (_, i) => i);
+
+/** Vier Summen nebeneinander: So wartet der Prozessor nicht auf das letzte Zwischenergebnis. */
+function dot(w, offset) {
+  let a = 0;
+  let b = 0;
+  let c = 0;
+  let d = 0;
+  for (let i = 0; i < dim; i += 4) {
+    const at = offset + i;
+    a += w[i] * x[at];
+    b += w[i + 1] * x[at + 1];
+    c += w[i + 2] * x[at + 2];
+    d += w[i + 3] * x[at + 3];
+  }
+  return a + b + c + d;
+}
 
 let step = 0;
 const steps = Math.ceil(count / BATCH) * epochs;
@@ -39,12 +56,14 @@ for (let epoch = 0; epoch < epochs; epoch += 1) {
       for (let b = 0; b < size; b += 1) {
         const row = order[start + b];
         const y = isTarget[b];
-        if (is101[row] && !y && !has101[classes[c]]) continue;
+        // Auf einem Foto aus Food-101 ist nur das Hauptgericht benannt. Dass etwas anderes fehlt,
+        // ist wahrscheinlich, aber nicht sicher.
+        const trust = !is101[row] ? 1 : y || has101[classes[c]] ? weight101 : unsure101;
         const offset = row * dim;
-        let z = w[dim];
-        for (let i = 0; i < dim; i += 1) z += w[i] * x[offset + i];
-        const error = (1 / (1 + Math.exp(-z)) - y) * (is101[row] ? weight101 : 1);
-        if (error > -1e-4 && error < 1e-4) continue;
+        const z = w[dim] + dot(w, offset);
+        const error = (1 / (1 + Math.exp(-z)) - y) * trust;
+        // Längst Gelerntes ändert nichts mehr und kostet nur Zeit.
+        if (error > -1e-3 && error < 1e-3) continue;
         for (let i = 0; i < dim; i += 1) gradient[i] += error * x[offset + i];
         gradient[dim] += error;
       }

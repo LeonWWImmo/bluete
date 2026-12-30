@@ -1,6 +1,6 @@
-import { updateMeal } from '../../data/repository';
+import { changeMeal, updateMeal } from '../../data/repository';
 import type { Meal } from '../../domain/meals';
-import { addPart, isOnPlate, plateTitle, removePart, type PlatePart } from '../../domain/plate';
+import { isOnPlate, plateTitle, togglePart, type PlatePart } from '../../domain/plate';
 import { useRecognition } from '../../hooks/useRecognition';
 import { UNTITLED_MEAL } from '../../services/capture';
 import { ModelInstaller } from '../../ui/ModelInstaller';
@@ -13,15 +13,14 @@ export function PhotoPanel({ meal }: { meal: Meal }) {
   const guesses = recognition.state === 'done' ? recognition.guesses : [];
   const known = recognition.state === 'done' ? recognition.known : null;
 
-  const toggle = (part: PlatePart) => {
-    const next = isOnPlate(items, part) ? removePart(items, part) : addPart(items, part);
-    // Ein selbst gewählter Name bleibt stehen.
-    const isAutoTitle = title === UNTITLED_MEAL || title === plateTitle(items, guesses);
-    void updateMeal(id, {
-      items: next,
-      ...(isAutoTitle && { title: next.length > 0 ? plateTitle(next, guesses) : UNTITLED_MEAL }),
+  const toggle = (part: PlatePart) =>
+    void changeMeal(id, ({ items: plate, title: current }) => {
+      const next = togglePart(plate, part, guesses);
+      // Ein selbst gewählter Name bleibt stehen.
+      const isAutoTitle = current === UNTITLED_MEAL || current === plateTitle(plate, guesses);
+      const autoTitle = next.length > 0 ? plateTitle(next, guesses) : UNTITLED_MEAL;
+      return { items: next, ...(isAutoTitle && { title: autoTitle }) };
     });
-  };
 
   return (
     <section className="open-state">
@@ -40,7 +39,10 @@ export function PhotoPanel({ meal }: { meal: Meal }) {
       )}
       {known && title !== known.title && (
         <div className="chips">
-          <button type="button" onClick={() => void updateMeal(id, known)}>
+          <button
+            type="button"
+            onClick={() => void updateMeal(id, { title: known.title, items: known.items })}
+          >
             {known.title}
             <small>wie letztes Mal</small>
           </button>

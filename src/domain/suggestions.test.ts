@@ -12,7 +12,7 @@ import { IDEAS } from './ideas';
 import { emptyTotals, sumItems, type Meal } from './meals';
 import { dailyNeeds } from './needs';
 import { mapValues, type NutrientTotals } from './nutrients';
-import { addPart, isOnPlate, plateTitle, removePart } from './plate';
+import { addPart, isOnPlate, plateTitle, removePart, togglePart } from './plate';
 import { nextOccasion, suggest, type Occasion, type SuggestionInput } from './suggestions';
 import { weekHabits } from './week';
 
@@ -174,6 +174,15 @@ describe('Erkannter Teller', () => {
     expect(plate).toHaveLength(2);
     expect(sumItems(plate).kcal).toBeCloseTo(sumItems(bolognese.items).kcal);
     expect(isOnPlate(removePart(plate, bolognese), pasta)).toBe(false);
+  });
+
+  it('tauscht eine ähnliche Sorte aus, statt beide einzutragen', () => {
+    const white = { name: 'Weissbrot', items: items([14077, 60]), family: 0 };
+    const whole = { name: 'Vollkornbrot', items: items([14150, 60]), family: 0 };
+    const parts = [white, whole, salad];
+    const plate = togglePart(addPart(white.items, salad), whole, parts);
+    expect(parts.map((part) => isOnPlate(plate, part))).toEqual([false, true, true]);
+    expect(togglePart(plate, whole, parts)).toEqual(salad.items);
   });
 
   it('nennt nur, was nicht schon in einem anderen Begriff steckt', () => {

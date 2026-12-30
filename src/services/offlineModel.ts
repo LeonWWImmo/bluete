@@ -1,14 +1,14 @@
 /** SigLIP 2 von Google (Apache 2.0), nur der Bildteil. */
 const MODEL_URL = '/models/siglip2-b16.onnx';
 const WASM_URL = '/wasm/ort-wasm-simd-threaded.wasm';
-const CACHE_NAME = 'fotoerkennung-v2';
+const CACHE_NAME = 'fotoerkennung-v3';
 const OLD_CACHES = ['offline-erkennung-v1'];
 
 /** Eingabe, mit der das Modell trainiert wurde. */
 export const INPUT = { size: 224, mean: 0.5, std: 0.5 };
 export const OUTPUT_NAME = 'pooler_output';
 
-export const OFFLINE_MODEL_MB = 110;
+export const OFFLINE_MODEL_MB = 78;
 
 export async function isOfflineModelInstalled(): Promise<boolean> {
   if (!('caches' in globalThis)) return false;

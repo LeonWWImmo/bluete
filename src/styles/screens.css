@@ -689,6 +689,7 @@
 }
 .cycle-editor .segments {
   margin-top: 12px;
+  grid-auto-columns: auto;
   background: #12382c14;
   font-size: clamp(12.5px, 3.5vw, 14.5px);
 }

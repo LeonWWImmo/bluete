@@ -3,12 +3,18 @@
 Private Ernährungs-App für iPhone und Android. Essen fotografieren, Code scannen oder suchen, und
 eine Blüte zeigt, wie gut der Tagesbedarf an zwölf Vitaminen und Mineralstoffen gedeckt ist.
 
-Unter «Körper» zeigt die App, wie das Essen der letzten sieben vollständigen Tage zu zehn Themen passt,
-darunter Hormone, Blutbildung, Blutfette und Blutzucker. Eigene Blutwerte und Präparate lassen sich
-eintragen, die App ordnet sie nach Leitlinien oder nach dem Bereich des eigenen Labors ein.
+**Alles gratis:** kein Server, kein Konto, kein Schlüssel, keine bezahlte KI. Fotos und Daten bleiben
+auf dem Handy.
+
+- **Heute** zeigt den Tag und schlägt je nach Uhrzeit etwas zum Essen vor, das ausgleicht, was heute
+  noch offen ist oder gestern fehlte.
+- **Essen** ist das Tagebuch.
+- **Garten** zeigt die vergangenen Tage. Im Zyklus-Kalender lassen sich Periode, spontane Tage und
+  Beschwerden eintragen.
+- **Körper** zeigt an zehn Themen wie Hormone, Blutbildung oder Abwehr, was das Essen der letzten Tage
+  liefert, und nennt Lebensmittel zum direkten Eintragen.
 
 Die App ist eine Web-App (PWA): Sie wird im Browser geöffnet und auf den Startbildschirm gelegt.
-Alle Daten liegen auf dem Gerät.
 
 ## Starten
 
@@ -16,48 +22,38 @@ Voraussetzung: Node.js 22 oder neuer.
 
 ```sh
 npm install
-npm run setup   # einmalig: lädt das Offline-Modell (89 MB)
+npm run setup   # einmalig: lädt das Bildmodell (63 MB)
 npm run dev     # http://localhost:5180
 ```
 
 Am Computer erscheint die App in einem Handyrahmen. Beim Kamera-Knopf liegt in der Entwicklung
-eine Leiste mit Testfotos bereit.
-
-## Foto-Erkennung mit KI einrichten
-
-Ohne Zugang funktionieren Suche, Code und Offline-Vorschläge. Für die KI:
-
-1. `.env.example` nach `.env` kopieren.
-2. Schlüssel unter <https://platform.claude.com/keys/api-keys> erstellen und eintragen.
-3. `npm run dev` neu starten.
-
-Der Schlüssel bleibt auf dem Server und gelangt nie aufs Handy. `RECOGNITION_DAILY_LIMIT` begrenzt
-die Auswertungen pro Tag. `.env` ist von Git ausgeschlossen.
+eine Leiste mit Testfotos bereit. Die Fotoerkennung lädt man in der App einmalig herunter (78 MB),
+danach läuft sie ohne Netz.
 
 ## Auf dem echten Handy testen
 
 `npm run dev:handy` macht die App im eigenen WLAN über HTTPS erreichbar. Das Zertifikat ist selbst
 erstellt, deshalb warnt der Browser einmal. Kamera und Erkennung lassen sich so testen. Offline-Start
-und Installation brauchen ein echtes Zertifikat, also eine gehostete Version.
-
-**Vor dem Hosten:** `/api/recognize` hat noch keine Anmeldung. Öffentlich erreichbar könnte jeder auf
-deine Kosten Fotos auswerten, begrenzt nur durch das Tageslimit.
+und Installation brauchen ein echtes Zertifikat, also eine gehostete Version. Dafür genügt ein
+Dienst, der fertige Dateien ausliefert, denn einen Server braucht die App nicht. Er muss eine Datei
+von 63 MB zulassen.
 
 ## Befehle
 
-| Befehl                 | Zweck                                                           |
-| ---------------------- | --------------------------------------------------------------- |
-| `npm run check`        | Typen, Lint, Formatierung und Unit-Tests                        |
-| `npm run test:e2e`     | Ganze Abläufe im fertigen Build, mit Chrome und WebKit (Safari) |
-| `npm run build`        | Fertige Version nach `dist/`                                    |
-| `npm start`            | Fertige Version auf <http://localhost:8780>                     |
-| `npm run data:foods`   | Nährwertdatenbank neu einlesen                                  |
-| `npm run data:catalog` | Gerichte für die Offline-Erkennung neu berechnen                |
-| `npm run data:icons`   | App-Symbole neu zeichnen                                        |
+| Befehl                         | Zweck                                                           |
+| ------------------------------ | --------------------------------------------------------------- |
+| `npm run check`                | Typen, Lint, Formatierung und Unit-Tests                        |
+| `npm run test:e2e`             | Ganze Abläufe im fertigen Build, mit Chrome und WebKit (Safari) |
+| `npm run build`                | Fertige Version nach `dist/`                                    |
+| `npm start`                    | Fertige Version auf <http://localhost:4180>                     |
+| `npm run data:foods`           | Nährwertdatenbank neu einlesen                                  |
+| `npm run data:icons`           | App-Symbole neu zeichnen                                        |
+| `npm run erkennung:vektoren`   | Bildvektoren der Trainingsfotos berechnen                       |
+| `npm run erkennung:trainieren` | Fotoerkennung trainieren, messen und in die App schreiben       |
 
 Für die Abläufe in WebKit einmalig `npx playwright install webkit` ausführen.
 
-Mehr zum Aufbau: [docs/architektur.md](docs/architektur.md)
+Mehr dazu: [Aufbau](docs/architektur.md) und [Fotoerkennung](docs/erkennung.md)
 
 ## Quellen
 
@@ -65,11 +61,22 @@ Mehr zum Aufbau: [docs/architektur.md](docs/architektur.md)
   Veterinärwesen, [naehrwertdaten.ch](https://naehrwertdaten.ch)
 - Verpackte Produkte: [Open Food Facts](https://world.openfoodfacts.org) (ODbL)
 - Tagesbedarf: Referenzwerte der DGE/ÖGE, Kalorien nach Mifflin-St Jeor
+- Wochenziele: Schweizer Ernährungsempfehlungen 2024, BLV/SGE
 - Salz und gesättigte Fette: WHO. Obergrenzen für Präparate: EFSA
 - Wirkung der Nährstoffe: zugelassene Aussagen nach Verordnung (EU) 432/2012
+- Zyklus: [NHS](https://www.nhs.uk/conditions/periods/fertility-in-the-menstrual-cycle/) zur üblichen
+  Länge, [Human Reproduction 2024](https://academic.oup.com/humrep/article/39/11/2565/7775370) zur
+  zweiten Hälfte, [Übersicht zu Ernährung und PMS](https://pmc.ncbi.nlm.nih.gov/articles/PMC11723155/),
+  Omega-3 bei Krämpfen ([1](https://pubmed.ncbi.nlm.nih.gov/37545015/),
+  [2](https://pubmed.ncbi.nlm.nih.gov/35059756/)), Energiebedarf
+  ([1](https://pmc.ncbi.nlm.nih.gov/articles/PMC11819481/),
+  [2](https://pmc.ncbi.nlm.nih.gov/articles/PMC7357764/))
 - Blutwerte: mediX, EEK/BAG, AGLA, ESC/EAS, SGED, EAU, EASL, gesundheit.gv.at. Die Bereiche und ihre
   Quelle stehen in `src/domain/bloodMarkers.ts`
-- Offline-Modell: CLIP ViT-B/32, ONNX-Fassung von Xenova
+- Bildmodell: SigLIP 2 von Google (Apache 2.0), ONNX-Fassung der onnx-community
+- Trainingsfotos: [Food Recognition Benchmark 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9121091/)
+  (CC BY 4.0) und [Food-101](https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/). Die Fotos
+  selbst sind nicht enthalten
 - Testfotos: [testfotos/QUELLEN.md](testfotos/QUELLEN.md)
 
 Die Werte sind Richtgrössen für gesunde Menschen und ersetzen keine ärztliche Beratung.
