@@ -1,0 +1,78 @@
+name: Prüfen und veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bauen:
+    name: Prüfen und bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Bildmodell zwischenspeichern
+        uses: actions/cache@v6
+        with:
+          path: public/models
+          key: modell-${{ hashFiles('scripts/setup.mjs') }}
+      - run: npm run setup
+      - run: npm run check
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  ablaeufe:
+    name: Ganze Abläufe in Chrome und WebKit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: actions/cache@v6
+        with:
+          path: public/models
+          key: modell-${{ hashFiles('scripts/setup.mjs') }}
+      - run: npm run setup
+      - run: npx playwright install --with-deps chrome webkit
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: testberichte
+          path: test-results
+          retention-days: 7
+
+  veroeffentlichen:
+    name: Auf GitHub Pages stellen
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [bauen, ablaeufe]
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5

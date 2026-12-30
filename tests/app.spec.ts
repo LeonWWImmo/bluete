@@ -497,3 +497,36 @@ test('Stöbern und Suchen in der grossen Liste ohne Netz', async ({ page, contex
   await page.getByRole('button', { name: 'Eintragen' }).click();
   await expect(mealName(page)).toHaveValue('Poke Bowl mit Lachs');
 });
+
+test('App ist installierbar und erklärt den Weg', async ({ page, isMobile }, info) => {
+  await page.goto('/');
+  expect(isMobile).toBe(true);
+  await expect(page.getByRole('heading', { name: 'Als App installieren' })).toBeVisible();
+  if (info.project.name === 'iphone') {
+    await expect(page.getByText('«Zum Home-Bildschirm» wählen')).toBeVisible();
+  } else {
+    await page.evaluate(() => {
+      const prompt = () => {
+        document.title = 'gefragt';
+        return Promise.resolve();
+      };
+      window.dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt }));
+    });
+    await page.getByRole('button', { name: 'Installieren' }).click();
+    await expect(page).toHaveTitle('gefragt');
+  }
+  const manifest = await page.evaluate(async () => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    if (!link) throw new Error('Kein Manifest');
+    const { icons, screenshots } = (await (await fetch(link.href)).json()) as Record<
+      string,
+      { src: string }[]
+    >;
+    const images = [...icons, ...screenshots].map(({ src }) => fetch(new URL(src, link.href)));
+    return (await Promise.all(images)).map(({ headers }) => headers.get('content-type'));
+  });
+  expect(new Set(manifest)).toEqual(new Set(['image/png']));
+  await page.getByRole('button', { name: 'Loslegen' }).click();
+  await page.goto('/#/bedarf');
+  await expect(page.getByText(/^Version \d+\.\d+\.\d+/)).toBeVisible();
+});

@@ -1,6 +1,6 @@
 import type { TextLine } from '../domain/recipeText';
+import { assetUrl } from './assets';
 
-const FOLDER = '/ocr';
 /** Rezepte auf Pinterest sind oft englisch. */
 const LANGUAGES = ['deu', 'eng'];
 /** Kleine Schrift liest die Erkennung schlecht, sehr grosse Bilder dauern nur länger. */
@@ -43,9 +43,9 @@ export async function readText(
   const { createWorker, OEM } = await import('tesseract.js');
   let done = 0;
   const worker = await createWorker(LANGUAGES, OEM.LSTM_ONLY, {
-    workerPath: `${FOLDER}/worker.min.js`,
-    corePath: `${FOLDER}/tesseract-core-simd-lstm.wasm.js`,
-    langPath: FOLDER,
+    workerPath: assetUrl('ocr/worker.min.js'),
+    corePath: assetUrl('ocr/tesseract-core-simd-lstm.wasm.js'),
+    langPath: assetUrl('ocr'),
     // Eine eigene Adresse, damit der Service Worker die Dateien für später behält.
     workerBlobURL: false,
     logger: ({ status, progress }) => {

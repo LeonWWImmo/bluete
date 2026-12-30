@@ -1,11 +1,12 @@
 import { prepareZXingModule, readBarcodes, type ReaderOptions } from 'zxing-wasm/reader';
 import { extractProductCode } from '../domain/productCode';
+import { assetUrl } from './assets';
 import { renderPass, SHARP_PASSES, type Pass } from './codeImage';
 
 prepareZXingModule({
   overrides: {
     locateFile: (path: string, prefix: string) =>
-      path.endsWith('.wasm') ? '/wasm/zxing_reader.wasm' : prefix + path,
+      path.endsWith('.wasm') ? assetUrl('wasm/zxing_reader.wasm') : prefix + path,
   },
 });
 

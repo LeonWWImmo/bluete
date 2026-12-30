@@ -74,6 +74,16 @@ JSON-Sicherungen gehen weiterhin. Zwei Wochen nach der letzten Sicherung erinner
 Das iPhone öffnet dafür den Teilen-Dialog. Chrome auf Android teilt diese Dateiart nicht und legt sie zu
 den Downloads. Die Datei ist nicht verschlüsselt.
 
+## Veröffentlichen und aktualisieren
+
+GitHub Actions prüft jeden Push auf `main`, spielt die Abläufe in Chrome und WebKit durch und stellt den
+Build auf GitHub Pages. Alle Adressen im Build sind relativ, er läuft unter jedem Pfad.
+
+Der Service Worker lädt eine neue Version im Hintergrund. `updates.ts` lässt sie übernehmen, wenn das
+niemanden stört: beim Öffnen oder Zurückkehren auf einer Hauptseite ohne offenen Dialog. Spätestens nach
+dem vollständigen Schliessen ist sie aktiv. Alle Seiten unter `leonwwimmo.github.io` teilen sich für den
+Browser einen Ursprung, dort sollte deshalb nichts Fremdes liegen.
+
 ## Zyklus
 
 `cycle.ts` leitet alles aus den eingetragenen Tagen ab, gespeichert wird keine Berechnung.

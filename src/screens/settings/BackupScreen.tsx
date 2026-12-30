@@ -4,15 +4,12 @@ import { backupStatus } from '../../data/backup';
 import { db } from '../../data/db';
 import { formatDate } from '../../domain/days';
 import { canShareFile, createBackupFile, handOver, keepStorage } from '../../services/backupFile';
+import { isInstalled } from '../../services/install';
 import { BackButton } from '../../ui/controls';
 import { formatMeasured } from '../../ui/format';
 import { RestoreButton } from './RestoreButton';
 
 const BYTES_PER_MB = 1_000_000;
-
-const isInstalled = () =>
-  window.matchMedia('(display-mode: standalone)').matches ||
-  (navigator as { standalone?: boolean }).standalone === true;
 
 function StorageState() {
   const [isKept, setIsKept] = useState<boolean | null>(null);

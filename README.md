@@ -1,48 +1,124 @@
+<div align="center">
+
+<img src="public/icons/icon-192.png" width="96" alt="">
+
 # Blüte
 
-Private Ernährungs-App für iPhone und Android. Essen fotografieren, Code scannen oder suchen, und
-eine Blüte zeigt, wie gut der Tagesbedarf an zwölf Vitaminen und Mineralstoffen gedeckt ist.
+**Essen fotografieren, Nährstoffe verstehen.**<br>
+Gratis, ohne Konto, ohne Werbung. Alles bleibt auf deinem Handy.
 
-**Alles gratis:** kein Server, kein Konto, kein Schlüssel, keine bezahlte KI. Fotos und Daten bleiben
-auf dem Handy.
+### [App öffnen und installieren](https://leonwwimmo.github.io/bluete/)
 
-- **Heute** zeigt den Tag und schlägt je nach Uhrzeit etwas zum Essen vor, das ausgleicht, was heute
-  noch offen ist oder gestern fehlte.
-- **Essen** ist das Tagebuch, mit eigenen Rezepten (auch aus einem Screenshot) und Einkaufsliste.
-- **Garten** zeigt die vergangenen Tage und darunter den Wochenrückblick. Im Zyklus-Kalender lassen sich Periode, spontane Tage und
-  Beschwerden eintragen.
-- **Körper** zeigt als Blüte, wie gut das Essen Hormone und Körper versorgt, und welche Lebensmittel den
-  Rest auffüllen. Dazu Blutbild,
-  Gewichtsverlauf und Besonderheiten wie Sichelzellkrankheit oder Unverträglichkeiten.
+<img src="public/bilder/heute.png" width="30%" alt="Der Tag als Blüte mit Vorschlägen fürs Abendessen"> <img src="public/bilder/mahlzeit.png" width="30%" alt="Eine Mahlzeit mit allen Mineralstoffen und Vitaminen"> <img src="public/bilder/hormone.png" width="30%" alt="Wie gut das Essen die Hormone versorgt">
 
-Unter «Dein Bedarf», «Sichern und umziehen» lässt sich alles samt Fotos in eine Datei sichern und auf
-einem neuen Handy einspielen.
+</div>
 
-Die App ist eine Web-App (PWA): Sie wird im Browser geöffnet und auf den Startbildschirm gelegt.
+## Aufs Handy laden
 
-## Starten
+Öffne diese Seite auf dem Handy und tippe auf den Link, oder scanne den Code mit der Kamera:
 
-Voraussetzung: Node.js 22 oder neuer.
+<a href="https://leonwwimmo.github.io/bluete/"><img src="public/bilder/qr.png" width="150" alt="QR-Code zur App"></a>
+
+**Android**
+
+1. [leonwwimmo.github.io/bluete/](https://leonwwimmo.github.io/bluete/) in **Chrome** öffnen.
+2. Auf **Installieren** tippen. Fehlt der Knopf: oben rechts auf die drei Punkte, dann «App installieren».
+
+**iPhone**
+
+1. [leonwwimmo.github.io/bluete/](https://leonwwimmo.github.io/bluete/) in **Safari** öffnen.
+2. Auf **Teilen** tippen, dann auf **Zum Home-Bildschirm**.
+3. Die App über das neue Symbol öffnen und **erst dort** eintragen. Safari und die installierte App
+   speichern getrennt.
+
+Danach liegt Blüte wie jede andere App auf dem Startbildschirm. Es braucht keinen App Store und keine
+APK-Datei.
+
+**Updates** kommen von selbst: Eine neue Version lädt im Hintergrund und ist beim nächsten Öffnen da.
+Die Einträge bleiben erhalten. Was sich geändert hat, steht in der [Änderungsliste](CHANGELOG.md).
+
+## So benutzt du sie
+
+1. **Einrichten.** Grösse, Gewicht, Alter, Aktivität und Ziel einstellen. Daraus rechnet die App den
+   Tagesbedarf.
+2. **Fotoerkennung laden** (einmalig 78 MB, am besten im WLAN). Die App fragt beim ersten Foto danach.
+3. **Essen eintragen** über den Kamera-Knopf in der Mitte: fotografieren, ein Bild aus der Galerie
+   nehmen, den Strichcode scannen oder suchen. Bei Fotos kurz prüfen, was erkannt wurde, und die Menge
+   anpassen.
+4. **Blüte ansehen.** Jedes Blatt ist ein Vitamin oder Mineralstoff. Ist es ganz gross, ist der
+   Tagesbedarf gedeckt. Ein Tipp auf ein Blatt zeigt Zahlen und Herkunft.
+5. **Vorschlag nehmen.** Unter der Blüte steht, was zur Uhrzeit passt und Lücken füllt.
+6. **Regelmässig sichern** unter «Dein Bedarf» (Symbol oben rechts), «Sichern und umziehen».
+
+## Was sie kann
+
+| Bereich    | Inhalt                                                                                                          |
+| ---------- | --------------------------------------------------------------------------------------------------------------- |
+| **Heute**  | Tagesblüte, offene Kalorien, Vorschläge nach Uhrzeit (abends auch fürs Frühstück), Trinken                      |
+| **Essen**  | Tagebuch, frühere Mahlzeiten mit einem Tipp nochmals, eigene Rezepte auch aus einem Screenshot, Einkaufsliste   |
+| **Kamera** | Foto, Galerie, Strichcode und QR-Code, Suche in rund 7400 Lebensmitteln                                         |
+| **Garten** | Kalender mit einer Blüte pro Tag, Wochenrückblick, Zyklus mit Vorhersage und spontanen Tagen                    |
+| **Körper** | Wie gut das Essen Hormone und Körper versorgt und was den Rest auffüllt, Blutwerte auch vom Foto, Gewicht       |
+| **Profil** | Ernährungsweise, Präparate, Unverträglichkeiten, Sichelzellkrankheit, zu viel Eisen, Nierenkrankheit, Sicherung |
+
+<div align="center">
+<img src="public/bilder/essen.png" width="30%" alt="Tagebuch"> <img src="public/bilder/garten.png" width="30%" alt="Kalender mit einer Blüte pro Tag"> <img src="public/bilder/zyklus.png" width="30%" alt="Zykluskalender">
+</div>
+
+## Deine Daten
+
+- **Nur auf deinem Handy.** Es gibt keinen Server, kein Konto und keine Auswertung. Foto- und
+  Texterkennung laufen auf dem Gerät.
+- **Was ins Netz geht:** die App selbst, die Fotoerkennung und Updates kommen von GitHub. Scannst du einen
+  Strichcode oder suchst eine Marke, geht die Nummer oder das Suchwort an
+  [Open Food Facts](https://world.openfoodfacts.org).
+- **Neues Handy:** Auf dem alten Handy sichern, die Datei übertragen, auf dem neuen «Sicherung einspielen».
+  Die Datei enthält alles samt Fotos und ist nicht verschlüsselt.
+- **Wichtig:** Wer die App oder die Browserdaten löscht, löscht auch die Einträge. Dann hilft nur eine
+  Sicherung. Die App erinnert alle zwei Wochen daran.
+
+## Grenzen
+
+- Die Fotoerkennung schlägt vor, was auf dem Teller liegt. Mengen kann sie nicht wiegen, die stellst du ein.
+- Unter «Hormone» steht, ob das Essen die Bausteine liefert. Wie hoch ein Hormon ist, zeigt nur das Blut.
+- Die Werte sind Richtgrössen für Erwachsene und **ersetzen keine ärztliche Beratung**. Für Schwangerschaft
+  und Stillzeit gelten andere Werte.
+
+## Häufige Fragen
+
+<details><summary><b>Die Kamera geht nicht</b></summary>
+
+Der Browser muss die Kamera freigeben: in den Einstellungen des Handys bei Chrome oder Safari die Kamera
+erlauben und die App neu öffnen. Ein Foto aus der Galerie geht immer.
+
+</details>
+<details><summary><b>Der Strichcode wird nicht erkannt</b></summary>
+
+Langsam näher und weiter weg gehen, bis das Bild scharf ist, und für gutes Licht sorgen. Sonst die Nummer
+unter dem Code eintippen.
+
+</details>
+<details><summary><b>Ich habe noch die alte Version</b></summary>
+
+Die App ganz schliessen und neu öffnen. Unter «Dein Bedarf», «App» steht die Version und der Knopf «Nach
+Update suchen».
+
+</details>
+
+## Für Entwickler
+
+React, TypeScript und Vite, als installierbare Web-App (PWA). Voraussetzung: Node.js 22 oder neuer.
 
 ```sh
+git clone https://github.com/LeonWWImmo/bluete.git
+cd bluete
 npm install
 npm run setup   # einmalig: Bildmodell (63 MB) und Texterkennung (8 MB)
 npm run dev     # http://localhost:5180
 ```
 
-Am Computer erscheint die App in einem Handyrahmen. Beim Kamera-Knopf liegt in der Entwicklung
-eine Leiste mit Testfotos bereit. Die Fotoerkennung lädt man in der App einmalig herunter (78 MB),
-danach läuft sie ohne Netz.
-
-## Auf dem echten Handy testen
-
-`npm run dev:handy` macht die App im eigenen WLAN über HTTPS erreichbar. Das Zertifikat ist selbst
-erstellt, deshalb warnt der Browser einmal. Kamera und Erkennung lassen sich so testen. Offline-Start
-und Installation brauchen ein echtes Zertifikat, also eine gehostete Version. Dafür genügt ein
-Dienst, der fertige Dateien ausliefert, denn einen Server braucht die App nicht. Er muss eine Datei
-von 63 MB zulassen.
-
-## Befehle
+Jeder Push auf `main` wird geprüft, getestet und danach veröffentlicht. Für eine neue Version die Nummer in
+`package.json` erhöhen und [CHANGELOG.md](CHANGELOG.md) ergänzen.
 
 | Befehl                         | Zweck                                                           |
 | ------------------------------ | --------------------------------------------------------------- |
@@ -53,6 +129,8 @@ von 63 MB zulassen.
 | `npm run data:foods`           | Schweizer Nährwertdatenbank neu einlesen                        |
 | `npm run data:bls`             | Bundeslebensmittelschlüssel neu einlesen                        |
 | `npm run data:rezepte`         | Gerichte aus `data/rezepte.txt` neu berechnen                   |
+| `npm run doku:bilder`          | Bilder für diese Seite aufnehmen, braucht `npm run dev`         |
+| `npm run dev:handy`            | Entwicklungsansicht im eigenen WLAN über HTTPS                  |
 | `npm run data:icons`           | App-Symbole neu zeichnen                                        |
 | `npm run erkennung:vektoren`   | Bildvektoren der Trainingsfotos berechnen                       |
 | `npm run erkennung:texte`      | Beschreibungen für Gerichte ohne Trainingsfotos übersetzen      |
@@ -93,4 +171,5 @@ Mehr dazu: [Aufbau](docs/architektur.md), [Gesundheit und Rezepte](docs/gesundhe
   selbst sind nicht enthalten
 - Testfotos: [testfotos/QUELLEN.md](testfotos/QUELLEN.md)
 
-Die Werte sind Richtgrössen für gesunde Menschen und ersetzen keine ärztliche Beratung.
+Der Code steht offen zum Ansehen da, eine freie Lizenz ist nicht erteilt. Für Daten, Modelle und Bilder Dritter
+gelten die genannten Lizenzen.

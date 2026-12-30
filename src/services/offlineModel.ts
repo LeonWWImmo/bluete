@@ -1,6 +1,8 @@
+import { assetUrl } from './assets';
+
 /** SigLIP 2 von Google (Apache 2.0), nur der Bildteil. */
-const MODEL_URL = '/models/siglip2-b16.onnx';
-const WASM_URL = '/wasm/ort-wasm-simd-threaded.wasm';
+const MODEL_URL = 'models/siglip2-b16.onnx';
+const WASM_URL = 'wasm/ort-wasm-simd-threaded.wasm';
 const CACHE_NAME = 'fotoerkennung-v3';
 const OLD_CACHES = ['offline-erkennung-v1'];
 
@@ -12,16 +14,16 @@ export const OFFLINE_MODEL_MB = 78;
 
 export async function isOfflineModelInstalled(): Promise<boolean> {
   if (!('caches' in globalThis)) return false;
-  return Boolean(await (await caches.open(CACHE_NAME)).match(MODEL_URL));
+  return Boolean(await (await caches.open(CACHE_NAME)).match(assetUrl(MODEL_URL)));
 }
 
 /** Lädt das Modell einmalig aufs Gerät. `onProgress` erhält Werte von 0 bis 1. */
 export async function installOfflineModel(onProgress: (share: number) => void): Promise<void> {
   await Promise.all(OLD_CACHES.map((name) => caches.delete(name)));
   const cache = await caches.open(CACHE_NAME);
-  await cache.add(WASM_URL);
+  await cache.add(assetUrl(WASM_URL));
 
-  const response = await fetch(MODEL_URL);
+  const response = await fetch(assetUrl(MODEL_URL));
   // Vite und viele Hoster antworten bei fehlenden Dateien mit der Startseite statt mit 404.
   if (!response.ok || !response.body || response.headers.get('content-type')?.includes('html')) {
     throw new Error('Modell nicht gefunden');
@@ -35,7 +37,7 @@ export async function installOfflineModel(onProgress: (share: number) => void): 
       controller.enqueue(chunk);
     },
   });
-  await cache.put(MODEL_URL, new Response(response.body.pipeThrough(counter)));
+  await cache.put(assetUrl(MODEL_URL), new Response(response.body.pipeThrough(counter)));
 }
 
 export async function removeOfflineModel(): Promise<void> {
@@ -43,7 +45,7 @@ export async function removeOfflineModel(): Promise<void> {
 }
 
 async function readCached(url: string): Promise<ArrayBuffer> {
-  const response = await (await caches.open(CACHE_NAME)).match(url);
+  const response = await (await caches.open(CACHE_NAME)).match(assetUrl(url));
   if (!response) throw new Error('Offline-Erkennung ist nicht installiert');
   return response.arrayBuffer();
 }

@@ -1,9 +1,12 @@
 {
   "name": "bluete",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Private Ernährungs-App: Essen fotografieren, Nährstoffe verstehen. Gratis und ohne Server.",
+  "license": "UNLICENSED",
+  "repository": "github:LeonWWImmo/bluete",
+  "homepage": "https://leonwwimmo.github.io/bluete/",
+  "description": "Ernährungs-App: Essen fotografieren, Nährstoffe verstehen. Gratis und ohne Server.",
   "engines": {
     "node": ">=22"
   },
@@ -26,6 +29,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
+    "doku:bilder": "node scripts/build-screenshots.mjs",
     "data:icons": "tsx scripts/build-icons.ts"
   },
   "dependencies": {

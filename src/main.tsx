@@ -9,7 +9,12 @@ import './styles/features.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { watchInstall } from './services/install';
+import { startUpdates } from './services/updates';
 import { ErrorBoundary } from './ui/ErrorBoundary';
+
+watchInstall();
+startUpdates();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Startelement fehlt');

@@ -7,6 +7,7 @@ import { usePerson } from '../hooks/usePerson';
 import { hrefFor } from '../router';
 import { BackButton, Segments } from '../ui/controls';
 import { SupplementSection } from './body/SupplementSection';
+import { AppSection } from './settings/AppSection';
 import { OfflineSection } from './settings/OfflineSection';
 import { ProfileForm } from './ProfileForm';
 
@@ -79,6 +80,7 @@ export function NeedsScreen() {
         </a>
       </section>
       <OfflineSection />
+      <AppSection />
       <section className="settings">
         <h2>Deine Daten</h2>
         <p>Sichern, wiederherstellen und auf ein neues Handy mitnehmen.</p>

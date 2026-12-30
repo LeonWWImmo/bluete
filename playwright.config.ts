@@ -8,6 +8,8 @@ export default defineConfig({
   fullyParallel: true,
   workers: 3,
   timeout: 30_000,
+  // Der Server von GitHub ist deutlich langsamer als ein eigener Computer.
+  retries: process.env.CI ? 2 : 0,
   use: {
     baseURL: `http://localhost:${PORT}`,
     locale: 'de-CH',

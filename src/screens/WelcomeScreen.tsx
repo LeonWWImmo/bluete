@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { saveProfile } from '../data/repository';
 import type { Profile } from '../domain/needs';
+import { InstallCard } from '../ui/InstallCard';
 import { ProfileForm } from './ProfileForm';
 import { RestoreButton } from './settings/RestoreButton';
 
@@ -25,6 +26,7 @@ export function WelcomeScreen() {
         Stell deine Werte ein. Daraus rechnet die App deinen Tagesbedarf. Alles bleibt auf diesem
         Gerät.
       </p>
+      <InstallCard />
       <ProfileForm profile={profile} onChange={setProfile} />
       <button type="button" className="button" onClick={() => void saveProfile(profile)}>
         Loslegen
