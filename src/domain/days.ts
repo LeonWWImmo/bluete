@@ -12,6 +12,18 @@ export function parseDay(key: string): Date {
 export const isDayKey = (text: string) =>
   /^\d{4}-\d{2}-\d{2}$/.test(text) && dayKey(parseDay(text)) === text;
 
+/** Zeitpunkt für einen Eintrag: heute jetzt, an vergangenen Tagen mittags. */
+export function timeOnDay(day: string, now = new Date()): number {
+  if (day >= dayKey(now)) return now.getTime();
+  return parseDay(day).setHours(12);
+}
+
+export function shiftDay(day: string, offset: number): string {
+  const date = parseDay(day);
+  date.setDate(date.getDate() + offset);
+  return dayKey(date);
+}
+
 export interface MonthGrid {
   days: string[];
   /** Leere Felder vor dem 1., Woche beginnt am Montag. */
@@ -34,4 +46,6 @@ const format = (options: Intl.DateTimeFormatOptions) => {
 export const formatWeekday = format({ weekday: 'long' });
 export const formatDate = format({ day: 'numeric', month: 'long' });
 export const formatMonth = format({ month: 'long', year: 'numeric' });
+export const formatShortDate = format({ day: 'numeric', month: 'short', year: 'numeric' });
+export const formatLongDate = format({ day: 'numeric', month: 'long', year: 'numeric' });
 export const formatTime = format({ hour: '2-digit', minute: '2-digit' });

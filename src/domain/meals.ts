@@ -1,10 +1,4 @@
-import {
-  mapValues,
-  type NutrientKey,
-  type NutrientTotals,
-  type NutrientValues,
-  type ValueKey,
-} from './nutrients';
+import { mapValues, type NutrientTotals, type NutrientValues, type ValueKey } from './nutrients';
 
 /** Zahl für Lebensmittel aus der Datenbank, "ean:…" für gescannte Produkte. */
 export type FoodId = number | `ean:${string}`;
@@ -52,8 +46,12 @@ export const shareOf = (totals: NutrientTotals, targets: NutrientTotals, key: Va
   targets[key] > 0 ? totals[key] / targets[key] : 0;
 
 /** Lebensmittel, für die ein Wert in der Quelle fehlt. */
-export const itemsWithoutValue = (items: readonly MealItem[], key: NutrientKey) =>
+export const itemsWithoutValue = (items: readonly MealItem[], key: ValueKey) =>
   items.filter((item) => item.per100[key] === null);
+
+/** Zählt Mengen verschiedener Herkunft zusammen, etwa Essen und Präparate. */
+export const addTotals = (a: NutrientTotals, b: NutrientTotals) =>
+  mapValues((key) => a[key] + b[key]);
 
 export const scaleItems = (items: readonly MealItem[], factor: number): MealItem[] =>
   items.map((item) => ({ ...item, grams: Math.max(1, Math.round(item.grams * factor)) }));

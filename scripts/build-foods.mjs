@@ -16,7 +16,7 @@ const SOURCE_FILE = 'data/source/naehrwertdatenbank.xlsx';
 const TARGET_FILE = 'src/data/foods.json';
 const HEADER_ROW = 3;
 
-/** Reihenfolge muss zu FOOD_VALUE_KEYS in src/domain/foods.ts passen. */
+/** Reihenfolge muss zu VALUE_KEYS in src/domain/nutrients.ts passen. */
 const COLUMNS = {
   kcal: 'Energie, Kilokalorien (kcal)',
   protein: 'Protein (g)',
@@ -35,7 +35,21 @@ const COLUMNS = {
   Zn: 'Zink (Zn) (mg)',
   K: 'Kalium (K) (mg)',
   I: 'Jod (I) (µg)',
+  E: 'Vitamin E (α-Tocopherol) (mg)',
+  B1: 'Vitamin B1 (Thiamin) (mg)',
+  B2: 'Vitamin B2 (Riboflavin) (mg)',
+  B3: 'Niacin equivalent (mg)',
+  B5: 'Pantothensäure (mg)',
+  Se: 'Selen (Se) (µg)',
+  ala: 'Alpha-Linolensäure (g)',
+  omega3: ['Eicosapentaensäure (EPA) (g)', 'Docosahexaensäure (DHA) (g)'],
+  satFat: 'Fettsäuren, gesättigt (g)',
+  sugar: 'Zucker (g)',
+  salt: 'Salz (NaCl) (g)',
+  alcohol: 'Alkohol (g)',
 };
+/** Langkettige Omega-3-Fettsäuren stehen in Gramm in der Quelle, die App rechnet in Milligramm. */
+const FACTORS = { omega3: 1000 };
 
 const normalize = (text) =>
   String(text ?? '')
@@ -71,7 +85,17 @@ const columnOf = (title) => {
   if (index < 0) throw new Error(`Spalte fehlt in der Quelle: ${title}`);
   return index;
 };
-const valueColumns = Object.values(COLUMNS).map(columnOf);
+const valueColumns = Object.entries(COLUMNS).map(([key, titles]) => ({
+  columns: [titles].flat().map(columnOf),
+  factor: FACTORS[key] ?? 1,
+}));
+
+/** Summe der Spalten. Fehlt eine davon, ist auch die Summe unbekannt. */
+function readValue(row, { columns, factor }) {
+  const values = columns.map((column) => parseValue(row.getCell(column).value));
+  if (values.includes(null)) return null;
+  return Math.round(values.reduce((sum, value) => sum + value, 0) * factor * 1000) / 1000;
+}
 
 const foods = [];
 sheet.eachRow((row, number) => {
@@ -82,7 +106,7 @@ sheet.eachRow((row, number) => {
     normalize(row.getCell(columnOf('Name')).value),
     normalize(row.getCell(columnOf('Synonyme')).value),
     normalize(row.getCell(columnOf('Kategorie')).value).split(';')[0],
-    valueColumns.map((column) => parseValue(row.getCell(column).value)),
+    valueColumns.map((source) => readValue(row, source)),
   ]);
 });
 

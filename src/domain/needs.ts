@@ -1,7 +1,9 @@
-import type { NutrientKey, NutrientTotals } from './nutrients';
+import type { BodyKey, NutrientKey, NutrientTotals } from './nutrients';
 
 export type Sex = 'm' | 'w';
 export type Goal = 'abnehmen' | 'halten' | 'zunehmen';
+/** Bestimmt den Eisenbedarf von Frauen: mit Periode, ohne oder nach den Wechseljahren. */
+export type Phase = 'periode' | 'ohne' | 'danach';
 
 export interface Profile {
   sex: Sex;
@@ -11,6 +13,8 @@ export interface Profile {
   /** Faktor auf den Grundumsatz (PAL), etwa 1,2 bis 2,2. */
   activity: number;
   goal: Goal;
+  /** Nur bei Frauen. Ohne Angabe entscheidet das Alter. */
+  phase?: Phase;
 }
 
 export interface DailyNeeds {
@@ -20,11 +24,18 @@ export interface DailyNeeds {
 }
 
 export const MIN_AGE = 15;
-const ADULT_AGE = 18;
+export const ADULT_AGE = 18;
+const USUAL_MENOPAUSE_AGE = 51;
 const GOAL_KCAL: Record<Goal, number> = { abnehmen: -400, halten: 0, zunehmen: 300 };
 const PROTEIN_G_PER_KG = 1.6;
 const FAT_SHARE = 0.3;
 const MAX_REFERENCE_BMI = 25;
+/** WHO: höchstens 10 % der Energie aus gesättigten Fetten, höchstens 5 g Salz. */
+const SATURATED_FAT_SHARE = 0.1;
+const MAX_SALT_G = 5;
+/** DGE: 0,5 % der Energie als Alpha-Linolensäure. EFSA: 250 mg EPA und DHA. */
+const ALA_SHARE = 0.005;
+const OMEGA3_MG = 250;
 const KCAL_PER_G = { protein: 4, carbs: 4, fat: 9 };
 
 const roundTo = (value: number, step: number) => Math.round(value / step) * step;
@@ -36,16 +47,35 @@ export const ageOf = (profile: Profile, today = new Date()) =>
 export const allowedGoals = (age: number): Goal[] =>
   age < ADULT_AGE ? ['halten', 'zunehmen'] : ['abnehmen', 'halten', 'zunehmen'];
 
+export const phaseOf = ({ phase }: Profile, age: number): Phase =>
+  phase ?? (age >= USUAL_MENOPAUSE_AGE ? 'danach' : 'periode');
+
+const IRON_MG: Record<Phase, number> = { periode: 16, ohne: 11, danach: 14 };
+
 /** Grundumsatz nach Mifflin-St Jeor. */
 export function basalMetabolicRate({ sex, weightKg, heightCm }: Profile, age: number): number {
   return Math.round(10 * weightKg + 6.25 * heightCm - 5 * age + (sex === 'm' ? 5 : -161));
 }
 
+function niacinTarget(male: boolean, age: number): number {
+  if (age < 19) return male ? 17 : 13;
+  if (age < 25) return male ? 16 : 13;
+  if (age < 51) return male ? 15 : 12;
+  return male && age < 65 ? 15 : male ? 14 : 11;
+}
+
+/** Hängen vom Kalorienbedarf ab oder haben gar kein Ziel. */
+type EnergyBasedKey = 'ala' | 'satFat' | 'sugar' | 'alcohol';
+
 /**
  * Referenzwerte der DGE/ÖGE (abgerufen Dezember 2026, dge.de/wissenschaft/referenzwerte).
  * Zink: mittlere Phytatzufuhr. Schwangerschaft und Stillzeit sind nicht abgedeckt.
  */
-export function micronutrientTargets(sex: Sex, age: number): Record<NutrientKey, number> {
+export function micronutrientTargets(
+  sex: Sex,
+  age: number,
+  phase: Phase,
+): Record<NutrientKey | Exclude<BodyKey, EnergyBasedKey>, number> {
   const male = sex === 'm';
   const teen = age < 19;
   const pick = (men: number, women: number) => (male ? men : women);
@@ -58,10 +88,18 @@ export function micronutrientTargets(sex: Sex, age: number): Record<NutrientKey,
     B6: pick(1.6, 1.4),
     Ca: teen ? 1200 : 1000,
     Mg: teen ? pick(330, 260) : pick(350, 300),
-    Fe: pick(11, age >= 51 ? 14 : 16),
+    Fe: pick(11, IRON_MG[phase]),
     Zn: teen ? pick(14, 11) : pick(14, 8),
     K: 4000,
     I: 150,
+    E: 8,
+    B1: teen ? pick(1.4, 1.1) : age < 25 ? pick(1.3, 1) : age >= 65 ? pick(1.1, 1) : pick(1.2, 1),
+    B2: teen ? pick(1.6, 1.2) : age >= 51 ? pick(1.3, 1) : pick(1.4, 1.1),
+    B3: niacinTarget(male, age),
+    B5: 5,
+    Se: pick(70, 60),
+    omega3: OMEGA3_MG,
+    salt: MAX_SALT_G,
   };
 }
 
@@ -83,6 +121,18 @@ export function dailyNeeds(profile: Profile, today = new Date()): DailyNeeds {
 
   return {
     basalKcal,
-    targets: { kcal, protein, carbs, fat, fiber: 30, ...micronutrientTargets(profile.sex, age) },
+    targets: {
+      kcal,
+      protein,
+      carbs,
+      fat,
+      fiber: 30,
+      ala: (kcal * ALA_SHARE) / KCAL_PER_G.fat,
+      satFat: Math.round((kcal * SATURATED_FAT_SHARE) / KCAL_PER_G.fat),
+      // Für Zucker insgesamt und Alkohol gibt es kein Ziel, die App zeigt nur die Menge.
+      sugar: 0,
+      alcohol: 0,
+      ...micronutrientTargets(profile.sex, age, phaseOf(profile, age)),
+    },
   };
 }

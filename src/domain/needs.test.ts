@@ -43,10 +43,29 @@ describe('dailyNeeds', () => {
   });
 });
 
+describe('Eisenbedarf bei Frauen', () => {
+  const iron = (age: number, phase?: Profile['phase']) =>
+    dailyNeeds({ ...profile, sex: 'w', birthYear: 2026 - age, ...(phase && { phase }) }, TODAY)
+      .targets.Fe;
+
+  it('richtet sich nach der Periode, ohne Angabe nach dem Alter', () => {
+    expect([iron(30), iron(55)]).toEqual([16, 14]);
+    expect([iron(30, 'ohne'), iron(53, 'periode'), iron(45, 'danach')]).toEqual([11, 16, 14]);
+  });
+});
+
+describe('Obergrenzen', () => {
+  it('folgen dem Kalorienbedarf und der WHO', () => {
+    const { targets } = dailyNeeds(profile, TODAY);
+    expect(targets).toMatchObject({ satFat: 29, salt: 5, omega3: 250, Se: 70, E: 8 });
+    expect(targets.ala).toBeCloseTo(1.47, 2);
+  });
+});
+
 describe('micronutrientTargets', () => {
   it('unterscheidet Altersgruppen', () => {
-    expect(micronutrientTargets('m', 16).Ca).toBe(1200);
-    expect(micronutrientTargets('w', 55).Fe).toBe(14);
-    expect(micronutrientTargets('m', 70).A).toBe(800);
+    expect(micronutrientTargets('m', 16, 'ohne').Ca).toBe(1200);
+    expect(micronutrientTargets('w', 55, 'danach').Fe).toBe(14);
+    expect(micronutrientTargets('m', 70, 'ohne').A).toBe(800);
   });
 });
