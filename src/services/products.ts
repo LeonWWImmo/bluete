@@ -25,6 +25,20 @@ const FIELDS: Record<ValueKey, [names: string[], factor: number]> = {
   Zn: [['zinc'], 1e3],
   K: [['potassium'], 1e3],
   I: [['iodine'], 1e6],
+  E: [['vitamin-e'], 1e3],
+  B1: [['vitamin-b1'], 1e3],
+  B2: [['vitamin-b2'], 1e3],
+  B3: [['vitamin-pp'], 1e3],
+  B5: [['pantothenic-acid'], 1e3],
+  Se: [['selenium'], 1e6],
+  ala: [['alpha-linolenic-acid'], 1],
+  // EPA und DHA stehen dort nur einzeln und fast nie vollständig.
+  omega3: [[], 1],
+  satFat: [['saturated-fat'], 1],
+  sugar: [['sugars'], 1],
+  salt: [['salt'], 1],
+  // Angabe in Volumenprozent, ein Milliliter Alkohol wiegt 0,789 g.
+  alcohol: [['alcohol'], 0.789],
 };
 
 interface ApiProduct {

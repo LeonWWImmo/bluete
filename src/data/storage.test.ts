@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { findFood, toMealItem } from '../domain/foods';
 import type { MealItem } from '../domain/meals';
@@ -6,10 +7,16 @@ import { processQueue } from '../services/queue';
 import { exportBackup, importBackup } from './backup';
 import { db } from './db';
 import {
+  addSupplement,
+  allBloodValues,
+  allSupplements,
+  bloodValuesOf,
   createMeal,
   deleteMeal,
   recentMeals,
+  saveBloodValue,
   saveProfile,
+  stopSupplement,
   titleFromItems,
   updateMeal,
 } from './repository';
@@ -21,6 +28,10 @@ const itemOf = (id: number, grams: number): MealItem => {
 };
 const apple = itemOf(378, 150);
 const photo = { jpeg: new Uint8Array([0xff, 0xd8]).buffer };
+
+/** Nährwerte, wie sie die erste Version der App gespeichert hat. */
+const withoutNewValues = (values: MealItem['per100']) =>
+  Object.fromEntries(Object.entries(values).filter(([key]) => !['satFat', 'Se'].includes(key)));
 
 const mockApi = (recognize: () => Response) =>
   vi.stubGlobal(
@@ -109,6 +120,36 @@ describe('Warteschlange', () => {
   });
 });
 
+describe('Blutwerte und Präparate', () => {
+  const ferritin = (day: string, value: number) => ({
+    marker: 'ferritin' as const,
+    day,
+    value,
+    unit: 'µg/l',
+  });
+
+  it('behält pro Tag einen Wert und sortiert nach Datum', async () => {
+    await saveBloodValue(ferritin('2026-12-01', 40));
+    await saveBloodValue(ferritin('2026-03-01', 18));
+    await saveBloodValue(ferritin('2026-12-01', 41));
+    expect((await bloodValuesOf('ferritin')).map(({ value }) => value)).toEqual([18, 41]);
+  });
+
+  it('verschiebt einen korrigierten Wert auf den neuen Tag', async () => {
+    await saveBloodValue(ferritin('2026-12-01', 40));
+    const [entry] = await bloodValuesOf('ferritin');
+    await saveBloodValue(ferritin('2026-11-30', 40), entry.id);
+    expect((await bloodValuesOf('ferritin')).map(({ day }) => day)).toEqual(['2026-11-30']);
+  });
+
+  it('behält ein abgesetztes Präparat für die Tage davor', async () => {
+    await addSupplement({ key: 'D', amount: 20, from: '2026-12-01' });
+    await addSupplement({ key: 'Zn', amount: 10, from: '2026-12-30' });
+    for (const entry of await allSupplements()) await stopSupplement(entry, '2026-12-30');
+    expect(await allSupplements()).toMatchObject([{ key: 'D', to: '2026-12-29' }]);
+  });
+});
+
 describe('Sicherung', () => {
   it('stellt Daten wieder her, ohne vorhandene zu verdoppeln', async () => {
     await saveProfile({
@@ -127,7 +168,58 @@ describe('Sicherung', () => {
     expect(await db.profile.get('me')).toMatchObject({ weightKg: 65 });
   });
 
+  it('sichert Blutwerte und Präparate mit', async () => {
+    await saveBloodValue({ marker: 'ferritin', day: '2026-12-01', value: 41, unit: 'µg/l' });
+    await addSupplement({ key: 'D', amount: 20, from: '2026-12-01' });
+    const text = await (await exportBackup()).text();
+    await Promise.all(db.tables.map((table) => table.clear()));
+    expect(await importBackup(text)).toBe(2);
+    expect((await allBloodValues())[0]).toMatchObject({ marker: 'ferritin', value: 41 });
+    expect((await allSupplements())[0]).toMatchObject({ key: 'D', amount: 20 });
+  });
+
+  it('liest Sicherungen von früher und füllt neue Nährwerte nach', async () => {
+    const oldValues = withoutNewValues(apple.per100);
+    const old = {
+      app: 'bluete',
+      version: 1,
+      profile: null,
+      meals: [
+        {
+          id: 'alt',
+          day: '2026-01-05',
+          eatenAt: 1,
+          title: 'Apfel',
+          status: 'ready',
+          items: [{ ...apple, per100: oldValues }],
+        },
+      ],
+    };
+    expect(await importBackup(JSON.stringify(old))).toBe(1);
+    expect((await db.meals.get('alt'))?.items[0].per100).toEqual(apple.per100);
+  });
+
   it('lehnt fremde Dateien ab', async () => {
     await expect(importBackup('{"app":"andere"}')).rejects.toThrow();
   });
+});
+
+it('übernimmt Daten aus der ersten Version der Datenbank', async () => {
+  await db.delete();
+  const old = new Dexie('bluete');
+  old.version(1).stores({
+    meals: 'id, day, status, eatenAt',
+    photos: 'id',
+    products: 'code',
+    profile: 'id',
+  });
+  const scanned = { ...apple, foodId: 'ean:123', per100: withoutNewValues(apple.per100) };
+  const items = [{ ...apple, per100: withoutNewValues(apple.per100) }, scanned];
+  await old.table('meals').add({ id: 'alt', day: '2026-01-05', eatenAt: 1, title: 'Alt', items });
+  old.close();
+
+  await db.open();
+  const meal = await db.meals.get('alt');
+  expect(meal?.items[0].per100).toEqual(apple.per100);
+  expect(meal?.items[1].per100).toMatchObject({ kcal: apple.per100.kcal, satFat: null, Se: null });
 });

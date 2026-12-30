@@ -1,6 +1,8 @@
-import { dayKey } from '../domain/days';
+import type { BloodValue, MarkerId } from '../domain/bloodMarkers';
+import { dayKey, shiftDay } from '../domain/days';
 import type { Meal, MealItem } from '../domain/meals';
 import type { Profile } from '../domain/needs';
+import type { Supplement } from '../domain/supplements';
 import { db, type Photo } from './db';
 
 export type MealDraft = Pick<Meal, 'title' | 'items' | 'status'> &
@@ -79,6 +81,44 @@ export async function recentMeals(limit = 8): Promise<Meal[]> {
     });
   return [...byTitle.values()].slice(0, limit);
 }
+
+export const allSupplements = () => db.supplements.toArray();
+
+export async function addSupplement(supplement: Omit<Supplement, 'id'>): Promise<void> {
+  await db.supplements.add({ ...supplement, id: crypto.randomUUID() });
+}
+
+/** Zählt ab heute nicht mehr. Vergangene Tage behalten es, denn da wurde es genommen. */
+export async function stopSupplement({ id, from }: Supplement, today: string): Promise<void> {
+  if (from >= today) await db.supplements.delete(id);
+  else await db.supplements.update(id, { to: shiftDay(today, -1) });
+}
+
+/** Alle Blutwerte, der neueste zuerst. */
+export const allBloodValues = () => db.bloodValues.orderBy('day').reverse().toArray();
+
+export const bloodValuesOf = (marker: MarkerId) =>
+  db.bloodValues.where('marker').equals(marker).sortBy('day');
+
+/**
+ * Pro Tag gibt es einen Wert, ein zweiter Eintrag korrigiert den ersten.
+ * `replacesId` ist der Eintrag, der gerade bearbeitet wird.
+ */
+export async function saveBloodValue(
+  entry: Omit<BloodValue, 'id'>,
+  replacesId?: string,
+): Promise<void> {
+  await db.transaction('rw', db.bloodValues, async () => {
+    await db.bloodValues
+      .where('marker')
+      .equals(entry.marker)
+      .filter(({ id, day }) => id === replacesId || day === entry.day)
+      .delete();
+    await db.bloodValues.add({ ...entry, id: crypto.randomUUID() });
+  });
+}
+
+export const deleteBloodValue = (id: string) => db.bloodValues.delete(id);
 
 export const titleFromItems = (items: readonly MealItem[]) => {
   const [first, second] = [...items]

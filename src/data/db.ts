@@ -1,7 +1,10 @@
 import Dexie, { type EntityTable } from 'dexie';
-import type { FoodId, Meal } from '../domain/meals';
+import type { BloodValue } from '../domain/bloodMarkers';
+import { findFood } from '../domain/foods';
+import type { FoodId, Meal, MealItem } from '../domain/meals';
 import type { Profile } from '../domain/needs';
-import type { NutrientValues } from '../domain/nutrients';
+import { completeValues, type NutrientValues } from '../domain/nutrients';
+import type { Supplement } from '../domain/supplements';
 
 export interface Photo {
   id: string;
@@ -31,6 +34,8 @@ export const db = new Dexie('bluete') as Dexie & {
   photos: EntityTable<Photo, 'id'>;
   products: EntityTable<Product, 'code'>;
   profile: EntityTable<StoredProfile, 'id'>;
+  bloodValues: EntityTable<BloodValue, 'id'>;
+  supplements: EntityTable<Supplement, 'id'>;
 };
 
 db.version(1).stores({
@@ -39,3 +44,22 @@ db.version(1).stores({
   products: 'code',
   profile: 'id',
 });
+
+/** Füllt Werte nach, die es beim Eintragen in der App noch nicht gab. */
+export const upgradeItem = (item: MealItem): MealItem => ({
+  ...item,
+  per100: completeValues(item.per100, findFood(item.foodId)?.per100),
+});
+
+db.version(2)
+  .stores({ bloodValues: 'id, marker, day', supplements: 'id' })
+  .upgrade(async (transaction) => {
+    await transaction
+      .table<Meal>('meals')
+      .toCollection()
+      .modify((meal) => {
+        meal.items = meal.items.map(upgradeItem);
+      });
+    // Produkte werden mit allen Werten neu geladen, sobald sie wieder gescannt werden.
+    await transaction.table('products').clear();
+  });
