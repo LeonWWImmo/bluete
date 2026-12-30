@@ -1,5 +1,5 @@
 import {
-  rate,
+  rateLatest,
   type BloodValue,
   type Level,
   type Marker,
@@ -18,12 +18,15 @@ export const LEVEL_TEXT: Record<Level, string> = {
 
 interface MarkerRowProps {
   marker: Marker;
-  latest?: BloodValue;
+  /** Alle Blutwerte, der neueste zuerst. */
+  values: readonly BloodValue[];
   person: Person;
 }
 
-export function MarkerRow({ marker, latest, person }: MarkerRowProps) {
-  const band = latest && rate(latest, person)?.band;
+export function MarkerRow({ marker, values, person }: MarkerRowProps) {
+  const own = values.filter((value) => value.marker === marker.id).reverse();
+  const latest = own.at(-1);
+  const band = rateLatest(own, person)?.band;
   return (
     <a className="body-row" href={hrefFor('blutwert', marker.id)}>
       <span>

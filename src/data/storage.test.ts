@@ -7,7 +7,13 @@ import { processQueue } from '../services/queue';
 import { exportBackup, importBackup } from './backup';
 import { db } from './db';
 import {
+  addDrink,
   addSupplement,
+  addToShopping,
+  allWeights,
+  findRecipe,
+  saveRecipe,
+  saveWeight,
   allCycleDays,
   changeCycleDay,
   changeMeal,
@@ -220,6 +226,35 @@ describe('Sicherung', () => {
       diet: 'vegan',
       focus: 'blutbildung',
       hiddenIdeas: ['kiwi'],
+    });
+  });
+
+  it('sichert Rezepte, Gewicht, Trinken, Einkauf und Besonderheiten mit', async () => {
+    await saveProfile({
+      sex: 'w',
+      birthYear: 1996,
+      heightCm: 168,
+      weightKg: 62,
+      activity: 1.4,
+      goal: 'halten',
+      conditions: { sickleCell: 'ss', ironOverload: true, drinkMl: 3200 },
+      avoid: ['laktose'],
+      dislikes: ['Rosenkohl'],
+    });
+    const id = await saveRecipe({ title: 'Apfelmus', servings: 2, items: [apple] }, { photo });
+    await saveWeight('2026-12-28', 61.4);
+    await addDrink('2026-12-28', 500);
+    await addToShopping([{ label: 'Spinat' }, { label: 'Spinat' }]);
+    const text = await (await exportBackup()).text();
+    await Promise.all(db.tables.map((table) => table.clear()));
+    expect(await importBackup(text)).toBe(4);
+    expect(await findRecipe(id)).toMatchObject({ title: 'Apfelmus', servings: 2 });
+    expect(await allWeights()).toEqual([{ day: '2026-12-28', kg: 61.4 }]);
+    expect(await db.profile.get('me')).toMatchObject({
+      weightKg: 61.4,
+      conditions: { sickleCell: 'ss', ironOverload: true, drinkMl: 3200 },
+      avoid: ['laktose'],
+      dislikes: ['Rosenkohl'],
     });
   });
 

@@ -1,4 +1,8 @@
 import Dexie, { type EntityTable } from 'dexie';
+import type { DrinkDay } from '../domain/drinks';
+import type { Recipe } from '../domain/recipes';
+import type { ShoppingItem } from '../domain/shopping';
+import type { Weight } from '../domain/weight';
 import type { BloodValue } from '../domain/bloodMarkers';
 import type { CycleDay } from '../domain/cycle';
 import { findFood } from '../domain/foods';
@@ -38,6 +42,10 @@ export const db = new Dexie('bluete') as Dexie & {
   bloodValues: EntityTable<BloodValue, 'id'>;
   supplements: EntityTable<Supplement, 'id'>;
   cycleDays: EntityTable<CycleDay, 'day'>;
+  recipes: EntityTable<Recipe, 'id'>;
+  shopping: EntityTable<ShoppingItem, 'id'>;
+  weights: EntityTable<Weight, 'day'>;
+  drinks: EntityTable<DrinkDay, 'day'>;
 };
 
 db.version(1).stores({
@@ -78,3 +86,5 @@ db.version(3)
         if (!meal.pendingCode) meal.status = 'review';
       }),
   );
+
+db.version(4).stores({ recipes: 'id, createdAt', shopping: 'id', weights: 'day', drinks: 'day' });

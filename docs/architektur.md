@@ -77,12 +77,18 @@ braucht es weder viel Rechenzeit noch einen bezahlten Dienst. Ablauf und Messwer
 - `health.ts` bildet den Schnitt der letzten höchstens sieben vollständigen Tage. Vollständig heisst:
   mindestens die Hälfte des Kalorienziels ist eingetragen. Der laufende Tag zählt nicht.
 - Ist ein Nährwert für weniger als 70 % der Kalorien bekannt, sagt die App «unklar» statt «zu wenig».
-- `foodGroups.ts` sucht zu jedem Thema Lebensmittel, die zusammen das Fehlende liefern.
+- `foodGroups.ts` sucht Lebensmittel, die zusammen das Fehlende liefern, für die Einkaufsliste.
+- Besonderheiten, Blutbild, Hormone und Rezepte: [gesundheit.md](gesundheit.md).
 - `bloodMarkers.ts` enthält je Blutwert Einheiten, Umrechnung und Bereiche. Bei Werten, die vom
   Messverfahren abhängen, geht der Bereich des eigenen Labors vor.
 - Unter 18 Jahren ordnet die App Blutwerte nicht nach Leitlinien für Erwachsene ein.
 - Die App stellt keine Diagnose. Auffällige Werte verweisen an eine Ärztin oder einen Arzt.
 - Präparate zählen an jedem Tag zwischen Beginn und Absetzen mit und warnen über der Obergrenze.
+
+## Gewicht
+
+`weight.ts` vergleicht Essen und Gewichtsverlauf (mindestens drei Messungen über zwei Wochen, 70 % der
+Tage eingetragen) und bietet an, den Kalorienbedarf anzupassen, höchstens um 400 kcal.
 
 ## Entscheidungen
 

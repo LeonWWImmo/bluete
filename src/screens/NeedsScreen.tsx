@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { saveProfile } from '../data/repository';
 import type { Diet } from '../domain/foodGroups';
 import { ADULT_AGE, type Profile } from '../domain/needs';
-import type { NutrientTotals } from '../domain/nutrients';
 import { useAverage } from '../hooks/useAverage';
+import { usePerson } from '../hooks/usePerson';
 import { hrefFor } from '../router';
 import { BackButton, Segments } from '../ui/controls';
 import { SupplementSection } from './body/SupplementSection';
@@ -17,13 +17,8 @@ const DIETS: readonly (readonly [Diet, string])[] = [
   ['vegan', 'Vegan'],
 ];
 
-interface NeedsScreenProps {
-  profile: Profile;
-  targets: NutrientTotals;
-  age: number;
-}
-
-export function NeedsScreen({ profile: saved, targets, age }: NeedsScreenProps) {
+export function NeedsScreen() {
+  const { profile: saved, person, targets } = usePerson();
   const [profile, setProfile] = useState(saved);
   const average = useAverage(targets);
   const hiddenCount = profile.hiddenIdeas?.length ?? 0;
@@ -61,12 +56,25 @@ export function NeedsScreen({ profile: saved, targets, age }: NeedsScreenProps) 
           </p>
         )}
       </section>
-      <SupplementSection targets={targets} average={average ?? null} isAdult={age >= ADULT_AGE} />
+      <SupplementSection
+        targets={targets}
+        average={average ?? null}
+        isAdult={person.age >= ADULT_AGE}
+      />
       <section className="settings">
-        <h2>Blutwerte</h2>
-        <p>Werte vom Laborbefund festhalten und sehen, was dein Essen dazu beiträgt.</p>
+        <h2>Gesundheit</h2>
+        <p>
+          Krankheiten, Unverträglichkeiten, Blutwerte und Gewicht verändern, was für dich richtig
+          ist.
+        </p>
+        <a className="button quiet" href={hrefFor('besonderheiten')}>
+          Besonderheiten
+        </a>
         <a className="button quiet" href={hrefFor('blutwerte')}>
           Blutwerte öffnen
+        </a>
+        <a className="button quiet" href={hrefFor('gewicht')}>
+          Gewichtsverlauf
         </a>
       </section>
       <OfflineSection />
@@ -96,7 +104,8 @@ export function NeedsScreen({ profile: saved, targets, age }: NeedsScreenProps) 
         </p>
         <p>
           Die Werte sind Richtgrössen für gesunde Menschen und ersetzen keine ärztliche Beratung.
-          Für Schwangerschaft und Stillzeit gelten andere Werte.
+          Texterkennung: Tesseract. Sichelzellkrankheit: Quellen unter Besonderheiten. Für
+          Schwangerschaft und Stillzeit gelten andere Werte.
         </p>
       </section>
     </main>

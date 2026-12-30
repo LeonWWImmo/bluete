@@ -1,3 +1,4 @@
+import { isSuitable, type Avoided } from './avoid';
 import { fitsDiet, originOf, type Diet } from './foodGroups';
 import { itemsFromIds } from './foods';
 import { IDEAS, type Slot } from './ideas';
@@ -77,6 +78,11 @@ export interface SuggestionInput {
   eatenYesterday?: NutrientTotals;
   /** Nährstoffe, die gerade mehr zählen: aus dem Zyklus oder dem Thema im Fokus. */
   focus?: readonly ValueKey[];
+  /** Zählen durchgehend etwas mehr, aus den Besonderheiten im Profil. */
+  emphasis?: readonly ValueKey[];
+  /** Werden nie gezielt empfohlen. */
+  neutral?: readonly ValueKey[];
+  avoided?: Avoided;
   diet?: Diet;
   hidden?: readonly string[];
   /** Mahlzeiten der letzten Wochen, die neueste zuerst. */
@@ -146,7 +152,10 @@ function recentlyEaten(history: readonly Meal[], today: string) {
 
 /** Vorschläge für die nächste Gelegenheit, der passendste zuerst. */
 export function suggest(input: SuggestionInput, limit = 12): Suggestion[] {
-  const { occasion, targets, eatenToday, eatenYesterday, focus = [], history = [] } = input;
+  const { occasion, targets, eatenToday, eatenYesterday, history = [] } = input;
+  const { emphasis = [], neutral = [], avoided = {} } = input;
+  const isRated = (key: ValueKey) => !neutral.includes(key);
+  const focus = (input.focus ?? []).filter(isRated);
   const { slot, tomorrow } = occasion;
   const hidden = new Set(input.hidden);
   const recent = recentlyEaten(history, input.today);
@@ -156,12 +165,15 @@ export function suggest(input: SuggestionInput, limit = 12): Suggestion[] {
     tomorrow ? 1 : Math.max(0, 1 - shareOf(eatenToday, targets, key));
   const missed = (key: ValueKey) => (before ? Math.max(0, 1 - shareOf(before, targets, key)) : 0);
   const weights = new Map(
-    RATED_KEYS.concat(focus.filter((key) => !RATED_KEYS.includes(key))).map((key) => [
-      key,
-      openShare(key) +
-        YESTERDAY_WEIGHT * missed(key) +
-        (key === focus[0] ? FIRST_FOCUS_WEIGHT : focus.includes(key) ? FOCUS_WEIGHT : 0),
-    ]),
+    [...new Set([...RATED_KEYS, ...focus, ...emphasis])]
+      .filter(isRated)
+      .map((key) => [
+        key,
+        openShare(key) +
+          YESTERDAY_WEIGHT * missed(key) +
+          (key === focus[0] ? FIRST_FOCUS_WEIGHT : focus.includes(key) ? FOCUS_WEIGHT : 0) +
+          (emphasis.includes(key) ? FOCUS_WEIGHT : 0),
+      ]),
   );
 
   const openKcal = tomorrow ? targets.kcal : Math.max(0, targets.kcal - eatenToday.kcal);
@@ -182,6 +194,7 @@ export function suggest(input: SuggestionInput, limit = 12): Suggestion[] {
 
   return candidates
     .filter(({ id }) => !hidden.has(id))
+    .filter(({ title, items }) => isSuitable([title, ...items.map(({ name }) => name)], avoided))
     .map((candidate) => {
       const totals = sumItems(candidate.items);
       const gains = [...weights].map(([key, weight]) => {

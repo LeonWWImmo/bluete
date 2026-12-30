@@ -1,9 +1,15 @@
 import { useDeferredValue, useState } from 'react';
 import { db } from '../data/db';
-import { createMeal, updateMeal } from '../data/repository';
+import { allRecipes, createMeal, updateMeal } from '../data/repository';
 import { timeOnDay } from '../domain/days';
 import { toMealItem } from '../domain/foods';
 import { sumItems, titleFromItems, type MealItem } from '../domain/meals';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { reasonToAvoid } from '../domain/avoid';
+import { normalizeText } from '../domain/foods';
+import { usePerson } from '../hooks/usePerson';
+import { HandPortions } from '../ui/HandPortions';
+import { RecipeRow } from './recipes/RecipesScreen';
 import { useFoodCatalog } from '../hooks/useFoodCatalog';
 import { goBack, redirect } from '../router';
 import { BackButton, GramsInput } from '../ui/controls';
@@ -41,6 +47,13 @@ export function SearchScreen({ mealId, day }: SearchScreenProps) {
   const { foods, search } = useFoodCatalog();
   const text = deferredQuery.trim();
   const results = search(text);
+  const { profile } = usePerson();
+  const recipes = useLiveQuery(allRecipes) ?? [];
+  // Ein Rezept ist eine ganze Mahlzeit, als einzelne Zutat ergibt es keinen Sinn.
+  const ownRecipes =
+    text && !mealId
+      ? recipes.filter(({ title }) => normalizeText(title).includes(normalizeText(text)))
+      : [];
 
   const save = async (item: MealItem) => {
     if (mealId) {
@@ -77,7 +90,10 @@ export function SearchScreen({ mealId, day }: SearchScreenProps) {
 
       {text ? (
         <>
-          {results.length === 0 && (
+          {ownRecipes.map((recipe) => (
+            <RecipeRow key={recipe.id} recipe={recipe} />
+          ))}
+          {results.length === 0 && ownRecipes.length === 0 && (
             <p className="empty">Nichts gefunden. Versuch es mit einem allgemeineren Wort.</p>
           )}
           <ul className="results">
@@ -86,6 +102,7 @@ export function SearchScreen({ mealId, day }: SearchScreenProps) {
                 <FoodRow
                   name={food.name}
                   kcal={food.per100.kcal}
+                  warning={reasonToAvoid(food.name, profile)}
                   onChoose={() => setChosen(toMealItem(food))}
                 />
               </li>
@@ -101,6 +118,7 @@ export function SearchScreen({ mealId, day }: SearchScreenProps) {
         <Sheet label={chosen.name} onClose={() => setChosen(null)}>
           <h2>{chosen.name}</h2>
           <GramsInput grams={chosen.grams} onChange={(grams) => setChosen({ ...chosen, grams })} />
+          <HandPortions item={chosen} onChange={(grams) => setChosen({ ...chosen, grams })} />
           <p className="hint">{formatNumber(sumItems([chosen]).kcal)} kcal</p>
           <button type="button" className="button" onClick={() => void save(chosen)}>
             {mealId ? 'Ergänzen' : 'Eintragen'}

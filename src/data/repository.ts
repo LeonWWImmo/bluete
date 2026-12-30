@@ -3,6 +3,8 @@ import type { CycleDay } from '../domain/cycle';
 import { dayKey, shiftDay } from '../domain/days';
 import type { FoodId, Meal, MealItem } from '../domain/meals';
 import type { Profile } from '../domain/needs';
+import type { Recipe } from '../domain/recipes';
+import type { ShoppingItem } from '../domain/shopping';
 import type { Supplement } from '../domain/supplements';
 import { db, type Photo } from './db';
 
@@ -163,3 +165,114 @@ export async function saveBloodValue(
 }
 
 export const deleteBloodValue = (id: string) => db.bloodValues.delete(id);
+
+export const allRecipes = () => db.recipes.orderBy('createdAt').reverse().toArray();
+
+export const findRecipe = (id: string) => db.recipes.get(id);
+
+export type RecipeDraft = Omit<Recipe, 'id' | 'createdAt' | 'photoId'>;
+
+/** Speichert ein neues Rezept oder ersetzt ein bestehendes. */
+export async function saveRecipe(
+  draft: RecipeDraft,
+  { id, photo }: { id?: string; photo?: Omit<Photo, 'id'> } = {},
+): Promise<string> {
+  const recipeId = id ?? crypto.randomUUID();
+  await db.transaction('rw', db.recipes, db.photos, async () => {
+    const existing = id ? await db.recipes.get(id) : undefined;
+    const photoId = photo ? crypto.randomUUID() : existing?.photoId;
+    if (photo && photoId) await db.photos.add({ ...photo, id: photoId });
+    await db.recipes.put({
+      ...draft,
+      id: recipeId,
+      createdAt: existing?.createdAt ?? Date.now(),
+      ...(photoId && { photoId }),
+    });
+  });
+  return recipeId;
+}
+
+export async function deleteRecipe(id: string): Promise<void> {
+  await db.transaction('rw', db.recipes, db.photos, async () => {
+    const recipe = await db.recipes.get(id);
+    if (recipe?.photoId) await db.photos.delete(recipe.photoId);
+    await db.recipes.delete(id);
+  });
+}
+
+export const allShopping = () => db.shopping.toArray();
+
+/** Ergänzt die Liste. Was schon offen draufsteht, kommt nicht doppelt. */
+export async function addToShopping(
+  entries: readonly Pick<ShoppingItem, 'label' | 'note'>[],
+): Promise<number> {
+  return db.transaction('rw', db.shopping, async () => {
+    const listed = new Set(
+      (await db.shopping.toArray())
+        .filter(({ done }) => !done)
+        .map(({ label }) => label.toLowerCase()),
+    );
+    const now = Date.now();
+    const added: ShoppingItem[] = [];
+    for (const entry of entries) {
+      const key = entry.label.toLowerCase();
+      if (listed.has(key)) continue;
+      listed.add(key);
+      added.push({
+        ...entry,
+        id: crypto.randomUUID(),
+        done: false,
+        addedAt: now + added.length,
+      });
+    }
+    await db.shopping.bulkAdd(added);
+    return added.length;
+  });
+}
+
+export const tickShopping = (id: string, done: boolean) => db.shopping.update(id, { done });
+
+export const removeShopping = (ids: readonly string[]) => db.shopping.bulkDelete([...ids]);
+
+export const allWeights = () => db.weights.orderBy('day').toArray();
+
+const syncProfileWeight = async () => {
+  const latest = await db.weights.orderBy('day').last();
+  if (latest) await db.profile.update('me', { weightKg: latest.kg });
+};
+
+/** Das neueste Gewicht gilt auch für den Bedarf. */
+export async function saveWeight(day: string, kg: number): Promise<void> {
+  await db.transaction('rw', db.weights, db.profile, async () => {
+    await db.weights.put({ day, kg });
+    await syncProfileWeight();
+  });
+}
+
+export async function deleteWeight(day: string): Promise<void> {
+  await db.transaction('rw', db.weights, db.profile, async () => {
+    await db.weights.delete(day);
+    await syncProfileWeight();
+  });
+}
+
+export const drinkOfDay = async (day: string) => (await db.drinks.get(day))?.ml ?? 0;
+
+export const drinksBetween = (from: string, to: string) =>
+  db.drinks.where('day').between(from, to, true, true).toArray();
+
+/** Mit negativer Menge lässt sich ein Tippfehler zurücknehmen. */
+export async function addDrink(day: string, ml: number): Promise<void> {
+  await db.transaction('rw', db.drinks, async () => {
+    const next = Math.max(0, ((await db.drinks.get(day))?.ml ?? 0) + ml);
+    if (next > 0) await db.drinks.put({ day, ml: next });
+    else await db.drinks.delete(day);
+  });
+}
+
+/** Trägt alle Werte eines Befunds ein. Pro Tag und Blutwert gibt es nur einen Eintrag. */
+export async function saveBloodValues(entries: readonly Omit<BloodValue, 'id'>[]): Promise<void> {
+  await db.transaction('rw', db.bloodValues, async () => {
+    for (const entry of entries) await saveBloodValue(entry);
+  });
+}

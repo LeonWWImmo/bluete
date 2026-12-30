@@ -389,6 +389,26 @@
   height: calc(100% + 32px);
   object-fit: cover;
 }
+.viewfinder video[data-mirrored] {
+  transform: scaleX(-1);
+}
+.camera-problem {
+  display: grid;
+  gap: 18px;
+  justify-items: center;
+  max-width: 300px;
+  padding: calc(76px + var(--safe-top)) 0 12px;
+}
+.camera-problem b {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 19px;
+}
+.camera-problem .button {
+  width: auto;
+  background: var(--cream);
+  color: var(--green);
+}
 .viewfinder .round-button {
   position: absolute;
   top: calc(20px + var(--safe-top));

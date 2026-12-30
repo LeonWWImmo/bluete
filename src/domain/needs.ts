@@ -1,3 +1,5 @@
+import type { Avoided } from './avoid';
+import { rulesFor, type Conditions } from './conditions';
 import type { Diet } from './foodGroups';
 import type { ThemeId } from './themes';
 import type { BodyKey, NutrientKey, NutrientTotals } from './nutrients';
@@ -7,7 +9,7 @@ export type Goal = 'abnehmen' | 'halten' | 'zunehmen';
 /** Bestimmt den Eisenbedarf von Frauen: mit Periode, ohne oder nach den Wechseljahren. */
 export type Phase = 'periode' | 'ohne' | 'danach';
 
-export interface Profile {
+export interface Profile extends Avoided {
   sex: Sex;
   birthYear: number;
   heightCm: number;
@@ -23,6 +25,10 @@ export interface Profile {
   focus?: ThemeId;
   /** Vorschläge, die nicht mehr kommen sollen. */
   hiddenIdeas?: string[];
+  /** Erkrankungen und Anlagen, die Bedarf und Bewertung verändern. */
+  conditions?: Conditions;
+  /** Ausgleich in kcal, wenn der Gewichtsverlauf einen anderen Verbrauch zeigt. */
+  kcalAdjust?: number;
 }
 
 export interface DailyNeeds {
@@ -35,7 +41,6 @@ export const MIN_AGE = 15;
 export const ADULT_AGE = 18;
 const USUAL_MENOPAUSE_AGE = 51;
 const GOAL_KCAL: Record<Goal, number> = { abnehmen: -400, halten: 0, zunehmen: 300 };
-const PROTEIN_G_PER_KG = 1.6;
 const FAT_SHARE = 0.3;
 const MAX_REFERENCE_BMI = 25;
 /** WHO: höchstens 10 % der Energie aus gesättigten Fetten, höchstens 5 g Salz. */
@@ -111,21 +116,35 @@ export function micronutrientTargets(
   };
 }
 
+/** Berechneter Verbrauch ohne Ziel und ohne Ausgleich. */
+export const maintenanceKcal = (profile: Profile) =>
+  dailyNeeds(profile).basalKcal * profile.activity;
+
 export function dailyNeeds(profile: Profile, today = new Date()): DailyNeeds {
   const age = ageOf(profile, today);
-  const basalKcal = basalMetabolicRate(profile, age);
+  const rules = rulesFor(profile.conditions);
+  const basalKcal = Math.round(basalMetabolicRate(profile, age) * rules.basalFactor);
   const goal = allowedGoals(age).includes(profile.goal) ? profile.goal : 'halten';
   // Nie unter den Grundumsatz, auch nicht beim Abnehmen.
-  const kcal = roundTo(Math.max(basalKcal, basalKcal * profile.activity + GOAL_KCAL[goal]), 10);
+  const kcal = roundTo(
+    Math.max(basalKcal, basalKcal * profile.activity + GOAL_KCAL[goal] + (profile.kcalAdjust ?? 0)),
+    10,
+  );
 
   // Bei höherem Gewicht zählt für Eiweiss das Gewicht bei BMI 25.
   const referenceKg = Math.min(profile.weightKg, MAX_REFERENCE_BMI * (profile.heightCm / 100) ** 2);
-  const protein = Math.round(referenceKg * PROTEIN_G_PER_KG);
+  const protein = Math.round(referenceKg * rules.proteinPerKg);
   const fat = Math.round((kcal * FAT_SHARE) / KCAL_PER_G.fat);
   const carbs = roundTo(
     (kcal - protein * KCAL_PER_G.protein - fat * KCAL_PER_G.fat) / KCAL_PER_G.carbs,
     5,
   );
+
+  const micronutrients = micronutrientTargets(profile.sex, age, phaseOf(profile, age));
+  for (const [key, amount] of Object.entries(rules.atLeast)) {
+    const target = key as keyof typeof micronutrients;
+    micronutrients[target] = Math.max(micronutrients[target], amount);
+  }
 
   return {
     basalKcal,
@@ -140,7 +159,7 @@ export function dailyNeeds(profile: Profile, today = new Date()): DailyNeeds {
       // Für Zucker insgesamt und Alkohol gibt es kein Ziel, die App zeigt nur die Menge.
       sugar: 0,
       alcohol: 0,
-      ...micronutrientTargets(profile.sex, age, phaseOf(profile, age)),
+      ...micronutrients,
     },
   };
 }

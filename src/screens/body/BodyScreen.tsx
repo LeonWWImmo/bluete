@@ -1,174 +1,332 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { changeProfile } from '../../data/repository';
-import { bestFoods, daysWith, type FoodOffer } from '../../domain/foodGroups';
-import { averageOf, checkValue, supplyOf, type Average, type Check } from '../../domain/health';
-import { titleFromItems } from '../../domain/meals';
-import type { Profile } from '../../domain/needs';
-import type { NutrientTotals } from '../../domain/nutrients';
-import { findTheme, THEMES, type Theme, type ThemeId } from '../../domain/themes';
-import { lastWeek, weekHabits, type WeekHabit } from '../../domain/week';
-import { useHistory, type History } from '../../hooks/useHistory';
-import { hrefFor } from '../../router';
-import { logMeal } from '../../services/logMeal';
-import { describeDelivers } from '../../ui/delivers';
+import { allBloodValues, allWeights } from '../../data/repository';
+import { findMarker, rateLatest, type BloodValue } from '../../domain/bloodMarkers';
+import { hasSickleCellDisease, type Conditions } from '../../domain/conditions';
+import { formatShortDate, parseDay } from '../../domain/days';
+import { averageOf, checkValue, supplyOf, totalsOfDay, type Check } from '../../domain/health';
+import { LIMIT_KEYS, VALUE_INFO } from '../../domain/nutrients';
+import { labelsOf, markersOf, THEMES, type Theme, type ThemeKind } from '../../domain/themes';
+import { useHistory } from '../../hooks/useHistory';
+import { usePerson } from '../../hooks/usePerson';
+import { hrefFor, type Screen } from '../../router';
+import { BarRow } from '../../ui/Bars';
+import { Segments } from '../../ui/controls';
+import { formatList, formatMeasured, formatNumber, formatPercent } from '../../ui/format';
 import { Icon } from '../../ui/Icon';
-import { WeekDots } from '../../ui/WeekDots';
 import { CycleCard } from '../cycle/CycleCard';
 import { BodyBloom } from './BodyBloom';
-import { summarize } from './CheckList';
+import { describeState } from './CheckList';
+import { LEVEL_TEXT } from './MarkerRow';
 
-const FOODS_PER_THEME = 4;
+type Range = 'heute' | 'schnitt';
 
-function FoodRow({ offer, history }: { offer: FoodOffer; history: History }) {
-  const { group, item, delivers } = offer;
-  const name = titleFromItems([item]);
-  return (
-    <li className="food-row">
-      <span>
-        <b>{group.label}</b>
-        {item.grams}&nbsp;g: {describeDelivers(delivers)}
-        <WeekDots week={lastWeek(history.today)} days={daysWith(group, history.meals)} />
-      </span>
-      <button
-        type="button"
-        className="round-button"
-        aria-label={`${name}, ${item.grams} g eintragen`}
-        onClick={() => void logMeal(name, [item])}
-      >
-        <Icon name="plus" />
-      </button>
-    </li>
-  );
-}
+/** Nach einem Blick in die Einzelheiten steht die Ansicht wieder so da wie vorher. */
+const remembered: { kind: ThemeKind; range: Range } = { kind: 'hormon', range: 'heute' };
 
-interface ThemePanelProps {
+const LOW_SHARE = 0.7;
+
+interface Reading {
   theme: Theme;
+  label: string;
+  short: string;
   checks: Check[] | null;
-  history: History;
-  targets: NutrientTotals;
-  profile: Profile;
+  /** 0 bis 1, `null` ohne genügend Angaben. */
+  supply: number | null;
 }
 
-function ThemePanel({ theme, checks, history, targets, profile }: ThemePanelProps) {
-  const isFocus = profile.focus === theme.id;
-  const lacking = checks
-    ?.filter(({ isLimit, state }) => !isLimit && (state === 'knapp' || state === 'schlecht'))
-    .map(({ key }) => key);
-  const foods = bestFoods(
-    theme.roles.map(([key]) => key),
-    targets,
-    { diet: profile.diet, lacking, limit: FOODS_PER_THEME },
-  );
+const meanOf = (readings: readonly Reading[]) => {
+  const known = readings.flatMap(({ supply }) => (supply === null ? [] : [supply]));
+  return known.length > 0 ? known.reduce((sum, value) => sum + value, 0) / known.length : null;
+};
+
+/** Heute ist noch nicht vorbei: Was fehlt, ist offen und nicht "zu wenig". */
+function describeCheck(check: Check, range: Range): string {
+  if (check.state === 'info') return '';
+  if (range === 'heute' && !check.isLimit) {
+    return check.share >= 0.9 ? 'gedeckt' : 'noch offen';
+  }
+  return describeState(check);
+}
+
+function Measured({ theme, values }: { theme: Theme; values: readonly BloodValue[] }) {
+  const { person } = usePerson();
+  const known = markersOf(theme, person.sex).flatMap((id) => {
+    const marker = findMarker(id);
+    // Die Liste beginnt mit dem neuesten Wert, die Einordnung braucht ihn zuletzt.
+    const own = values.filter((entry) => entry.marker === id).reverse();
+    const value = own.at(-1);
+    return marker && value ? [{ marker, value, band: rateLatest(own, person)?.band }] : [];
+  });
+  if (known.length === 0) return null;
   return (
-    <section className="theme-panel" aria-label={theme.label}>
-      <h2>{theme.label}</h2>
-      <p>{checks ? `${summarize(checks)}.` : theme.intro}</p>
-      <ul>
-        {foods.map((offer) => (
-          <FoodRow key={offer.group.id} offer={offer} history={history} />
-        ))}
-      </ul>
-      <button
-        type="button"
-        className={isFocus ? 'button' : 'button quiet'}
-        aria-pressed={isFocus}
-        onClick={() => void changeProfile({ focus: isFocus ? undefined : theme.id })}
-      >
-        {isFocus ? 'Im Fokus deiner Vorschläge' : 'Bei Vorschlägen bevorzugen'}
-      </button>
+    <p className="measured">
+      {known.map(({ marker, value, band }) => (
+        <a key={marker.id} href={hrefFor('blutwert', marker.id)}>
+          Gemessen: <b>{marker.label}</b> {formatMeasured(value.value)} {value.unit}
+          {band && (
+            <>
+              , <strong data-level={band.level}>{LEVEL_TEXT[band.level]}</strong>
+            </>
+          )}
+        </a>
+      ))}
+    </p>
+  );
+}
+
+function ReadingDetail({
+  reading: { theme, label, checks, supply },
+  range,
+  values,
+}: {
+  reading: Reading;
+  range: Range;
+  values: readonly BloodValue[];
+}) {
+  return (
+    <>
+      <h2>
+        {label}
+        {supply !== null && `, ${formatPercent(supply)}`}
+      </h2>
+      <p>{theme.intro}</p>
+      {checks && (
+        <ul className="bars">
+          {checks.map((check) => {
+            const { label: name, unit } = VALUE_INFO[check.key];
+            const role = theme.roles.find(([key]) => key === check.key)?.[1];
+            const state = describeCheck(check, range);
+            return (
+              <BarRow
+                key={check.key}
+                label={name}
+                share={check.share}
+                value={
+                  <>
+                    {formatNumber(check.amount)} / {formatNumber(check.target)} {unit}
+                    {state && `, ${state}`}
+                  </>
+                }
+              >
+                <small>
+                  {role}
+                  {LIMIT_KEYS.includes(check.key) && '. Der Balken zeigt die Obergrenze'}
+                </small>
+              </BarRow>
+            );
+          })}
+        </ul>
+      )}
+      <Measured theme={theme} values={values} />
       <a className="text-button" href={hrefFor('koerper', theme.id)}>
-        Nährstoffe und Hintergrund
+        Mehr dazu
         <Icon name="forward" size={18} />
       </a>
-    </section>
+    </>
   );
 }
 
-function describeHabit({ days, goal, isLimit }: WeekHabit): string {
-  const count = days.size;
-  if (isLimit) return count > goal ? 'zu oft' : 'im Rahmen';
-  return count >= goal ? 'erreicht' : 'noch offen';
-}
-
-function WeekSection({ history, profile }: { history: History; profile: Profile }) {
-  const week = lastWeek(history.today);
+function Summary({
+  readings,
+  kind,
+  range,
+}: {
+  readings: readonly Reading[];
+  kind: ThemeKind;
+  range: Range;
+}) {
+  const share = meanOf(readings);
+  const subject = kind === 'hormon' ? 'Hormone' : 'Körper';
+  if (share === null) {
+    return (
+      <>
+        <h2>{range === 'heute' ? 'Noch nichts eingetragen' : 'Noch kein ganzer Tag'}</h2>
+        <p>
+          {range === 'heute'
+            ? 'Mit der ersten Mahlzeit siehst du hier, was dein Essen für sie tut.'
+            : 'Ab dem ersten vollständigen Tag siehst du hier deinen Schnitt.'}
+        </p>
+      </>
+    );
+  }
+  const low = readings
+    .filter(({ supply }) => supply !== null && supply < LOW_SHARE)
+    .sort((a, b) => (a.supply ?? 0) - (b.supply ?? 0))
+    .slice(0, 3)
+    .map(({ short }) => short);
+  const good = readings.filter(({ supply }) => supply !== null && supply >= 0.9);
   return (
-    <section className="body-section">
-      <h2>Deine letzten sieben Tage</h2>
-      <ul>
-        {weekHabits(history.meals, history.today, profile.diet).map((habit) => (
-          <li key={habit.id} className="habit-row">
-            <b>{habit.label}</b>
-            <strong>{describeHabit(habit)}</strong>
-            <span>{habit.goalText}</span>
-            <WeekDots week={week} days={habit.days} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <>
+      <h2>
+        {subject} zu {formatPercent(share)} versorgt
+      </h2>
+      <p>
+        {low.length > 0
+          ? `${range === 'heute' ? 'Heute noch offen' : 'Kommt oft zu kurz'}: ${formatList(low)}`
+          : good.length === readings.length
+            ? 'Dein Essen liefert alles, was sie brauchen.'
+            : 'Dein Essen liefert das meiste, was sie brauchen.'}
+      </p>
+    </>
   );
 }
 
-/** Zuerst das Thema im Fokus, sonst das am schlechtesten versorgte. */
-function initialTheme(profile: Profile, supply: Record<ThemeId, number | null>): ThemeId {
-  if (profile.focus) return profile.focus;
-  const known = THEMES.filter(({ id }) => supply[id] !== null);
-  const [weakest] = known.sort((a, b) => (supply[a.id] ?? 1) - (supply[b.id] ?? 1));
-  return weakest?.id ?? THEMES[0].id;
+interface LinkRowProps {
+  screen: Screen;
+  label: string;
+  text: string;
 }
 
-const checksOf = (theme: Theme, average: Average | null, targets: NutrientTotals) =>
-  average && theme.roles.map(([key]) => checkValue(key, average, targets));
+const LinkRow = ({ screen, label, text }: LinkRowProps) => (
+  <a className="body-row" href={hrefFor(screen)}>
+    <span>
+      <b>{label}</b>
+      {text}
+    </span>
+    <Icon name="forward" size={18} />
+  </a>
+);
 
-interface BodyScreenProps {
-  profile: Profile;
-  targets: NutrientTotals;
-  hasCycle: boolean;
-}
+const describeConditions = (conditions: Conditions = {}) =>
+  hasSickleCellDisease(conditions)
+    ? 'Sichelzellkrankheit ist eingerechnet'
+    : conditions.sickleCell === 'traeger'
+      ? 'Träger der Sichelzell-Anlage'
+      : 'Sichelzellen, Eisen, Nieren, Unverträglichkeiten';
 
-export function BodyScreen({ profile, targets, hasCycle }: BodyScreenProps) {
-  const [chosen, setChosen] = useState<ThemeId | null>(null);
+/** Wie gut das Essen Hormone und Körper versorgt, als Blüte wie auf "Heute". */
+export function BodyScreen() {
+  const { profile, person, targets, rules, hasCycle } = usePerson();
+  const [kind, setKind] = useState(remembered.kind);
+  const [range, setRange] = useState(remembered.range);
+  const [selected, setSelected] = useState<string | null>(null);
   const history = useHistory();
-  if (!history) return <main className="screen body" />;
+  const values = useLiveQuery(allBloodValues);
+  const weights = useLiveQuery(allWeights);
+  if (!history || !values || !weights) return <main className="screen body" />;
 
   const { meals, supplements, today } = history;
-  const average = averageOf(meals, supplements, targets, today);
-  const supply = Object.fromEntries(
-    THEMES.map((theme) => [theme.id, supplyOf(checksOf(theme, average, targets) ?? [])]),
-  ) as Record<ThemeId, number | null>;
-  const selected = chosen ?? initialTheme(profile, supply);
-  const theme = findTheme(selected) ?? THEMES[0];
+  const eaten =
+    range === 'heute'
+      ? totalsOfDay(meals, supplements, today)
+      : averageOf(meals, supplements, targets, today);
+  const readings = THEMES.filter((theme) => theme.kind === kind).map((theme): Reading => {
+    const checks =
+      eaten && theme.roles.map(([key]) => checkValue(key, eaten, targets, rules.neutral));
+    return {
+      theme,
+      label: labelsOf(theme, person.sex).label,
+      short: labelsOf(theme, person.sex).petalLabel,
+      checks,
+      supply: supplyOf(checks ?? []),
+    };
+  });
+  const reading = readings.find(({ theme }) => theme.id === selected);
+  const share = reading ? reading.supply : meanOf(readings);
+  const [latestValue] = values;
+  const latestWeight = weights.at(-1);
 
   return (
     <main className="screen body">
       <header className="screen-header">
         <h1>Körper</h1>
-        <a href={hrefFor('bedarf')} className="round-button" aria-label="Dein Bedarf">
+        <a href={hrefFor('besonderheiten')} className="round-button" aria-label="Besonderheiten">
           <Icon name="person" />
         </a>
       </header>
-      <p className="hint">
-        {average
-          ? `Je länger das Blatt, desto besser versorgt dich dein Essen. ${average.days === 1 ? 'Aus einem vollständigen Tag' : `Schnitt aus ${average.days} vollständigen Tagen`}.`
-          : 'Tippe auf ein Blatt und sieh, was ihm guttut. Ab dem ersten vollständigen Tag wachsen die Blätter mit deinem Essen.'}
-      </p>
+      <Segments<ThemeKind>
+        label="Bereich"
+        options={[
+          ['hormon', 'Hormone'],
+          ['koerper', 'Körper'],
+        ]}
+        value={kind}
+        onChange={(next) => {
+          remembered.kind = next;
+          setKind(next);
+          setSelected(null);
+        }}
+      />
       <BodyBloom
-        supply={supply}
-        selected={theme.id}
+        key={kind}
+        themes={readings.map(({ theme }) => theme)}
+        sex={person.sex}
+        supply={
+          Object.fromEntries(readings.map(({ theme, supply }) => [theme.id, supply])) as Record<
+            Theme['id'],
+            number | null
+          >
+        }
+        selected={reading?.theme.id ?? null}
         focus={profile.focus}
-        onSelect={(id) => setChosen(id)}
-      />
-      <ThemePanel
-        key={theme.id}
-        theme={theme}
-        checks={checksOf(theme, average, targets)}
-        history={history}
-        targets={targets}
-        profile={profile}
-      />
-      {hasCycle && <CycleCard days={history.cycleDays} today={today} />}
-      <WeekSection history={history} profile={profile} />
-      <p className="hint body-note">Die App ordnet dein Essen ein, sie stellt keine Diagnose.</p>
+        onSelect={(id) => setSelected(id === selected ? null : id)}
+      >
+        <text className="bloom-value" y="6" fontSize="26">
+          {share === null ? '–' : formatPercent(share)}
+        </text>
+        <text className="bloom-caption" y="22" fontSize="12">
+          versorgt
+        </text>
+      </BodyBloom>
+      <div className="range-switch" role="group" aria-label="Zeitraum">
+        {(
+          [
+            ['heute', 'Heute'],
+            ['schnitt', 'Letzte Tage'],
+          ] as const
+        ).map(([option, label]) => (
+          <button
+            key={option}
+            type="button"
+            aria-pressed={option === range}
+            onClick={() => {
+              remembered.range = option;
+              setRange(option);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <section className="theme-panel" aria-live="polite">
+        {reading ? (
+          <ReadingDetail reading={reading} range={range} values={values} />
+        ) : (
+          <Summary readings={readings} kind={kind} range={range} />
+        )}
+      </section>
+      <p className="hint body-note">
+        {kind === 'hormon'
+          ? 'Gezeigt wird, ob dein Essen die Bausteine liefert. Wie hoch ein Hormon wirklich ist, zeigt nur das Blut.'
+          : 'Die App ordnet dein Essen ein, sie stellt keine Diagnose.'}
+      </p>
+      {hasCycle && <CycleCard days={history.cycleDays} today={today} neutral={rules.neutral} />}
+      <section className="body-section">
+        <LinkRow
+          screen="blutwerte"
+          label="Blutbild und Blutwerte"
+          text={
+            latestValue
+              ? `Letzter Befund ${formatShortDate(parseDay(latestValue.day))}`
+              : 'Befund fotografieren oder eintragen'
+          }
+        />
+        <LinkRow
+          screen="gewicht"
+          label="Gewicht"
+          text={
+            latestWeight
+              ? `${formatMeasured(latestWeight.kg)} kg, ${formatShortDate(parseDay(latestWeight.day))}`
+              : 'Verlauf festhalten'
+          }
+        />
+        <LinkRow
+          screen="besonderheiten"
+          label="Besonderheiten"
+          text={describeConditions(profile.conditions)}
+        />
+      </section>
     </main>
   );
 }

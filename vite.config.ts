@@ -2,12 +2,13 @@ import basicSsl from '@vitejs/plugin-basic-ssl';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
+import { showPhoneCode } from './scripts/handy.ts';
 
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     // Handys geben die Kamera nur über HTTPS frei.
-    mode === 'handy' && basicSsl(),
+    mode === 'handy' && [basicSsl(), showPhoneCode()],
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
@@ -33,11 +34,20 @@ export default defineConfig(({ mode }) => ({
       workbox: {
         globPatterns: ['**/*.{js,css,html,woff2,png,svg}', 'wasm/zxing_reader.wasm'],
         // Das Offline-Modell verwaltet src/services/offlineModel.ts selbst.
-        globIgnores: ['models/**', 'wasm/ort-*', 'assets/ort-*'],
+        globIgnores: ['models/**', 'ocr/**', 'wasm/ort-*', 'assets/ort-*'],
+        // Die Texterkennung lädt beim ersten Rezept und geht danach ohne Netz.
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/ocr/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'texterkennung-v1' },
+          },
+        ],
       },
     }),
   ],
-  server: { port: 5180, strictPort: true },
+  // Eigener Port, damit die Ansicht am Computer daneben offen bleiben kann.
+  server: { port: mode === 'handy' ? 5181 : 5180, strictPort: true },
   preview: { port: 4180, strictPort: true },
   test: { include: ['src/**/*.test.ts'] },
 }));

@@ -6,10 +6,16 @@ const SCREENS = [
   'aufnehmen',
   'suchen',
   'mahlzeit',
+  'rezepte',
+  'rezept',
+  'einkauf',
   'garten',
   'koerper',
   'blutwerte',
   'blutwert',
+  'befund',
+  'gewicht',
+  'besonderheiten',
   'bedarf',
 ] as const;
 
@@ -19,7 +25,7 @@ const isScreen = (name: string): name is Screen => (SCREENS as readonly string[]
 
 export interface Route {
   screen: Screen;
-  /** Kalendertag, Mahlzeit, Thema, Blutwert oder Ansicht, je nach Bildschirm. */
+  /** Kalendertag, Mahlzeit, Rezept, Thema, Blutwert oder Ansicht, je nach Bildschirm. */
   param?: string;
 }
 

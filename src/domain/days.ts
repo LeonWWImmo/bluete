@@ -24,6 +24,9 @@ export function shiftDay(day: string, offset: number): string {
   return dayKey(date);
 }
 
+export const daysBetween = (from: string, to: string) =>
+  Math.round((parseDay(to).getTime() - parseDay(from).getTime()) / 86_400_000);
+
 export interface MonthGrid {
   days: string[];
   /** Leere Felder vor dem 1., Woche beginnt am Montag. */

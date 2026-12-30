@@ -215,7 +215,7 @@ describe('Datenbank', () => {
 
   it('kennt zu jedem Nährstoff der Themen gute Quellen', () => {
     for (const [key] of THEMES.flatMap(({ roles }) => roles)) {
-      if (key === 'satFat' || key === 'salt') continue;
+      if (key === 'satFat' || key === 'salt' || key === 'kcal') continue;
       const sources = sourcesOf(key);
       expect(sources.length, key).toBeGreaterThanOrEqual(3);
       // Eine gute Quelle deckt mit einer Portion mindestens 5 % des Bedarfs.

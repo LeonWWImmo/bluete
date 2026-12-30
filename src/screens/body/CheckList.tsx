@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { checkValue, type Average, type Check, type CheckState } from '../../domain/health';
 import { LIMIT_KEYS, VALUE_INFO, type NutrientTotals, type ValueKey } from '../../domain/nutrients';
 import { sourcesOf } from '../../domain/sources';
+import { usePerson } from '../../hooks/usePerson';
 import { formatNumber, formatPercent } from '../../ui/format';
 
 const STATE_TEXT: Record<'need' | 'limit', Record<CheckState, string>> = {
@@ -54,13 +55,16 @@ interface CheckListProps {
 
 /** Nährstoffe mit Durchschnitt, Bedarf und guten Quellen, falls etwas fehlt. */
 export function CheckList({ entries, average, targets }: CheckListProps) {
+  const { neutral } = usePerson().rules;
   return (
     <ul className="checks">
       {entries.map(([key, role]) => {
         const { label, unit } = VALUE_INFO[key];
-        const check = average && checkValue(key, average, targets);
+        const check = average && checkValue(key, average, targets, neutral);
+        const isNeutral = neutral.includes(key);
         const target = targets[key];
-        const needsSources = !check || (!check.isLimit && !['gut', 'info'].includes(check.state));
+        const needsSources =
+          !isNeutral && (!check || (!check.isLimit && !['gut', 'info'].includes(check.state)));
         return (
           <li key={key}>
             <div className="check-title">
@@ -82,6 +86,7 @@ export function CheckList({ entries, average, targets }: CheckListProps) {
               {check && target > 0 && ', '}
               {target > 0 &&
                 `${LIMIT_KEYS.includes(key) ? 'höchstens' : 'Bedarf'} ${formatNumber(target)} ${unit}`}
+              {isNeutral && '. Bei dir nur nach einer Messung auffüllen'}
               {check?.state === 'unklar' && '. Bei vielen Zutaten fehlt der Wert'}
             </p>
             {needsSources && <Sources nutrient={key} target={target} />}

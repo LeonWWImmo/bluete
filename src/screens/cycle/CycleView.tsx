@@ -7,12 +7,14 @@ import {
   expectedDays,
   FLOWS,
   PHASE_FOOD,
+  phaseText,
   SYMPTOMS,
   type CycleDay,
   type CycleStatus,
   type Symptom,
 } from '../../domain/cycle';
 import { formatDate, formatWeekday, parseDay } from '../../domain/days';
+import type { ValueKey } from '../../domain/nutrients';
 import { Segments } from '../../ui/controls';
 import { MonthCalendar } from '../../ui/MonthCalendar';
 
@@ -80,7 +82,13 @@ function DayEditor({ day, entry }: { day: string; entry?: CycleDay }) {
   );
 }
 
-function StatusText({ status }: { status: CycleStatus | null }) {
+function StatusText({
+  status,
+  neutral,
+}: {
+  status: CycleStatus | null;
+  neutral: readonly ValueKey[];
+}) {
   if (!status) {
     return (
       <>
@@ -96,7 +104,7 @@ function StatusText({ status }: { status: CycleStatus | null }) {
       <h2>
         Tag {cycleDay}: {PHASE_FOOD[phase].label}
       </h2>
-      <p>{PHASE_FOOD[phase].text}</p>
+      <p>{phaseText(phase, neutral)}</p>
       <p>
         {phase === 'faellig' ? `Erwartet um den ${next}` : `Nächste Periode etwa am ${next}`}, plus
         minus {rhythm.spread} {rhythm.spread === 1 ? 'Tag' : 'Tage'}.{' '}
@@ -108,7 +116,13 @@ function StatusText({ status }: { status: CycleStatus | null }) {
   );
 }
 
-export function CycleView({ month, today }: { month: Date; today: string }) {
+interface CycleViewProps {
+  month: Date;
+  today: string;
+  neutral: readonly ValueKey[];
+}
+
+export function CycleView({ month, today, neutral }: CycleViewProps) {
   const [selected, setSelected] = useState(today);
   const days = useLiveQuery(allCycleDays);
   if (!days) return null;
@@ -139,7 +153,7 @@ export function CycleView({ month, today }: { month: Date; today: string }) {
       />
       <DayEditor day={selected} entry={byDay.get(selected)} />
       <section className="cycle-status">
-        <StatusText status={cycleStatus(days, today)} />
+        <StatusText status={cycleStatus(days, today)} neutral={neutral} />
         {cycleNotes(days, today).map((note) => (
           <p key={note} className="cycle-note">
             {note}

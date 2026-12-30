@@ -36,16 +36,23 @@ export function sharesByDay(
 }
 
 export interface Shortage {
+  key: ValueKey;
   label: string;
   days: number;
 }
 
 /** Nährstoffe, die an den meisten Tagen zu kurz kamen, häufigste zuerst. */
-export const shortages = (days: readonly DayShares[], limit = 4): Shortage[] =>
-  NUTRIENTS.map(({ key, label }) => ({
-    label,
-    days: days.filter((shares) => shares[key] < SHORT_SHARE).length,
-  }))
+export const shortages = (
+  days: readonly DayShares[],
+  neutral: readonly ValueKey[] = [],
+  limit = 4,
+): Shortage[] =>
+  NUTRIENTS.filter(({ key }) => !neutral.includes(key))
+    .map(({ key, label }) => ({
+      key,
+      label,
+      days: days.filter((shares) => shares[key] < SHORT_SHARE).length,
+    }))
     .filter((entry) => entry.days > 0)
     .sort((a, b) => b.days - a.days)
     .slice(0, limit);

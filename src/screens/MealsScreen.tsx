@@ -48,6 +48,7 @@ function MealRow({ meal }: { meal: Meal }) {
 export function MealsScreen({ day }: { day: string }) {
   const meals = useLiveQuery(() => mealsOfDay(day), [day]);
   const recent = useLiveQuery(() => recentMeals(), []);
+  const recipeCount = useLiveQuery(() => db.recipes.count());
   const today = dayKey(new Date());
   const isToday = day === today;
 
@@ -58,6 +59,9 @@ export function MealsScreen({ day }: { day: string }) {
     <main className="screen meals">
       <header className="screen-header">
         <h1>Essen</h1>
+        <a href={hrefFor('einkauf')} className="round-button" aria-label="Einkaufsliste">
+          <Icon name="basket" />
+        </a>
         <a
           href={hrefFor('suchen', isToday ? undefined : day)}
           className="round-button"
@@ -95,6 +99,15 @@ export function MealsScreen({ day }: { day: string }) {
       {meals?.map((meal) => (
         <MealRow key={meal.id} meal={meal} />
       ))}
+
+      <a className="notice recipes-link" href={hrefFor('rezepte')}>
+        <Icon name="book" size={24} />
+        <span>
+          <b>Deine Rezepte</b>
+          {recipeCount ? `${recipeCount} gespeichert` : 'Screenshot von Pinterest genügt'}
+        </span>
+        <Icon name="forward" size={18} />
+      </a>
 
       {recent && recent.length > 0 && (
         <section>

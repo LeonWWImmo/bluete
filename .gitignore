@@ -6,5 +6,6 @@ dev-dist/
 data/source/
 public/models/
 public/wasm/
+public/ocr/
 test-results/
 playwright-report/

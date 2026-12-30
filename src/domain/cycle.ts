@@ -1,4 +1,4 @@
-import { parseDay, shiftDay } from './days';
+import { daysBetween, shiftDay } from './days';
 import type { ValueKey } from './nutrients';
 
 /** `schmier` ist eine Zwischen- oder Schmierblutung und beginnt keinen neuen Zyklus. */
@@ -49,9 +49,6 @@ const MAX_VARIATION = 7;
 const MAX_PERIOD_DAYS = 7;
 const MISSING_DAYS = 90;
 const HEAVY_DAYS = 3;
-
-export const daysBetween = (from: string, to: string) =>
-  Math.round((parseDay(to).getTime() - parseDay(from).getTime()) / 86_400_000);
 
 const isPeriodDay = ({ flow }: CycleDay) => flow !== undefined && flow !== 'schmier';
 
@@ -215,6 +212,12 @@ export const PHASE_FOOD: Record<
     keys: ['Ca', 'B6', 'Fe'],
   },
 };
+
+/** Wer Eisen nicht einfach auffüllen darf, bekommt keinen Rat dazu. */
+export const phaseText = (phase: CyclePhase, neutral: readonly ValueKey[]) =>
+  neutral.includes('Fe') && PHASE_FOOD[phase].keys[0] === 'Fe'
+    ? 'Mit dem Blut geht Eisen verloren. Bei dir wird es nur nach einer Messung aufgefüllt.'
+    : PHASE_FOOD[phase].text;
 
 const SYMPTOM_KEYS: Partial<Record<Symptom, readonly ValueKey[]>> = {
   kraempfe: ['omega3'],

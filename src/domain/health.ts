@@ -29,6 +29,21 @@ function coverageOf(meals: readonly Meal[]): NutrientTotals {
   return mapValues((key) => (total > 0 ? energy[key] / total : 0));
 }
 
+/** Ein einzelner Tag, so weit er eingetragen ist. `null` ohne Mahlzeit. */
+export function totalsOfDay(
+  meals: readonly Meal[],
+  supplements: readonly Supplement[],
+  day: string,
+): Average | null {
+  const eaten = meals.filter((meal) => meal.day === day && meal.items.length > 0);
+  if (eaten.length === 0) return null;
+  return {
+    days: 1,
+    totals: addTotals(sumMeals(eaten), supplementTotals(supplements, day)),
+    coverage: coverageOf(eaten),
+  };
+}
+
 /** Der laufende Tag ist noch offen und zählt deshalb nicht. */
 export function averageOf(
   meals: readonly Meal[],
@@ -64,12 +79,18 @@ export interface Check {
   state: CheckState;
 }
 
-export function checkValue(key: ValueKey, average: Average, targets: NutrientTotals): Check {
+/** `neutral`: Nährstoffe, bei denen mehr nicht besser ist, siehe conditions.ts. */
+export function checkValue(
+  key: ValueKey,
+  average: Average,
+  targets: NutrientTotals,
+  neutral: readonly ValueKey[] = [],
+): Check {
   const share = shareOf(average.totals, targets, key);
   const isLimit = LIMIT_KEYS.includes(key);
   const isCovered = average.coverage[key] >= MIN_COVERAGE;
   const state = (): CheckState => {
-    if (targets[key] <= 0) return 'info';
+    if (targets[key] <= 0 || neutral.includes(key)) return 'info';
     if (isLimit) {
       if (share > HIGH_SHARE) return 'schlecht';
       if (share > 1) return 'knapp';

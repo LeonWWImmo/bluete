@@ -3,13 +3,14 @@ import { useState } from 'react';
 import { allSupplements, mealsBetween } from '../data/repository';
 import { dayKey, formatMonth, monthGrid } from '../domain/days';
 import { isComplete, sharesByDay, shortages, type DayShares } from '../domain/garden';
-import type { NutrientTotals } from '../domain/nutrients';
+import { usePerson } from '../hooks/usePerson';
 import { hrefFor, redirect } from '../router';
 import { Bloom } from '../ui/Bloom';
 import { Segments } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { MonthCalendar } from '../ui/MonthCalendar';
 import { CycleView } from './cycle/CycleView';
+import { WeekReviewSection } from './garden/WeekReviewSection';
 
 /** Adresse des Zykluskalenders: #/garten/zyklus */
 export const CYCLE_VIEW = 'zyklus';
@@ -29,10 +30,10 @@ function DayFlower({ shares }: { shares?: DayShares }) {
 }
 
 function Shortages({ days }: { days: readonly DayShares[] }) {
-  const short = shortages(days);
+  const short = shortages(days, usePerson().rules.neutral);
   return (
     <section className="shortages">
-      <h2>Am häufigsten zu kurz</h2>
+      <h2>Diesen Monat zu kurz</h2>
       {short.length === 0 ? (
         <p>
           {days.length === 0
@@ -63,10 +64,10 @@ function Shortages({ days }: { days: readonly DayShares[] }) {
 interface FoodViewProps {
   month: Date;
   today: string;
-  targets: NutrientTotals;
 }
 
-function FoodView({ month, today, targets }: FoodViewProps) {
+function FoodView({ month, today }: FoodViewProps) {
+  const { targets } = usePerson();
   const { days } = monthGrid(month.getFullYear(), month.getMonth());
   const [first] = days;
   const last = days[days.length - 1];
@@ -98,18 +99,14 @@ function FoodView({ month, today, targets }: FoodViewProps) {
           );
         }}
       />
+      <WeekReviewSection />
       <Shortages days={finished} />
     </>
   );
 }
 
-interface GardenScreenProps {
-  targets: NutrientTotals;
-  hasCycle: boolean;
-  view?: string;
-}
-
-export function GardenScreen({ targets, hasCycle, view }: GardenScreenProps) {
+export function GardenScreen({ view }: { view?: string }) {
+  const { hasCycle, rules } = usePerson();
   const today = dayKey(new Date());
   const [month, setMonth] = useState(() => {
     const now = new Date();
@@ -151,9 +148,9 @@ export function GardenScreen({ targets, hasCycle, view }: GardenScreenProps) {
         />
       )}
       {isCycle ? (
-        <CycleView month={month} today={today} />
+        <CycleView month={month} today={today} neutral={rules.neutral} />
       ) : (
-        <FoodView month={month} today={today} targets={targets} />
+        <FoodView month={month} today={today} />
       )}
     </main>
   );

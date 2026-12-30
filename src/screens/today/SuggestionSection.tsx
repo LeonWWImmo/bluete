@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { changeProfile } from '../../data/repository';
-import { cycleStatus, focusOfCycle, PHASE_FOOD } from '../../domain/cycle';
+import { cycleStatus, focusOfCycle, PHASE_FOOD, phaseText } from '../../domain/cycle';
 import { shiftDay } from '../../domain/days';
 import { groupByDay, isComplete, sharesByDay } from '../../domain/garden';
 import { addTotals, sumMeals, type Meal } from '../../domain/meals';
-import type { Profile } from '../../domain/needs';
-import { VALUE_INFO, type NutrientTotals } from '../../domain/nutrients';
+import { VALUE_INFO } from '../../domain/nutrients';
 import { nextOccasion, suggest, type Suggestion } from '../../domain/suggestions';
 import { supplementTotals } from '../../domain/supplements';
-import { findTheme } from '../../domain/themes';
+import { findTheme, labelsOf } from '../../domain/themes';
 import { useHistory, type History } from '../../hooks/useHistory';
+import { usePerson, type PersonInfo } from '../../hooks/usePerson';
 import { logMeal } from '../../services/logMeal';
 import { describeDelivers } from '../../ui/delivers';
 import { formatList, formatNumber } from '../../ui/format';
@@ -20,9 +20,7 @@ const VISIBLE = 2;
 
 function suggestForNow(
   history: History | undefined,
-  profile: Profile,
-  targets: NutrientTotals,
-  hasCycle: boolean,
+  { profile, targets, rules, hasCycle }: PersonInfo,
 ) {
   if (!history) return null;
   const { today, meals, supplements, cycleDays } = history;
@@ -54,6 +52,9 @@ function suggestForNow(
     eatenToday,
     eatenYesterday,
     focus: [...cycleFocus, ...(theme?.roles.map(([key]) => key) ?? [])],
+    emphasis: rules.emphasis,
+    neutral: rules.neutral,
+    avoided: profile,
     diet: profile.diet,
     hidden: profile.hiddenIdeas,
     history: meals,
@@ -69,10 +70,10 @@ function suggestForNow(
       return `Gestern ${missedLabels.length === 1 ? 'kam' : 'kamen'} ${formatList(missedLabels)} zu kurz.`;
     }
     if (status && delivers.includes(PHASE_FOOD[status.phase].keys[0])) {
-      return PHASE_FOOD[status.phase].text;
+      return phaseText(status.phase, rules.neutral);
     }
     if (theme && delivers.some((key) => theme.roles.some(([role]) => role === key))) {
-      return `Gut für: ${theme.label}.`;
+      return `Gut für: ${labelsOf(theme, profile.sex).label}.`;
     }
     return 'Passt zu dem, was heute noch offen ist.';
   };
@@ -126,16 +127,12 @@ function SuggestionSheet({
   );
 }
 
-interface SuggestionSectionProps {
-  profile: Profile;
-  targets: NutrientTotals;
-  hasCycle: boolean;
-}
-
 /** Was jetzt guttäte: nach Uhrzeit, offenen Nährstoffen und dem, was gestern fehlte. */
-export function SuggestionSection({ profile, targets, hasCycle }: SuggestionSectionProps) {
+export function SuggestionSection() {
+  const info = usePerson();
+  const { profile } = info;
   const [openId, setOpenId] = useState<string | null>(null);
-  const result = suggestForNow(useHistory(), profile, targets, hasCycle);
+  const result = suggestForNow(useHistory(), info);
   if (!result || result.suggestions.length === 0) return null;
   const { occasion, suggestions, reason } = result;
   const openIndex = suggestions.findIndex(({ id }) => id === openId);

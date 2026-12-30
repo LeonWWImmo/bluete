@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { bloodValuesOf, deleteBloodValue } from '../../data/repository';
 import {
   fromBaseUnit,
-  rate,
+  rateLatest,
   toBaseUnit,
   type BloodValue,
   type Marker,
@@ -11,8 +11,8 @@ import {
   type Rating,
 } from '../../domain/bloodMarkers';
 import { formatLongDate, parseDay } from '../../domain/days';
-import type { NutrientTotals } from '../../domain/nutrients';
 import { useAverage } from '../../hooks/useAverage';
+import { usePerson } from '../../hooks/usePerson';
 import { BackButton } from '../../ui/controls';
 import { formatMeasured, formatRounded } from '../../ui/format';
 import { Icon } from '../../ui/Icon';
@@ -20,6 +20,7 @@ import { RangeBar } from '../../ui/RangeBar';
 import { Sheet } from '../../ui/Sheet';
 import { Trend } from '../../ui/Trend';
 import { BloodValueForm } from './BloodValueForm';
+import { DropAlert } from './DropAlert';
 import { CheckList } from './CheckList';
 import { LEVEL_TEXT } from './MarkerRow';
 
@@ -40,7 +41,7 @@ interface ResultProps {
 }
 
 function Result({ marker, entries, latest, person }: ResultProps) {
-  const rating = rate(latest, person);
+  const rating = rateLatest(entries, person);
   const toShown = (base: number) => fromBaseUnit(marker, base, latest.unit);
   const band = rating?.band;
   return (
@@ -65,11 +66,13 @@ function Result({ marker, entries, latest, person }: ResultProps) {
           </p>
         </>
       ) : (
-        <p>
-          {marker.dependsOnLab
-            ? 'Hier zählt der Normalbereich deines Labors. Tippe unten auf den Wert und ergänze ihn, dann ordnet die App ihn ein.'
-            : 'Die Grenzwerte in der App gelten erst ab 18 Jahren.'}
-        </p>
+        !marker.noteFor?.(person) && (
+          <p>
+            {marker.dependsOnLab
+              ? 'Hier zählt der Normalbereich deines Labors. Tippe unten auf den Wert und ergänze ihn, dann ordnet die App ihn ein.'
+              : 'Die Grenzwerte in der App gelten erst ab 18 Jahren.'}
+          </p>
+        )
       )}
       {entries.length > 1 && (
         <Trend
@@ -85,13 +88,8 @@ function Result({ marker, entries, latest, person }: ResultProps) {
   );
 }
 
-interface MarkerScreenProps {
-  marker: Marker;
-  person: Person;
-  targets: NutrientTotals;
-}
-
-export function MarkerScreen({ marker, person, targets }: MarkerScreenProps) {
+export function MarkerScreen({ marker }: { marker: Marker }) {
+  const { person, targets, rules } = usePerson();
   const [form, setForm] = useState<{ editing?: BloodValue } | null>(null);
   const [toDelete, setToDelete] = useState<BloodValue | null>(null);
   const entries = useLiveQuery(() => bloodValuesOf(marker.id), [marker.id]);
@@ -99,8 +97,11 @@ export function MarkerScreen({ marker, person, targets }: MarkerScreenProps) {
   if (!entries || average === undefined) return <main className="screen body detail" />;
 
   const latest = entries.at(-1);
-  const side = latest && rate(latest, person)?.band?.side;
+  const side = rateLatest(entries, person)?.band?.side;
+  const note = marker.noteFor?.(person);
   const advice = side === 'tief' ? marker.low : side === 'hoch' ? marker.high : undefined;
+
+  const isIronAdvice = advice?.keys[0] === 'Fe' && rules.neutral.includes('Fe');
 
   return (
     <main className="screen body detail">
@@ -112,6 +113,7 @@ export function MarkerScreen({ marker, person, targets }: MarkerScreenProps) {
 
       {latest ? (
         <>
+          {marker.id === 'haemoglobin' && <DropAlert values={entries} />}
           <Result marker={marker} entries={entries} latest={latest} person={person} />
           <button type="button" className="button" onClick={() => setForm({})}>
             Neuen Wert eintragen
@@ -124,8 +126,12 @@ export function MarkerScreen({ marker, person, targets }: MarkerScreenProps) {
       {advice && (
         <section className="body-section">
           <h2>Was du tun kannst</h2>
-          <p>{advice.text}</p>
-          {advice.keys.length > 0 && (
+          <p>
+            {isIronAdvice
+              ? 'Bei dir gehört das in die Praxis. Nimm kein Eisen auf eigene Faust.'
+              : advice.text}
+          </p>
+          {advice.keys.length > 0 && !isIronAdvice && (
             <CheckList
               entries={advice.keys.map((key) => [key] as const)}
               average={average}
@@ -134,10 +140,11 @@ export function MarkerScreen({ marker, person, targets }: MarkerScreenProps) {
           )}
         </section>
       )}
-      {marker.timing && (
+      {(marker.timing ?? note) && (
         <section className="body-section">
           <h2>Gut zu wissen</h2>
-          <p>{marker.timing}</p>
+          {note && <p>{note}</p>}
+          {marker.timing && <p>{marker.timing}</p>}
         </section>
       )}
       {entries.length > 0 && (

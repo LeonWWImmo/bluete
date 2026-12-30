@@ -18,12 +18,13 @@ import {
   type NutrientKey,
   type NutrientTotals,
 } from '../domain/nutrients';
-import type { Profile } from '../domain/needs';
 import { supplementTotals } from '../domain/supplements';
+import { usePerson } from '../hooks/usePerson';
 import { hrefFor } from '../router';
 import { Bloom, Heart } from '../ui/Bloom';
 import { formatList, formatNumber, formatPercent } from '../ui/format';
 import { Icon } from '../ui/Icon';
+import { DrinkSection } from './today/DrinkSection';
 import { SuggestionSection } from './today/SuggestionSection';
 
 const MACROS: readonly [key: MacroKey, label: string][] = [
@@ -44,6 +45,7 @@ interface DayProps {
 }
 
 function DaySummary({ meals, totals, targets }: DayProps) {
+  const { neutral } = usePerson().rules;
   if (meals.length === 0) {
     return (
       <>
@@ -53,7 +55,9 @@ function DaySummary({ meals, totals, targets }: DayProps) {
     );
   }
   const open = Math.round(targets.kcal - totals.kcal);
-  const lowest = NUTRIENTS.filter(({ key }) => !NOT_FROM_FOOD.includes(key))
+  const lowest = NUTRIENTS.filter(
+    ({ key }) => !NOT_FROM_FOOD.includes(key) && !neutral.includes(key),
+  )
     .map(({ key, label }) => ({
       label,
       share: shareOf(totals, targets, key),
@@ -86,6 +90,7 @@ function NutrientDetail({
   fromSupplements,
 }: DayProps & { nutrient: NutrientKey; fromSupplements: number }) {
   const { label, unit } = VALUE_INFO[nutrient];
+  const isNeutral = usePerson().rules.neutral.includes(nutrient);
   const best = meals
     .map((meal) => ({ title: meal.title, amount: sumItems(meal.items)[nutrient] }))
     .sort((a, b) => b.amount - a.amount)
@@ -105,6 +110,7 @@ function NutrientDetail({
         {best && `, am meisten aus ${best.title}`}
         {unknown > 0 && `. Bei ${unknown} ${unknown === 1 ? 'Zutat' : 'Zutaten'} fehlt der Wert`}
         {nutrient === 'D' && '. Im Sommer bildet die Haut das meiste selbst'}
+        {isNeutral && '. Bei dir zählt das nicht als Lücke, zusätzliches Eisen nur nach Absprache'}
       </p>
     </>
   );
@@ -133,14 +139,8 @@ function OpenMeals({ meals }: { meals: Meal[] }) {
   );
 }
 
-interface TodayScreenProps {
-  day: string;
-  profile: Profile;
-  targets: NutrientTotals;
-  hasCycle: boolean;
-}
-
-export function TodayScreen({ day, profile, targets, hasCycle }: TodayScreenProps) {
+export function TodayScreen({ day }: { day: string }) {
+  const { targets } = usePerson();
   const [selected, setSelected] = useState<NutrientKey | null>(null);
   const meals = useLiveQuery(() => mealsOfDay(day), [day]);
   const supplements = useLiveQuery(allSupplements);
@@ -195,9 +195,8 @@ export function TodayScreen({ day, profile, targets, hasCycle }: TodayScreenProp
         )}
       </section>
       <OpenMeals meals={meals} />
-      {isToday && !selected && (
-        <SuggestionSection profile={profile} targets={targets} hasCycle={hasCycle} />
-      )}
+      {isToday && !selected && <SuggestionSection />}
+      <DrinkSection day={day} meals={meals} />
       <ul className="macros">
         {MACROS.map(([key, label]) => (
           <li key={key}>

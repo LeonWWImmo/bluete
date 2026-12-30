@@ -1,3 +1,4 @@
+import { hasSickleCellDisease, type Conditions } from './conditions';
 import { ADULT_AGE, type Phase, type Sex } from './needs';
 import type { ValueKey } from './nutrients';
 
@@ -20,7 +21,28 @@ export type MarkerId =
   | 'triglyceride'
   | 'hba1c'
   | 'glukose'
-  | 'crp';
+  | 'crp'
+  | 'haematokrit'
+  | 'erythrozyten'
+  | 'mcv'
+  | 'mch'
+  | 'mchc'
+  | 'rdw'
+  | 'retikulozyten'
+  | 'retikulozytenAbs'
+  | 'hbs'
+  | 'hbf'
+  | 'leukozyten'
+  | 'neutrophile'
+  | 'lymphozyten'
+  | 'thrombozyten'
+  | 'ldh'
+  | 'bilirubin'
+  | 'haptoglobin'
+  | 'transferrin'
+  | 'kreatinin'
+  | 'egfr'
+  | 'alat';
 
 /** Ein Wert von einem Laborbefund, genau so gespeichert wie eingegeben. */
 export interface BloodValue {
@@ -38,6 +60,7 @@ export interface Person {
   sex: Sex;
   age: number;
   phase: Phase;
+  conditions?: Conditions;
 }
 
 export type Level = 'gut' | 'beobachten' | 'abklaeren';
@@ -76,6 +99,10 @@ export interface Marker {
   bands?: (person: Person) => readonly Band[];
   /** Je nach Messmethode verschieden: Dann geht der Bereich vom Befund vor. */
   dependsOnLab?: boolean;
+  /** Bei Sichelzellkrankheit dauerhaft auf dieser Seite ausserhalb des üblichen Bereichs. */
+  usualInSickleCell?: Side;
+  /** Hinweis, der nur für bestimmte Personen gilt. */
+  noteFor?: (person: Person) => string | undefined;
   /** Worauf es bei der Blutentnahme ankommt. */
   timing?: string;
   low?: Advice;
@@ -90,6 +117,399 @@ const above = (level: Level, text: string, side?: Side): Band => ({
 });
 
 const isMale = ({ sex }: Person) => sex === 'm';
+const isSickle = ({ conditions = {} }: Person) => hasSickleCellDisease(conditions);
+
+/** Schlichter Normalbereich mit einem Satz für jede Seite. */
+const normal = (min: number, max: number, low: string, high: string): readonly Band[] => [
+  { below: min, level: 'beobachten', side: 'tief', text: low },
+  { below: max * (1 + Number.EPSILON * 4), level: 'gut', text: 'Im normalen Bereich.' },
+  above('beobachten', high, 'hoch'),
+];
+
+/**
+ * Ferritin bei Sichelzellkrankheit: Entzündung und Transfusionen heben den Wert, ein normaler Wert
+ * schliesst einen Mangel nicht aus. Ab 1000 wird die Leber auf Eisen untersucht (UK-Standards 2018).
+ */
+const SICKLE_FERRITIN: readonly Band[] = [
+  {
+    below: 30,
+    level: 'abklaeren',
+    side: 'tief',
+    text: 'Spricht für einen Eisenmangel. Besprich das in der Praxis, bevor du Eisen nimmst.',
+  },
+  { below: 300, level: 'gut', text: 'Kein Hinweis auf zu viel Eisen.' },
+  {
+    below: 1000,
+    level: 'beobachten',
+    side: 'hoch',
+    text: 'Bei Sichelzellkrankheit häufig, durch Entzündung oder Transfusionen. Entscheidend ist der Verlauf.',
+  },
+  above(
+    'abklaeren',
+    'Bleibt der Wert so hoch, gehört die Leber auf zu viel Eisen untersucht.',
+    'hoch',
+  ),
+];
+
+/** Übliche Werte im stabilen Zustand: HbSS 60 bis 90 g/l, bei HbSC höher (UK-Standards 2018). */
+const sickleHaemoglobin = ({ conditions }: Person): readonly Band[] => {
+  const isMild = conditions?.sickleCell === 'sc';
+  return [
+    {
+      below: isMild ? 90 : 60,
+      level: 'abklaeren',
+      side: 'tief',
+      text: 'Tiefer als bei dieser Form üblich. Melde dich heute noch in der Praxis.',
+    },
+    {
+      below: isMild ? 140 : 110,
+      level: 'gut',
+      text: 'Für Sichelzellkrankheit im üblichen Bereich. Entscheidend ist dein eigener Normalwert.',
+    },
+    above(
+      'beobachten',
+      'Höher als bei dieser Form üblich. Besprich es, das Blut kann dadurch dicker werden.',
+      'hoch',
+    ),
+  ];
+};
+
+/**
+ * Das grosse Blutbild und was dazugehört. Bereiche für Erwachsene: gesundheit.gv.at, abgerufen im
+ * Dezember 2026. Alle hängen vom Labor ab, darum geht der Bereich vom Befund vor. Untergrenzen für
+ * Neutrophile und Blutplättchen unter Hydroxycarbamid: UK-Standards 2018, Kapitel 19.
+ */
+const BLOOD_COUNT: readonly Marker[] = [
+  {
+    id: 'haematokrit',
+    label: 'Hämatokrit',
+    about: 'Anteil der roten Blutkörperchen am Blut.',
+    units: [
+      { unit: '%', factor: 1 },
+      { unit: 'l/l', factor: 100 },
+    ],
+    plausible: [8, 75],
+    dependsOnLab: true,
+    usualInSickleCell: 'tief',
+    bands: (person) =>
+      normal(
+        isMale(person) ? 43 : 38,
+        isMale(person) ? 50 : 44,
+        'Etwas tief, zusammen mit Hämoglobin beurteilen.',
+        'Etwas hoch, oft wegen zu wenig Trinken.',
+      ),
+  },
+  {
+    id: 'erythrozyten',
+    label: 'Erythrozyten',
+    about: 'Zahl der roten Blutkörperchen.',
+    units: [
+      { unit: 'T/l', factor: 1 },
+      { unit: 'Mio/µl', factor: 1 },
+    ],
+    plausible: [0.8, 9],
+    dependsOnLab: true,
+    usualInSickleCell: 'tief',
+    bands: (person) =>
+      normal(
+        isMale(person) ? 4.5 : 4,
+        isMale(person) ? 5.5 : 5,
+        'Etwas tief, zusammen mit Hämoglobin beurteilen.',
+        'Etwas hoch, zusammen mit Hämoglobin beurteilen.',
+      ),
+  },
+  {
+    id: 'mcv',
+    label: 'MCV',
+    about: 'Wie gross die roten Blutkörperchen im Schnitt sind.',
+    units: [{ unit: 'fl', factor: 1 }],
+    plausible: [40, 160],
+    dependsOnLab: true,
+    bands: () =>
+      normal(
+        85,
+        101,
+        'Kleine Blutkörperchen. Häufig fehlt Eisen, manchmal ist es angeboren.',
+        'Grosse Blutkörperchen. Häufig fehlt B12 oder Folat, auch Alkohol kann der Grund sein.',
+      ),
+    noteFor: (person) =>
+      isSickle(person)
+        ? 'Hydroxycarbamid macht die Blutkörperchen grösser, das ist erwünscht. Steigt MCV ohne dieses Medikament, gehören Folat und B12 gemessen.'
+        : undefined,
+    low: { text: 'Lass Ferritin mitmessen, bevor du Eisen nimmst.', keys: ['Fe'] },
+    high: { text: 'Lass B12 und Folat mitmessen.', keys: ['B12', 'B9'] },
+  },
+  {
+    id: 'mch',
+    label: 'MCH',
+    about: 'Wie viel Hämoglobin in einem roten Blutkörperchen steckt.',
+    units: [{ unit: 'pg', factor: 1 }],
+    plausible: [10, 60],
+    dependsOnLab: true,
+    bands: () =>
+      normal(26, 34, 'Tief, wie bei Eisenmangel.', 'Hoch, wie bei B12- oder Folatmangel.'),
+  },
+  {
+    id: 'mchc',
+    label: 'MCHC',
+    about: 'Wie dicht das Hämoglobin in den Blutkörperchen gepackt ist.',
+    units: [
+      { unit: 'g/l', factor: 1 },
+      { unit: 'g/dl', factor: 10 },
+    ],
+    plausible: [200, 450],
+    dependsOnLab: true,
+    bands: () => normal(320, 360, 'Etwas tief.', 'Etwas hoch.'),
+  },
+  {
+    id: 'rdw',
+    label: 'RDW',
+    about: 'Wie unterschiedlich gross die roten Blutkörperchen sind.',
+    units: [{ unit: '%', factor: 1 }],
+    plausible: [8, 45],
+    dependsOnLab: true,
+    usualInSickleCell: 'hoch',
+  },
+  {
+    id: 'retikulozyten',
+    label: 'Retikulozyten',
+    about: 'Junge rote Blutkörperchen. Sie zeigen, wie fleissig das Knochenmark arbeitet.',
+    units: [
+      { unit: '%', factor: 1 },
+      { unit: '‰', factor: 0.1 },
+    ],
+    plausible: [0, 60],
+    dependsOnLab: true,
+    usualInSickleCell: 'hoch',
+    bands: (person) =>
+      isSickle(person)
+        ? [
+            {
+              below: 1,
+              level: 'abklaeren',
+              side: 'tief',
+              text: 'Auffällig tief: Das Knochenmark kommt nicht nach. Melde dich heute noch in der Praxis.',
+            },
+            above('gut', 'Erhöht ist hier üblich, der Körper bildet laufend neues Blut.'),
+          ]
+        : normal(0.5, 1.5, 'Es werden wenig neue gebildet.', 'Es werden viele neue gebildet.'),
+  },
+  {
+    id: 'retikulozytenAbs',
+    label: 'Retikulozyten absolut',
+    about: 'Zahl der jungen roten Blutkörperchen.',
+    units: [{ unit: 'G/l', factor: 1 }],
+    plausible: [0, 1000],
+    dependsOnLab: true,
+    usualInSickleCell: 'hoch',
+  },
+  {
+    id: 'hbs',
+    label: 'HbS',
+    about: 'Anteil des Sichelzell-Hämoglobins.',
+    units: [{ unit: '%', factor: 1 }],
+    plausible: [0, 100],
+    dependsOnLab: true,
+    noteFor: () =>
+      'Nach Transfusionen sinkt der Anteil. Welches Ziel für dich gilt, legt deine Praxis fest.',
+  },
+  {
+    id: 'hbf',
+    label: 'HbF',
+    about: 'Hämoglobin aus der Zeit vor der Geburt. Es schützt vor dem Verformen der Zellen.',
+    units: [{ unit: '%', factor: 1 }],
+    plausible: [0, 100],
+    dependsOnLab: true,
+    noteFor: () => 'Hier ist mehr meist besser. Hydroxycarbamid kann den Anteil erhöhen.',
+  },
+  {
+    id: 'leukozyten',
+    label: 'Leukozyten',
+    about: 'Weisse Blutkörperchen, die Zellen der Abwehr.',
+    units: [
+      { unit: 'G/l', factor: 1 },
+      { unit: '/nl', factor: 1 },
+      { unit: '/µl', factor: 0.001 },
+    ],
+    plausible: [0.1, 300],
+    dependsOnLab: true,
+    usualInSickleCell: 'hoch',
+    bands: () =>
+      normal(4, 10, 'Etwas tief, oft nach einem Infekt.', 'Erhöht, oft bei einem Infekt.'),
+  },
+  {
+    id: 'neutrophile',
+    label: 'Neutrophile',
+    about: 'Die weissen Blutkörperchen, die Bakterien bekämpfen.',
+    units: [
+      { unit: 'G/l', factor: 1 },
+      { unit: '/µl', factor: 0.001 },
+    ],
+    plausible: [0, 200],
+    dependsOnLab: true,
+    usualInSickleCell: 'hoch',
+    bands: () => [
+      {
+        below: 1,
+        level: 'abklaeren',
+        side: 'tief',
+        text: 'Sehr tief, die Abwehr ist geschwächt. Melde dich heute noch in der Praxis.',
+      },
+      ...normal(1.9, 8, 'Etwas tief. Nochmals messen lassen.', 'Erhöht, oft bei einem Infekt.'),
+    ],
+  },
+  {
+    id: 'lymphozyten',
+    label: 'Lymphozyten',
+    about: 'Weisse Blutkörperchen, die sich Erreger merken.',
+    units: [
+      { unit: 'G/l', factor: 1 },
+      { unit: '/µl', factor: 0.001 },
+    ],
+    plausible: [0, 200],
+    dependsOnLab: true,
+    bands: () => normal(1.2, 3.5, 'Etwas tief.', 'Erhöht, oft bei einem viralen Infekt.'),
+  },
+  {
+    id: 'thrombozyten',
+    label: 'Thrombozyten',
+    about: 'Blutplättchen, sie stoppen Blutungen.',
+    units: [
+      { unit: 'G/l', factor: 1 },
+      { unit: '/nl', factor: 1 },
+      { unit: '/µl', factor: 0.001 },
+    ],
+    plausible: [1, 3000],
+    dependsOnLab: true,
+    usualInSickleCell: 'hoch',
+    bands: () => [
+      {
+        below: 80,
+        level: 'abklaeren',
+        side: 'tief',
+        text: 'Deutlich zu tief, es kann leichter bluten. Melde dich heute noch in der Praxis.',
+      },
+      ...normal(150, 360, 'Etwas tief. Nochmals messen lassen.', 'Erhöht, oft bei Entzündung.'),
+    ],
+  },
+  {
+    id: 'ldh',
+    label: 'LDH',
+    about: 'Steigt, wenn Zellen zerfallen, zum Beispiel rote Blutkörperchen.',
+    units: [{ unit: 'U/l', factor: 1 }],
+    plausible: [30, 10000],
+    dependsOnLab: true,
+    usualInSickleCell: 'hoch',
+    bands: () => normal(125, 248, 'Tief, das hat keine Bedeutung.', 'Erhöht. Der Grund ist offen.'),
+  },
+  {
+    id: 'bilirubin',
+    label: 'Bilirubin',
+    about: 'Entsteht beim Abbau von Hämoglobin. Viel davon färbt die Augen gelb.',
+    units: [
+      { unit: 'µmol/l', factor: 1 },
+      { unit: 'mg/dl', factor: 17.1 },
+    ],
+    plausible: [0.5, 900],
+    dependsOnLab: true,
+    usualInSickleCell: 'hoch',
+    bands: () => [
+      { below: 17.2, level: 'gut', text: 'Im normalen Bereich.' },
+      above('beobachten', 'Erhöht, oft harmlos und vererbt. Lass es einordnen.', 'hoch'),
+    ],
+    noteFor: (person) =>
+      isSickle(person)
+        ? 'Ein deutlicher Sprung nach oben kann von Gallensteinen oder einer Krise kommen. Dann gehört es abgeklärt.'
+        : undefined,
+  },
+  {
+    id: 'haptoglobin',
+    label: 'Haptoglobin',
+    about: 'Bindet freies Hämoglobin. Zerfallen viele Blutkörperchen, ist es aufgebraucht.',
+    units: [{ unit: 'g/l', factor: 1 }],
+    plausible: [0, 10],
+    dependsOnLab: true,
+    usualInSickleCell: 'tief',
+    bands: () => normal(0.3, 2, 'Tief, wie bei Blutabbau.', 'Erhöht, oft bei Entzündung.'),
+  },
+  {
+    id: 'transferrin',
+    label: 'Transferrinsättigung',
+    about: 'Wie voll die Eisentransporter im Blut sind.',
+    units: [{ unit: '%', factor: 1 }],
+    plausible: [1, 100],
+    dependsOnLab: true,
+    bands: () => [
+      { below: 16, level: 'beobachten', side: 'tief', text: 'Tief, wie bei Eisenmangel.' },
+      { below: 45.001, level: 'gut', text: 'Im normalen Bereich.' },
+      above('abklaeren', 'Hoch, das kann zu viel Eisen im Körper bedeuten.', 'hoch'),
+    ],
+    low: { text: 'Lass Ferritin mitmessen, bevor du Eisen nimmst.', keys: ['Fe'] },
+    high: { text: 'Nimm kein zusätzliches Eisen, bis die Ursache klar ist.', keys: [] },
+  },
+  {
+    id: 'kreatinin',
+    label: 'Kreatinin',
+    about: 'Zeigt, wie gut die Nieren filtern. Mit viel Muskeln ist es etwas höher.',
+    units: [
+      { unit: 'µmol/l', factor: 1 },
+      { unit: 'mg/dl', factor: 88.4 },
+    ],
+    plausible: [10, 2000],
+    dependsOnLab: true,
+    bands: (person) =>
+      normal(
+        44,
+        isMale(person) ? 106 : 88,
+        'Tief, das ist meist harmlos.',
+        'Erhöht. Lass die Nieren prüfen.',
+      ),
+    noteFor: (person) =>
+      isSickle(person)
+        ? 'Bei Sichelzellkrankheit bleibt Kreatinin lange tief, auch wenn die Nieren schon leiden. Lass einmal im Jahr auch den Urin auf Eiweiss prüfen.'
+        : undefined,
+  },
+  {
+    id: 'egfr',
+    label: 'eGFR',
+    about: 'Berechnete Filterleistung der Nieren.',
+    units: [{ unit: 'ml/min', factor: 1 }],
+    plausible: [2, 250],
+    bands: () => [
+      {
+        below: 60,
+        level: 'abklaeren',
+        side: 'tief',
+        text: 'Die Nieren filtern zu wenig. Besprich auch Medikamente wie Ibuprofen.',
+      },
+      {
+        below: 90,
+        level: 'beobachten',
+        side: 'tief',
+        text: 'Leicht vermindert, im Alter häufig.',
+      },
+      above('gut', 'Die Nieren filtern gut.'),
+    ],
+  },
+  {
+    id: 'alat',
+    label: 'ALAT (GPT)',
+    about: 'Leberwert, steigt bei gereizter Leber.',
+    units: [{ unit: 'U/l', factor: 1 }],
+    plausible: [1, 10000],
+    dependsOnLab: true,
+    high: { text: 'Häufige Gründe sind Alkohol, Übergewicht und Medikamente.', keys: ['alcohol'] },
+  },
+];
+
+const HAEMOLYSIS: readonly MarkerId[] = [
+  'hbs',
+  'hbf',
+  'retikulozytenAbs',
+  'ldh',
+  'bilirubin',
+  'haptoglobin',
+];
 
 /**
  * Grenzwerte für Erwachsene. Quellen, abgerufen im Dezember 2026:
@@ -110,17 +530,30 @@ export const MARKERS: readonly Marker[] = [
       { unit: 'ng/ml', factor: 1 },
     ],
     plausible: [1, 5000],
-    bands: (person) => [
-      { below: 15, level: 'abklaeren', side: 'tief', text: 'Der Eisenspeicher ist leer.' },
-      { below: 30, level: 'abklaeren', side: 'tief', text: 'Eisenmangel, der Speicher ist klein.' },
-      { below: 50, level: 'beobachten', side: 'tief', text: 'Reicht knapp, wenn du gesund bist.' },
-      {
-        below: !isMale(person) && person.phase !== 'danach' ? 200 : 300,
-        level: 'gut',
-        text: 'Der Eisenspeicher ist gut gefüllt.',
-      },
-      above('abklaeren', 'Hoch. Das kann Entzündung, Leber oder zu viel Eisen sein.', 'hoch'),
-    ],
+    bands: (person) =>
+      isSickle(person)
+        ? SICKLE_FERRITIN
+        : [
+            { below: 15, level: 'abklaeren', side: 'tief', text: 'Der Eisenspeicher ist leer.' },
+            {
+              below: 30,
+              level: 'abklaeren',
+              side: 'tief',
+              text: 'Eisenmangel, der Speicher ist klein.',
+            },
+            {
+              below: 50,
+              level: 'beobachten',
+              side: 'tief',
+              text: 'Reicht knapp, wenn du gesund bist.',
+            },
+            {
+              below: !isMale(person) && person.phase !== 'danach' ? 200 : 300,
+              level: 'gut',
+              text: 'Der Eisenspeicher ist gut gefüllt.',
+            },
+            above('abklaeren', 'Hoch. Das kann Entzündung, Leber oder zu viel Eisen sein.', 'hoch'),
+          ],
     timing: 'Bei einer Entzündung ist Ferritin zu hoch. Lass CRP gleich mitmessen.',
     low: {
       text: 'Iss öfter Hülsenfrüchte, Kürbiskerne oder rotes Fleisch, mit etwas Saurem dazu. Kaffee und Tee mit Abstand trinken. Eisentabletten erst nach Absprache.',
@@ -140,26 +573,37 @@ export const MARKERS: readonly Marker[] = [
       { unit: 'g/dl', factor: 10 },
     ],
     plausible: [30, 250],
-    bands: (person) => [
-      {
-        below: 80,
-        level: 'abklaeren',
-        side: 'tief',
-        text: 'Sehr tief. Melde dich heute noch in der Praxis.',
-      },
-      {
-        below: isMale(person) ? 130 : 120,
-        level: 'abklaeren',
-        side: 'tief',
-        text: 'Das ist eine Blutarmut. Die Ursache gehört abgeklärt.',
-      },
-      { below: isMale(person) ? 170 : 150, level: 'gut', text: 'Im normalen Bereich.' },
-      above('beobachten', 'Etwas hoch, oft wegen Höhe, Rauchen oder zu wenig Trinken.', 'hoch'),
-    ],
+    bands: (person) =>
+      isSickle(person)
+        ? sickleHaemoglobin(person)
+        : [
+            {
+              below: 80,
+              level: 'abklaeren',
+              side: 'tief',
+              text: 'Sehr tief. Melde dich heute noch in der Praxis.',
+            },
+            {
+              below: isMale(person) ? 130 : 120,
+              level: 'abklaeren',
+              side: 'tief',
+              text: 'Das ist eine Blutarmut. Die Ursache gehört abgeklärt.',
+            },
+            { below: isMale(person) ? 170 : 150, level: 'gut', text: 'Im normalen Bereich.' },
+            above(
+              'beobachten',
+              'Etwas hoch, oft wegen Höhe, Rauchen oder zu wenig Trinken.',
+              'hoch',
+            ),
+          ],
     low: {
       text: 'Häufig fehlt Eisen, manchmal B12 oder Folat. Lass Ferritin und B12 mitmessen.',
       keys: ['Fe', 'B12', 'B9'],
     },
+    noteFor: (person) =>
+      isSickle(person)
+        ? 'Schreib dir deinen Wert aus einer guten Zeit auf. Fällt Hämoglobin rasch um 20 g/l oder mehr, brauchst du noch am selben Tag Hilfe.'
+        : undefined,
   },
   {
     id: 'b12',
@@ -483,17 +927,26 @@ export const MARKERS: readonly Marker[] = [
       { unit: 'mmol/mol', factor: 0.09148, offset: 2.152 },
     ],
     plausible: [3, 20],
-    bands: () => [
-      { below: 5.7, level: 'gut', text: 'Normaler Blutzucker.' },
-      {
-        below: 6.5,
-        level: 'beobachten',
-        side: 'hoch',
-        text: 'Vorstufe von Diabetes. Jetzt lässt sich viel erreichen.',
-      },
-      above('abklaeren', 'Im Bereich von Diabetes. Lass es bestätigen.', 'hoch'),
-    ],
+    bands: (person) =>
+      isSickle(person)
+        ? []
+        : [
+            { below: 5.7, level: 'gut', text: 'Normaler Blutzucker.' },
+            {
+              below: 6.5,
+              level: 'beobachten',
+              side: 'hoch',
+              text: 'Vorstufe von Diabetes. Jetzt lässt sich viel erreichen.',
+            },
+            above('abklaeren', 'Im Bereich von Diabetes. Lass es bestätigen.', 'hoch'),
+          ],
     timing: 'Bei Blutarmut oder Eisenmangel ist der Wert weniger zuverlässig.',
+    noteFor: (person) =>
+      isSickle(person)
+        ? 'Bei Sichelzellkrankheit sagt HbA1c nichts aus: Die roten Blutkörperchen leben zu kurz, der Wert ist fälschlich tief. Nüchternglukose oder Fruktosamin sind besser.'
+        : person.conditions?.sickleCell === 'traeger'
+          ? 'Bei Trägern kann HbA1c je nach Messmethode falsch sein. Sag dem Labor, dass du Träger bist.'
+          : undefined,
     high: {
       text: 'Bewegung, mehr Ballaststoffe, weniger süsse Getränke und bei Übergewicht Abnehmen senken den Wert.',
       keys: ['fiber', 'sugar'],
@@ -560,14 +1013,34 @@ export const MARKERS: readonly Marker[] = [
     ],
     high: { text: 'Der Grund ist meist ein Infekt, nicht das Essen.', keys: [] },
   },
+  ...BLOOD_COUNT,
 ];
 
+/** Reihenfolge wie auf den meisten Befunden. */
 export const MARKER_GROUPS: readonly (readonly [label: string, ids: readonly MarkerId[]])[] = [
+  [
+    'Rotes Blutbild',
+    ['haemoglobin', 'haematokrit', 'erythrozyten', 'mcv', 'mch', 'mchc', 'rdw', 'retikulozyten'],
+  ],
+  ['Weisses Blutbild', ['leukozyten', 'neutrophile', 'lymphozyten', 'thrombozyten']],
+  ['Hämoglobin-Formen und Blutabbau', HAEMOLYSIS],
+  ['Eisen und Vitamine', ['ferritin', 'transferrin', 'b12', 'holotc', 'folat', 'vitaminD']],
   ['Hormone', ['tsh', 'ft4', 'testosteron', 'oestradiol', 'prolaktin', 'cortisol']],
-  ['Eisen und Blut', ['ferritin', 'haemoglobin', 'b12', 'holotc', 'folat']],
   ['Fette und Zucker', ['ldl', 'hdl', 'triglyceride', 'hba1c', 'glukose']],
-  ['Weitere', ['vitaminD', 'magnesium', 'crp']],
+  ['Niere, Leber, Entzündung', ['kreatinin', 'egfr', 'alat', 'magnesium', 'crp']],
 ];
+
+/** Hängt mit der Sichelzellkrankheit zusammen und steht dort zuoberst, sonst weiter hinten. */
+export const groupsFor = (person: Person) =>
+  isSickle(person)
+    ? MARKER_GROUPS
+    : MARKER_GROUPS.map(
+        ([label, ids]) =>
+          [
+            label === 'Hämoglobin-Formen und Blutabbau' ? 'Blutabbau' : label,
+            ids.filter((id) => id !== 'hbs' && id !== 'hbf'),
+          ] as const,
+      );
 
 export const findMarker = (id: string | undefined) => MARKERS.find((marker) => marker.id === id);
 
@@ -622,17 +1095,73 @@ export interface Rating {
   source: 'labor' | 'leitlinie' | null;
 }
 
+/** Was bei Sichelzellkrankheit dauerhaft abweicht, soll nicht jedes Mal Alarm schlagen. */
+const softened = (band: Band, { usualInSickleCell }: Marker): Band =>
+  usualInSickleCell && band.side === usualInSickleCell
+    ? {
+        ...band,
+        level: 'beobachten',
+        text: 'Bei Sichelzellkrankheit dauerhaft üblich. Wichtig ist, ob sich der Wert gegenüber früher verändert.',
+      }
+    : band;
+
+/** Rascher Abfall, der noch am selben Tag Hilfe braucht (UK-Standards 2018, Kapitel 14). */
+const DANGEROUS_DROP = 20;
+const VALUES_FOR_USUAL = 5;
+
+/**
+ * Vergleicht Hämoglobin mit dem eigenen Normalwert: dem mittleren der letzten Werte davor.
+ * Erwartet die Werte nach Datum, den neuesten zuletzt.
+ */
+export function haemoglobinDrop(
+  entries: readonly BloodValue[],
+  person: Person,
+): { usual: number; drop: number } | null {
+  if (!isSickle(person)) return null;
+  const marker = findMarker('haemoglobin');
+  const values = entries
+    .filter((entry) => entry.marker === 'haemoglobin')
+    .map(({ value, unit }) => (marker ? toBaseUnit(marker, value, unit) : value));
+  const latest = values.at(-1);
+  const before = values
+    .slice(0, -1)
+    .slice(-VALUES_FOR_USUAL)
+    .sort((a, b) => a - b);
+  if (latest === undefined || before.length === 0) return null;
+  const usual = before[Math.floor(before.length / 2)];
+  const drop = usual - latest;
+  return drop >= DANGEROUS_DROP ? { usual, drop } : null;
+}
+
+/** Ein Wert im üblichen Bereich ist trotzdem ein Alarm, wenn er gerade stark gefallen ist. */
+const FALLEN: Pick<Band, 'level' | 'side' | 'text'> = {
+  level: 'abklaeren',
+  side: 'tief',
+  text: 'Deutlich unter deinem eigenen Normalwert.',
+};
+
+/** Wie `rate`, aber mit Blick auf frühere Werte. Erwartet den neuesten Wert zuletzt. */
+export function rateLatest(entries: readonly BloodValue[], person: Person): Rating | null {
+  const latest = entries.at(-1);
+  const rating = latest ? rate(latest, person) : null;
+  if (!rating?.band || !haemoglobinDrop(entries, person)) return rating;
+  return { ...rating, band: { ...rating.band, ...FALLEN } };
+}
+
 export function rate(entry: BloodValue, person: Person): Rating | null {
   const marker = findMarker(entry.marker);
   if (!marker) return null;
   const base = toBaseUnit(marker, entry.value, entry.unit);
   const hasLabRange = entry.labMin !== undefined || entry.labMax !== undefined;
-  const useLab = marker.dependsOnLab && hasLabRange;
-  const bands = useLab
+  // Bei Sichelzellkrankheit wären normale Retikulozyten ein Alarmzeichen, das Labor weiss das nicht.
+  const isMisleading = isSickle(person) && marker.id === 'retikulozyten';
+  const useLab = marker.dependsOnLab && hasLabRange && !isMisleading;
+  const plain = useLab
     ? labBands(entry, marker)
     : person.age >= ADULT_AGE
       ? (marker.bands?.(person) ?? [])
       : [];
+  const bands = isSickle(person) ? plain.map((band) => softened(band, marker)) : plain;
   return {
     bands,
     band: bands.find(({ below }) => base < below) ?? null,

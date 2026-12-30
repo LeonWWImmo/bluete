@@ -5,11 +5,13 @@ import { deleteMeal, updateMeal } from '../data/repository';
 import { scaleItems, shareOf, sumItems, type Meal, type MealItem } from '../domain/meals';
 import { dayKey } from '../domain/days';
 import { mapValues, NUTRIENTS, type NutrientTotals } from '../domain/nutrients';
+import { usePerson } from '../hooks/usePerson';
 import { goBack, hrefFor } from '../router';
 import { PhotoImage } from '../ui/PhotoImage';
 import { Bloom } from '../ui/Bloom';
 import { BackButton, GramsInput } from '../ui/controls';
 import { formatList, formatNumber, formatPercent } from '../ui/format';
+import { HandPortions } from '../ui/HandPortions';
 import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
 import { PhotoPanel } from './meal/PhotoPanel';
@@ -65,6 +67,7 @@ function ItemSheet({ item, onChange, onRemove, onClose }: ItemSheetProps) {
     <Sheet label={item.name} onClose={onClose}>
       <h2>{item.name}</h2>
       <GramsInput grams={item.grams} onChange={onChange} />
+      <HandPortions item={item} onChange={onChange} />
       <p className="hint">{formatNumber(sumItems([item]).kcal)} kcal</p>
       <button type="button" className="button" onClick={onClose}>
         Fertig
@@ -94,7 +97,8 @@ function describeShares(totals: NutrientTotals, targets: NutrientTotals) {
   return `Deckt ${formatList(best)}.`;
 }
 
-export function MealScreen({ id, targets }: { id: string; targets: NutrientTotals }) {
+export function MealScreen({ id }: { id: string }) {
+  const { targets } = usePerson();
   const [editing, setEditing] = useState<number | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const data = useLiveQuery(async () => {

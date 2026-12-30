@@ -36,9 +36,11 @@ export function Trend({ points, good, label }: TrendProps) {
     ((Math.min(max, Math.max(min, value)) - min) / (max - min)) *
       (HEIGHT - PADDING.top - PADDING.bottom);
   const last = points.length - 1;
+  /** Die Zahl weicht der Linie aus: Geht es zum Nachbarn hinauf, steht sie darunter. */
+  const isBelow = (index: number) => values[index === 0 ? 1 : last - 1] > values[index];
   // Knapp unter dem guten Bereich steht die Zahl unter dem Punkt, damit sie die Fläche nicht berührt.
-  const labelOffset = (value: number) =>
-    good && value < good.from && y(value) < HEIGHT / 2 ? 21 : -11;
+  const labelOffset = (value: number, index: number) =>
+    isBelow(index) || (good && value < good.from && y(value) < HEIGHT / 2) ? 21 : -11;
 
   return (
     <svg className="trend" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={label}>
@@ -62,7 +64,7 @@ export function Trend({ points, good, label }: TrendProps) {
             <>
               <text
                 x={x(times[index])}
-                y={y(value) + labelOffset(value)}
+                y={y(value) + labelOffset(value, index)}
                 data-end={index === last || undefined}
               >
                 {formatRounded(value)}

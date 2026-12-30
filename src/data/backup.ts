@@ -1,6 +1,11 @@
 import type { EntityTable } from 'dexie';
 import { z } from 'zod';
 import { isDayKey } from '../domain/days';
+import { AVOIDABLE, type AvoidId } from '../domain/avoid';
+import type { DrinkDay } from '../domain/drinks';
+import type { Recipe } from '../domain/recipes';
+import type { ShoppingItem } from '../domain/shopping';
+import type { Weight } from '../domain/weight';
 import { FLOWS, SYMPTOMS, type CycleDay, type Flow, type Symptom } from '../domain/cycle';
 import type { Meal } from '../domain/meals';
 import { MARKERS, type BloodValue, type MarkerId } from '../domain/bloodMarkers';
@@ -12,7 +17,20 @@ import { db, upgradeItem } from './db';
 
 const valuesSchema = z.partialRecord(z.enum(VALUE_KEYS), z.number().nullable());
 const daySchema = z.string().refine(isDayKey);
-const foodIdSchema = z.union([z.number(), z.templateLiteral(['ean:', z.string()])]);
+const foodIdSchema = z.union([
+  z.number(),
+  z.templateLiteral(['ean:', z.string()]),
+  z.templateLiteral(['bls:', z.string()]),
+  z.templateLiteral(['rez:', z.string()]),
+]);
+const itemsSchema = z.array(
+  z.object({
+    foodId: foodIdSchema,
+    name: z.string(),
+    grams: z.number().positive(),
+    per100: valuesSchema,
+  }),
+);
 
 const backupSchema = z.object({
   app: z.literal('bluete'),
@@ -29,6 +47,17 @@ const backupSchema = z.object({
       diet: z.enum(['alles', 'vegetarisch', 'vegan']).optional(),
       focus: z.enum(THEMES.map(({ id }) => id) as [ThemeId, ...ThemeId[]]).optional(),
       hiddenIdeas: z.array(z.string()).optional(),
+      conditions: z
+        .object({
+          sickleCell: z.enum(['traeger', 'ss', 'sc', 'unbekannt']).optional(),
+          ironOverload: z.boolean().optional(),
+          kidneys: z.boolean().optional(),
+          drinkMl: z.number().positive().optional(),
+        })
+        .optional(),
+      kcalAdjust: z.number().optional(),
+      avoid: z.array(z.enum(AVOIDABLE.map(([id]) => id) as [AvoidId, ...AvoidId[]])).optional(),
+      dislikes: z.array(z.string()).optional(),
     })
     .nullable(),
   meals: z.array(
@@ -38,14 +67,7 @@ const backupSchema = z.object({
       eatenAt: z.number(),
       title: z.string(),
       status: z.enum(['review', 'ready']),
-      items: z.array(
-        z.object({
-          foodId: foodIdSchema,
-          name: z.string(),
-          grams: z.number().positive(),
-          per100: valuesSchema,
-        }),
-      ),
+      items: itemsSchema,
     }),
   ),
   // Sicherungen von früher kennen die folgenden Teile noch nicht.
@@ -82,25 +104,59 @@ const backupSchema = z.object({
       }),
     )
     .default([]),
+  recipes: z
+    .array(
+      z.object({
+        id: z.string(),
+        title: z.string(),
+        servings: z.number().positive(),
+        items: itemsSchema,
+        extras: z.array(z.string()).optional(),
+        steps: z.string().optional(),
+        createdAt: z.number(),
+      }),
+    )
+    .default([]),
+  shopping: z
+    .array(
+      z.object({
+        id: z.string(),
+        label: z.string(),
+        note: z.string().optional(),
+        done: z.boolean(),
+        addedAt: z.number(),
+      }),
+    )
+    .default([]),
+  weights: z.array(z.object({ day: daySchema, kg: z.number().positive() })).default([]),
+  drinks: z.array(z.object({ day: daySchema, ml: z.number().positive() })).default([]),
 });
+
+/** Tabellen, die unverändert mitgesichert werden. */
+const PLAIN_TABLES = [
+  'bloodValues',
+  'supplements',
+  'cycleDays',
+  'shopping',
+  'weights',
+  'drinks',
+] as const;
 
 /** Sichert alles ausser den Fotos. Die bleiben auf dem Gerät, sie wären zu gross. */
 export async function exportBackup(): Promise<Blob> {
-  const [profile, meals, bloodValues, supplements, cycleDays] = await Promise.all([
+  const [profile, meals, recipes, ...plain] = await Promise.all([
     db.profile.get('me'),
     db.meals.where('status').anyOf('review', 'ready').toArray(),
-    db.bloodValues.toArray(),
-    db.supplements.toArray(),
-    db.cycleDays.toArray(),
+    db.recipes.toArray(),
+    ...PLAIN_TABLES.map((name) => db.table(name).toArray()),
   ]);
   const data = backupSchema.parse({
     app: 'bluete',
     version: 1,
     profile: profile ?? null,
     meals,
-    bloodValues,
-    supplements,
-    cycleDays,
+    recipes,
+    ...Object.fromEntries(PLAIN_TABLES.map((name, index) => [name, plain[index]])),
   });
   return new Blob([JSON.stringify(data)], { type: 'application/json' });
 }
@@ -118,26 +174,27 @@ async function addMissing<T extends object, K extends keyof T>(
 
 /** Ergänzt fehlende Einträge und zählt sie. Vorhandene bleiben unverändert. */
 export async function importBackup(text: string): Promise<number> {
-  const { profile, meals, bloodValues, supplements, cycleDays } = backupSchema.parse(
-    JSON.parse(text),
-  );
-  const upgraded = (meals as Meal[]).map((meal) => ({
-    ...meal,
-    items: meal.items.map(upgradeItem),
-  }));
+  const { profile, ...data } = backupSchema.parse(JSON.parse(text));
+  const upgrade = <T extends Meal | Recipe>(entries: readonly T[]) =>
+    entries.map((entry) => ({ ...entry, items: entry.items.map(upgradeItem) }));
   return db.transaction(
     'rw',
-    [db.meals, db.profile, db.bloodValues, db.supplements, db.cycleDays],
+    [db.profile, db.meals, db.recipes, ...PLAIN_TABLES.map((name) => db.table(name))],
     async () => {
       if (profile && !(await db.profile.get('me'))) {
         await db.profile.put({ ...(profile as Profile), id: 'me' });
       }
-      return (
-        (await addMissing<Meal, 'id'>(db.meals, 'id', upgraded)) +
-        (await addMissing<BloodValue, 'id'>(db.bloodValues, 'id', bloodValues as BloodValue[])) +
-        (await addMissing<Supplement, 'id'>(db.supplements, 'id', supplements as Supplement[])) +
-        (await addMissing<CycleDay, 'day'>(db.cycleDays, 'day', cycleDays as CycleDay[]))
-      );
+      const counts = [
+        await addMissing<Meal, 'id'>(db.meals, 'id', upgrade(data.meals as Meal[])),
+        await addMissing<Recipe, 'id'>(db.recipes, 'id', upgrade(data.recipes as Recipe[])),
+        await addMissing<BloodValue, 'id'>(db.bloodValues, 'id', data.bloodValues as BloodValue[]),
+        await addMissing<Supplement, 'id'>(db.supplements, 'id', data.supplements as Supplement[]),
+        await addMissing<CycleDay, 'day'>(db.cycleDays, 'day', data.cycleDays as CycleDay[]),
+        await addMissing<ShoppingItem, 'id'>(db.shopping, 'id', data.shopping as ShoppingItem[]),
+        await addMissing<Weight, 'day'>(db.weights, 'day', data.weights),
+        await addMissing<DrinkDay, 'day'>(db.drinks, 'day', data.drinks),
+      ];
+      return counts.reduce((sum, count) => sum + count, 0);
     },
   );
 }

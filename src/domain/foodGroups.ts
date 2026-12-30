@@ -1,3 +1,4 @@
+import { isSuitable, type Avoided } from './avoid';
 import { categoryOf, findFood, normalizeText, splitName, toMealItem } from './foods';
 import { shareOf, sumItems, type FoodId, type Meal, type MealItem } from './meals';
 import { LIMIT_KEYS, type NutrientTotals, type ValueKey } from './nutrients';
@@ -263,15 +264,23 @@ const isMeatOrFish = (origin: FoodOrigin) => origin === 'fleisch' || origin === 
 export function bestFoods(
   keys: readonly ValueKey[],
   targets: NutrientTotals,
-  options: { diet?: Diet; lacking?: readonly ValueKey[]; limit?: number } = {},
+  options: {
+    diet?: Diet;
+    avoided?: Avoided;
+    lacking?: readonly ValueKey[];
+    neutral?: readonly ValueKey[];
+    limit?: number;
+  } = {},
 ): FoodOffer[] {
-  const { diet, lacking = [], limit = 5 } = options;
-  const wanted = keys.filter((key) => !LIMIT_KEYS.includes(key) && targets[key] > 0);
+  const { diet, avoided = {}, lacking = [], neutral = [], limit = 5 } = options;
+  const wanted = keys.filter(
+    (key) => !LIMIT_KEYS.includes(key) && !neutral.includes(key) && targets[key] > 0,
+  );
   const capped = keys.filter((key) => LIMIT_KEYS.includes(key));
   const weights = new Map(wanted.map((key) => [key, lacking.includes(key) ? LACK_BONUS : 1]));
   const candidates = FOOD_GROUPS.filter(({ origin }) => fitsDiet(origin, diet)).flatMap((group) => {
     const item = groupItem(group);
-    if (!item) return [];
+    if (!item || !isSuitable([group.label, item.name], avoided)) return [];
     const totals = sumItems([item]);
     const shares = wanted.map((key) => ({ key, share: shareOf(totals, targets, key) }));
     const cost = capped.reduce((sum, key) => sum + shareOf(totals, targets, key), 0);

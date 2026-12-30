@@ -16,6 +16,19 @@ const WASM_FILES = [
   'node_modules/zxing-wasm/dist/reader/zxing_reader.wasm',
 ];
 
+/** Texterkennung für Rezepte und Befunde, nur die kompakten Sprachdaten. */
+const OCR_FILES = [
+  'node_modules/tesseract.js/dist/worker.min.js',
+  'node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js',
+  'node_modules/@tesseract.js-data/deu/4.0.0_best_int/deu.traineddata.gz',
+  'node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz',
+];
+
+const copyTo = async (folder, files) => {
+  await mkdir(folder, { recursive: true });
+  for (const file of files) await copyFile(file, `${folder}/${file.split('/').pop()}`);
+};
+
 const checksum = (buffer) => createHash('sha256').update(buffer).digest('hex');
 
 async function installModel() {
@@ -34,7 +47,7 @@ async function installModel() {
 }
 
 await mkdir('public/models', { recursive: true });
-await mkdir('public/wasm', { recursive: true });
-for (const file of WASM_FILES) await copyFile(file, `public/wasm/${file.split('/').pop()}`);
+await copyTo('public/wasm', WASM_FILES);
+await copyTo('public/ocr', OCR_FILES);
 await installModel();
 console.log('Fertig. Starte die App mit: npm run dev');

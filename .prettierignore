@@ -2,6 +2,7 @@ dist
 dev-dist
 public/models
 public/wasm
+public/ocr
 src/data/*.json
 data/source
 package-lock.json

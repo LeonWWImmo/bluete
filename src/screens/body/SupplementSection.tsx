@@ -11,6 +11,7 @@ import {
   UPPER_LIMITS,
   type SupplementKey,
 } from '../../domain/supplements';
+import { usePerson } from '../../hooks/usePerson';
 import { DecimalInput } from '../../ui/controls';
 import { formatNumber, parseDecimal } from '../../ui/format';
 import { Sheet } from '../../ui/Sheet';
@@ -27,6 +28,7 @@ function SupplementForm({
   isAdult,
   onSaved,
 }: SupplementProps & { onSaved: () => void }) {
+  const { neutral } = usePerson().rules;
   const today = dayKey(new Date());
   const [key, setKey] = useState<SupplementKey>('D');
   const [text, setText] = useState('');
@@ -74,6 +76,11 @@ function SupplementForm({
             Tag. Nimm so viel {label} nur auf ärztlichen Rat.
           </p>
         )}
+      {key === 'Fe' && neutral.includes('Fe') && (
+        <p className="error" role="status">
+          Bei dir nur, wenn ein Eisenmangel gemessen ist und die Praxis es verordnet.
+        </p>
+      )}
       {!isAdult && (
         <p className="error">
           Unter 18 Jahren sind die Obergrenzen tiefer. Frag zuerst in der Praxis.

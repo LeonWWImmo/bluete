@@ -8,11 +8,11 @@ auf dem Handy.
 
 - **Heute** zeigt den Tag und schlägt je nach Uhrzeit etwas zum Essen vor, das ausgleicht, was heute
   noch offen ist oder gestern fehlte.
-- **Essen** ist das Tagebuch.
-- **Garten** zeigt die vergangenen Tage. Im Zyklus-Kalender lassen sich Periode, spontane Tage und
+- **Essen** ist das Tagebuch, mit eigenen Rezepten (auch aus einem Screenshot) und Einkaufsliste.
+- **Garten** zeigt die vergangenen Tage und darunter den Wochenrückblick. Im Zyklus-Kalender lassen sich Periode, spontane Tage und
   Beschwerden eintragen.
-- **Körper** zeigt an zehn Themen wie Hormone, Blutbildung oder Abwehr, was das Essen der letzten Tage
-  liefert, und nennt Lebensmittel zum direkten Eintragen.
+- **Körper** zeigt als Blüte, wie gut das Essen Hormone und Körper versorgt. Dazu Blutbild,
+  Gewichtsverlauf und Besonderheiten wie Sichelzellkrankheit oder Unverträglichkeiten.
 
 Die App ist eine Web-App (PWA): Sie wird im Browser geöffnet und auf den Startbildschirm gelegt.
 
@@ -22,7 +22,7 @@ Voraussetzung: Node.js 22 oder neuer.
 
 ```sh
 npm install
-npm run setup   # einmalig: lädt das Bildmodell (63 MB)
+npm run setup   # einmalig: Bildmodell (63 MB) und Texterkennung (8 MB)
 npm run dev     # http://localhost:5180
 ```
 
@@ -56,8 +56,8 @@ von 63 MB zulassen.
 
 Für die Abläufe in WebKit einmalig `npx playwright install webkit` ausführen.
 
-Mehr dazu: [Aufbau](docs/architektur.md), [Fotoerkennung](docs/erkennung.md) und
-[Scanner](docs/scanner.md)
+Mehr dazu: [Aufbau](docs/architektur.md), [Gesundheit und Rezepte](docs/gesundheit.md),
+[Fotoerkennung](docs/erkennung.md) und [Scanner](docs/scanner.md)
 
 ## Quellen
 
@@ -80,6 +80,9 @@ Mehr dazu: [Aufbau](docs/architektur.md), [Fotoerkennung](docs/erkennung.md) und
   [2](https://pmc.ncbi.nlm.nih.gov/articles/PMC7357764/))
 - Blutwerte: mediX, EEK/BAG, AGLA, ESC/EAS, SGED, EAU, EASL, gesundheit.gv.at. Die Bereiche und ihre
   Quelle stehen in `src/domain/bloodMarkers.ts`
+- Sichelzellkrankheit: Sickle Cell Society (UK-Standards 2018), NHS, CDC. Einzeln in
+  [docs/gesundheit.md](docs/gesundheit.md)
+- Texterkennung: Tesseract (Apache 2.0)
 - Bildmodell: SigLIP 2 von Google (Apache 2.0), ONNX-Fassung der onnx-community
 - Trainingsfotos: [Food Recognition Benchmark 2022](https://pmc.ncbi.nlm.nih.gov/articles/PMC9121091/)
   (CC BY 4.0) und [Food-101](https://data.vision.ee.ethz.ch/cvl/datasets_extra/food-101/). Die Fotos

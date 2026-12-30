@@ -1,22 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
+import { mealName, pickPhoto, start } from './helpers';
 
 const PHOTO = 'testfotos/bowl.jpg';
-
-async function start(page: Page) {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Loslegen' }).click();
-  await expect(page.getByRole('heading', { name: 'Noch nichts eingetragen' })).toBeVisible();
-}
-
-const mealName = (page: Page) => page.getByRole('textbox', { name: 'Name der Mahlzeit' });
-
-const pickPhoto = async (page: Page, file: string | { name: string; buffer: Buffer }) => {
-  const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Galerie' }).click();
-  await (
-    await chooser
-  ).setFiles(typeof file === 'string' ? file : { ...file, mimeType: 'image/png' });
-};
 
 test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => {
@@ -122,25 +107,29 @@ const dayBefore = (page: Page, offset: number) =>
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
   }, offset);
 
-test('Körper: gestriges Essen, passende Lebensmittel und Fokus', async ({ page }) => {
+test('Körper: Hormone als Blüte, heute und im Schnitt, mit Einzelheiten', async ({ page }) => {
   await start(page);
   await page.goto('/#/koerper');
-  await expect(page.getByText('Tippe auf ein Blatt')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Noch nichts eingetragen' })).toBeVisible();
   await mealsFor(page, await dayBefore(page, 1), 'mandel', '400');
   await page.goto('/#/koerper');
-  await expect(page.getByText('Aus einem vollständigen Tag')).toBeVisible();
+  await page.getByRole('button', { name: 'Letzte Tage' }).click();
+  await expect(page.getByRole('heading', { name: /^Hormone zu \d+/ })).toBeVisible();
 
   await page.getByRole('button', { name: /^Schilddrüse/ }).click();
-  await expect(page.getByText('Jod zu wenig')).toBeVisible();
-  await page.getByRole('button', { name: /^Dorsch, .* eintragen/ }).click();
-  await expect(page.getByText('Dorsch eingetragen')).toBeVisible();
-  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(page.getByText(/\/ 150 µg, zu wenig/)).toBeVisible();
+  await page.getByRole('link', { name: 'Mehr dazu' }).click();
+  await expect(page.locator('.checks li').filter({ hasText: 'Jod' })).toContainText('zu wenig');
   await page.getByRole('button', { name: 'Bei Vorschlägen bevorzugen' }).click();
   await expect(page.getByRole('button', { name: 'Im Fokus deiner Vorschläge' })).toBeVisible();
-  await page.getByRole('link', { name: 'Nährstoffe und Hintergrund' }).click();
-  await expect(page.locator('.checks li').filter({ hasText: 'Jod' })).toContainText('zu wenig');
-  await page.goto('/#/essen');
-  await expect(page.getByText('Heute ist noch nichts eingetragen.')).toBeVisible();
+  await page.getByRole('button', { name: 'Zurück' }).click();
+  // Nach dem Zurückgehen steht die Ansicht noch auf den letzten Tagen.
+  await expect(page.getByRole('button', { name: 'Letzte Tage' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Körper', exact: true }).click();
+  await expect(page.getByRole('button', { name: /^Blutfette/ })).toBeVisible();
 });
 
 test('Ergänzungsmittel zählt mit und warnt über der Obergrenze', async ({ page }) => {
@@ -256,6 +245,12 @@ test('Kein Bildschirm lässt sich seitlich verschieben', async ({ page }) => {
     'koerper/sexualhormone',
     'blutwerte',
     'blutwert/tsh',
+    'befund',
+    'besonderheiten',
+    'gewicht',
+    'rezepte',
+    'rezept/neu',
+    'einkauf',
   ]) {
     await page.goto(`/#/${screen}`);
     const overflow = await page
