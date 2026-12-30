@@ -1,7 +1,7 @@
 import type { BloodValue, MarkerId } from '../domain/bloodMarkers';
 import type { CycleDay } from '../domain/cycle';
 import { dayKey, shiftDay } from '../domain/days';
-import type { Meal } from '../domain/meals';
+import type { FoodId, Meal, MealItem } from '../domain/meals';
 import type { Profile } from '../domain/needs';
 import type { Supplement } from '../domain/supplements';
 import { db, type Photo } from './db';
@@ -96,6 +96,16 @@ export async function recentMeals(limit = 8): Promise<Meal[]> {
       if (meal.items.length > 0 && !byTitle.has(meal.title)) byTitle.set(meal.title, meal);
     });
   return [...byTitle.values()].slice(0, limit);
+}
+
+/** Zuletzt gegessene Zutaten mit der zuletzt verwendeten Menge, jede nur einmal. */
+export async function recentItems(limit = 8): Promise<MealItem[]> {
+  const meals = await db.meals.orderBy('eatenAt').reverse().limit(40).toArray();
+  const items = new Map<FoodId, MealItem>();
+  for (const item of meals.flatMap((meal) => meal.items)) {
+    if (!items.has(item.foodId)) items.set(item.foodId, item);
+  }
+  return [...items.values()].slice(0, limit);
 }
 
 export const allCycleDays = () => db.cycleDays.orderBy('day').toArray();

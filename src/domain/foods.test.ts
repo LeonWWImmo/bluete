@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { defaultGrams, findFood, FOODS, itemsFromIds, searchFoods, splitName } from './foods';
-
-const firstHit = (query: string) => searchFoods(query)[0]?.name;
+import {
+  categoryOf,
+  defaultGrams,
+  findFood,
+  FOODS,
+  itemsFromIds,
+  loadAllFoods,
+  splitName,
+} from './foods';
+import { VALUE_KEYS } from './nutrients';
 
 describe('Nährwertdatenbank', () => {
   it('ist vollständig und in der richtigen Spaltenreihenfolge geladen', () => {
@@ -14,25 +21,37 @@ describe('Nährwertdatenbank', () => {
   });
 });
 
-describe('searchFoods', () => {
-  it.each([
-    ['apfel', 'Apfel, roh'],
-    ['Mandel', 'Mandel'],
-    ['banane', 'Banane, roh'],
-    ['paprika rot', 'Peperoni, rot, roh'],
-    ['birchermuesli', 'Birchermüesli, zubereitet (ungezuckert)'],
-  ])('findet "%s"', (query, expected) => {
-    expect(firstHit(query)).toBe(expected);
+describe('Grosse Liste', () => {
+  it('kennt die Gruppe auch, bevor sie geladen ist', () => {
+    expect(categoryOf('bls:T207132')).toBe('Fisch');
+    expect(categoryOf('bls:X203850')).toBe('');
+    expect(categoryOf('ean:7610000000004')).toBe('');
   });
 
-  it('versteht andere Bezeichnungen', () => {
-    expect(firstHit('Hähnchen')).toMatch(/Poulet/);
-    expect(firstHit('Nudeln')).toMatch(/Teigwaren/);
+  it('ergänzt über 6000 Einträge mit eindeutigen IDs und Namen', async () => {
+    const foods = await loadAllFoods();
+    expect(foods.length).toBeGreaterThan(7000);
+    expect(new Set(foods.map(({ id }) => id)).size).toBe(foods.length);
+    expect(foods.every(({ name, category }) => name && category && !name.includes('ß'))).toBe(true);
+    expect(findFood('bls:T207132')?.category).toBe('Fisch');
   });
 
-  it('liefert nichts bei leerer oder unsinniger Eingabe', () => {
-    expect(searchFoods('  ')).toEqual([]);
-    expect(searchFoods('xyzxyz')).toEqual([]);
+  it('hat Werte in denselben Einheiten wie die Schweizer Datenbank', async () => {
+    await loadAllFoods();
+    const swiss = findFood(380)?.per100;
+    const bls = findFood('bls:F502100')?.per100;
+    // Avocado in beiden Quellen: höchstens Faktor drei auseinander, sonst stimmt eine Einheit nicht.
+    for (const key of VALUE_KEYS) {
+      const [a, b] = [swiss?.[key], bls?.[key]];
+      if (a && b && a > 0.1) expect(b / a, key).toBeGreaterThan(1 / 3);
+      if (a && b && a > 0.1) expect(b / a, key).toBeLessThan(3);
+    }
+  });
+
+  it('schlägt bei Gerichten die ganze Portion vor', async () => {
+    const foods = await loadAllFoods();
+    const ramen = foods.find(({ name }) => name === 'Ramen mit Poulet');
+    expect(ramen && defaultGrams(ramen)).toBe(672);
   });
 });
 

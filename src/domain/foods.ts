@@ -8,54 +8,90 @@ export interface Food {
   synonyms: string;
   category: string;
   per100: NutrientValues;
+  /** Gewicht einer Portion, falls bekannt. */
+  portion?: number;
 }
 
 type RawFood = [id: number, name: string, synonyms: string, category: string, (number | null)[]];
 
-export const FOODS: readonly Food[] = (rawFoods as unknown as RawFood[]).map(
-  ([id, name, synonyms, category, values]) => ({
-    id,
-    name,
-    synonyms,
-    category,
-    per100: Object.fromEntries(
-      VALUE_KEYS.map((key, index) => [key, values[index]]),
-    ) as NutrientValues,
-  }),
+const toFood = (
+  id: FoodId,
+  name: string,
+  synonyms: string,
+  category: string,
+  values: readonly (number | null)[],
+): Food => ({
+  id,
+  name,
+  synonyms,
+  category,
+  per100: Object.fromEntries(
+    VALUE_KEYS.map((key, index) => [key, values[index]]),
+  ) as NutrientValues,
+});
+
+/** Schweizer Nährwertdatenbank, immer geladen. */
+export const FOODS: readonly Food[] = (rawFoods as unknown as RawFood[]).map((food) =>
+  toFood(...food),
 );
 
 const foodsById = new Map(FOODS.map((food) => [food.id, food]));
 
 export const findFood = (id: FoodId) => foodsById.get(id);
 
-/** Übliche Wörter, die in der Schweizer Datenbank anders heissen. */
-const ALIASES: Record<string, string> = {
-  brathahnchen: 'poulet',
-  chicken: 'poulet',
-  croissant: 'gipfeli',
-  eis: 'glace',
-  hahnchen: 'poulet',
-  huhn: 'poulet',
-  hahnchenbrust: 'poulet brust',
-  kartoffelbrei: 'kartoffelstock',
-  kartoffelpuree: 'kartoffelstock',
-  marmelade: 'konfiture',
-  mohre: 'karotte',
-  mohren: 'karotte',
-  musli: 'muesli',
-  nudeln: 'teigwaren',
-  paprika: 'peperoni',
-  pasta: 'teigwaren',
-  pute: 'truthahn',
-  rindfleisch: 'rind',
-  rubli: 'karotte',
-  ruebli: 'karotte',
-  sahne: 'rahm',
-  schweinefleisch: 'schwein',
-  spaghetti: 'teigwaren',
-  walnuss: 'baumnuss',
-  zucchini: 'zucchetti',
+type RawBls = {
+  categories: string[];
+  foods: [code: string, name: string, synonyms: string, category: number, (number | null)[]][];
 };
+type RawRecipe = [...RawFood, portion: number];
+let allFoods: Promise<readonly Food[]> | undefined;
+
+async function loadMore(): Promise<readonly Food[]> {
+  const [bls, recipes] = await Promise.all([
+    import('../data/foods-bls.json'),
+    import('../data/recipes.json'),
+  ]);
+  const { categories, foods } = bls.default as unknown as RawBls;
+  const more = [
+    ...(recipes.default as unknown as RawRecipe[]).map(
+      ([id, name, synonyms, category, values, portion]) => ({
+        ...toFood(`rez:${id}`, name, synonyms, category, values),
+        portion,
+      }),
+    ),
+    ...foods.map(([code, name, synonyms, category, values]) =>
+      toFood(`bls:${code}`, name, synonyms, categories[category], values),
+    ),
+  ];
+  for (const food of more) foodsById.set(food.id, food);
+  return [...FOODS, ...more];
+}
+
+/**
+ * Schweizer Datenbank, Bundeslebensmittelschlüssel und berechnete Gerichte. Der zweite und dritte
+ * Teil werden erst geladen, wenn jemand sucht. Danach findet sie auch `findFood`.
+ */
+export function loadAllFoods(): Promise<readonly Food[]> {
+  allFoods ??= loadMore().catch((error: unknown) => {
+    allFoods = undefined;
+    throw error;
+  });
+  return allFoods;
+}
+
+/** Der erste Buchstabe im BLS nennt die Gruppe, auch wenn die Liste nicht geladen ist. */
+const BLS_CATEGORIES: Record<string, string> = {
+  M: 'Milch und Milchprodukte',
+  T: 'Fisch',
+  U: 'Fleisch und Innereien',
+  V: 'Fleisch und Innereien',
+  W: 'Fleisch- und Wurstwaren',
+};
+
+export function categoryOf(id: FoodId): string {
+  const [, letter = ''] = String(id).match(/^bls:(\w)/) ?? [];
+  return findFood(id)?.category ?? BLS_CATEGORIES[letter] ?? '';
+}
 
 /** Kleinschreibung ohne Akzente und Umlaute, damit "Müesli" und "Muesli" gleich sind. */
 export const normalizeText = (text: string) =>
@@ -67,40 +103,6 @@ export const normalizeText = (text: string) =>
     .replace(/ß/g, 'ss')
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();
-
-const index = FOODS.map((food) => ({
-  food,
-  name: normalizeText(food.name),
-  all: normalizeText(`${food.name} ${food.synonyms}`),
-}));
-
-const NO_MATCH = -Infinity;
-
-function scoreMatch(entry: (typeof index)[number], terms: string[]): number {
-  let score = 0;
-  for (const term of terms) {
-    const words = entry.all.split(' ');
-    if (!entry.all.includes(term)) return NO_MATCH;
-    if (entry.name.startsWith(term)) score += 40;
-    if (words.includes(term)) score += 30;
-    else if (words.some((word) => word.startsWith(term))) score += 15;
-  }
-  return score - entry.name.length / 10;
-}
-
-export function searchFoods(query: string, limit = 30): Food[] {
-  const terms = normalizeText(query)
-    .split(' ')
-    .filter(Boolean)
-    .flatMap((term) => (ALIASES[term] ?? term).split(' '));
-  if (terms.length === 0) return [];
-  return index
-    .map((entry) => ({ food: entry.food, score: scoreMatch(entry, terms) }))
-    .filter(({ score }) => score !== NO_MATCH)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
-    .map(({ food }) => food);
-}
 
 /** Übliche Portion je Kategorie, als Startwert zum Anpassen. */
 const PORTIONS: [prefix: string, grams: number][] = [
@@ -117,20 +119,25 @@ const PORTIONS: [prefix: string, grams: number][] = [
   ['Früchte', 130],
   ['Gemüse/Kräuter', 5],
   ['Gemüse', 120],
+  ['Gerichte/Eintöpfe', 350],
+  ['Gerichte/Salate', 200],
   ['Gerichte', 300],
   ['Getreideprodukte', 180],
   ['Milch und Milchprodukte/Milch', 200],
   ['Milch und Milchprodukte/Joghurt', 180],
   ['Milch und Milchprodukte', 40],
   ['Nüsse', 30],
+  ['Pflanzliche Proteinlieferanten', 120],
   ['Salzige Snacks', 30],
   ['Süssigkeiten/Kuchen', 100],
+  ['Süssigkeiten/Glace', 80],
+  ['Süssigkeiten/Cremen', 150],
   ['Süssigkeiten', 30],
   ['Verschiedenes/Saucen', 60],
 ];
 
 export const defaultGrams = (food: Food) =>
-  PORTIONS.find(([prefix]) => food.category.startsWith(prefix))?.[1] ?? 100;
+  food.portion ?? PORTIONS.find(([prefix]) => food.category.startsWith(prefix))?.[1] ?? 100;
 
 /** Trennt Zusätze wie "(ohne Zusatz von Fett und Salz)" vom eigentlichen Namen. */
 export const splitName = (name: string) => ({

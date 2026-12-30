@@ -5,6 +5,10 @@ import { mapValues, type ValueKey } from '../domain/nutrients';
 const API_URL = 'https://world.openfoodfacts.org/api/v2/product';
 const TIMEOUT_MS = 10_000;
 const DEFAULT_GRAMS = 100;
+/** Mehr ist keine Portion, sondern die ganze Packung. */
+const MAX_SERVING = 600;
+const SEARCH_URL = 'https://search.openfoodfacts.org/search';
+const SEARCH_LIMIT = 20;
 
 /** Open Food Facts liefert Vitamine und Mineralstoffe in Gramm pro 100 g. */
 const FIELDS: Record<ValueKey, [names: string[], factor: number]> = {
@@ -44,15 +48,14 @@ const FIELDS: Record<ValueKey, [names: string[], factor: number]> = {
 interface ApiProduct {
   product_name_de?: string;
   product_name?: string;
-  brands?: string;
+  /** Die Suche liefert eine Liste wie ["xx:rivella"]. */
+  brands?: string | string[];
   serving_quantity?: number | string;
   nutriments?: Record<string, number | string | undefined>;
 }
 
 export type ProductLookup =
   { state: 'found'; product: Product } | { state: 'unknown' } | { state: 'offline' };
-
-export const isProductCode = (code: string) => /^\d{8,14}$/.test(code);
 
 export function parseProduct(code: string, data: ApiProduct): Product | null {
   const nutriments = data.nutriments ?? {};
@@ -64,12 +67,15 @@ export function parseProduct(code: string, data: ApiProduct): Product | null {
   });
   const title = data.product_name_de || data.product_name;
   if (!title || per100.kcal === null) return null;
-  const brand = data.brands?.split(',')[0].trim();
+  const [brand = ''] = [data.brands ?? []].flat().join(',').split(',');
+  const maker = brand.replace(/^\w\w:/, '').trim();
+  const isNamed = title.toLowerCase().includes(maker.toLowerCase());
+  const serving = Math.round(Number(data.serving_quantity));
   return {
     code,
     foodId: `ean:${code}`,
-    name: brand && !title.includes(brand) ? `${title}, ${brand}` : title,
-    grams: Math.round(Number(data.serving_quantity)) || DEFAULT_GRAMS,
+    name: isNamed ? title : `${title}, ${maker}`,
+    grams: serving > 0 && serving <= MAX_SERVING ? serving : DEFAULT_GRAMS,
     per100,
   };
 }
@@ -95,6 +101,29 @@ export async function lookupProduct(code: string): Promise<ProductLookup> {
   if (!product) return { state: 'unknown' };
   await db.products.put(product);
   return { state: 'found', product };
+}
+
+/** Sucht Markenprodukte nach Namen. `null`, wenn der Dienst nicht erreichbar ist. */
+export async function searchProducts(query: string): Promise<Product[] | null> {
+  const parameters = new URLSearchParams({
+    q: query,
+    langs: 'de',
+    page_size: String(SEARCH_LIMIT * 2),
+    fields: 'code,product_name,product_name_de,brands,serving_quantity,nutriments',
+  });
+  try {
+    const response = await fetch(`${SEARCH_URL}?${parameters}`, {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) return null;
+    const { hits = [] } = (await response.json()) as { hits?: (ApiProduct & { code: string })[] };
+    const products = hits.flatMap((hit) => parseProduct(hit.code, hit) ?? []);
+    // Dasselbe Produkt steht dort oft in mehreren Packungsgrössen.
+    const byName = new Map(products.map((product) => [product.name.toLowerCase(), product]));
+    return [...byName.values()].slice(0, SEARCH_LIMIT);
+  } catch {
+    return null;
+  }
 }
 
 export const productToItem = ({ foodId, name, grams, per100 }: Product): MealItem => ({

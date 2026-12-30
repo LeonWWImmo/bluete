@@ -1,18 +1,18 @@
-import { lazy, Suspense, useEffect, useRef, useState, type ChangeEvent } from 'react';
-import { createMeal } from '../data/repository';
+import { lazy, Suspense, useRef, useState, type ChangeEvent, type PointerEvent } from 'react';
 import type { Product } from '../data/db';
-import { sumItems, type MealItem } from '../domain/meals';
-import { NUTRIENTS } from '../domain/nutrients';
 import { grabFrame, useCamera } from '../hooks/useCamera';
+import { useCodeScanner } from '../hooks/useCodeScanner';
 import { goBack, hrefFor, redirect } from '../router';
+import type { CodeResult } from '../services/barcode';
 import { capturePhoto, saveCodeForLater } from '../services/capture';
-import { isProductCode, lookupProduct, productToItem } from '../services/products';
-import { GramsInput, Segments } from '../ui/controls';
-import { formatNumber } from '../ui/format';
+import { lookupProduct } from '../services/products';
+import { Segments } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
+import { CodeForm } from './capture/CodeForm';
+import { ProductSheet } from './capture/ProductSheet';
 
-/** Nur in der Entwicklung: Testfotos zum Antippen, im fertigen Build nicht enthalten. */
+/** Nur in der Entwicklung: Testbilder zum Antippen, im fertigen Build nicht enthalten. */
 const TestPhotos = import.meta.env.DEV ? lazy(() => import('../dev/TestPhotos')) : null;
 
 type Mode = 'foto' | 'code';
@@ -21,65 +21,23 @@ type Scan =
   | { state: 'searching' }
   | { state: 'found'; product: Product }
   | { state: 'unknown' }
-  | { state: 'offline'; code: string };
+  | { state: 'offline'; code: string }
+  | { state: 'other' };
 
-const SCAN_INTERVAL_MS = 250;
-
-function ProductSheet({ product, onClose }: { product: Product; onClose: () => void }) {
-  const [item, setItem] = useState<MealItem>(() => productToItem(product));
-  const hasMicronutrients = NUTRIENTS.some(({ key }) => product.per100[key] !== null);
-  const save = async () => {
-    const meal = await createMeal({ title: product.name, items: [item], status: 'ready' });
-    redirect('mahlzeit', meal.id);
-  };
-  return (
-    <Sheet label={product.name} onClose={onClose}>
-      <h2>{product.name}</h2>
-      <GramsInput grams={item.grams} onChange={(grams) => setItem({ ...item, grams })} />
-      <p className="hint">
-        {formatNumber(sumItems([item]).kcal)} kcal
-        {!hasMicronutrients &&
-          '. Vitamine und Mineralstoffe sind bei diesem Produkt nicht erfasst.'}
-      </p>
-      <button type="button" className="button" onClick={() => void save()}>
-        Eintragen
-      </button>
-    </Sheet>
-  );
-}
-
-function CodeForm({ onCode }: { onCode: (code: string) => void }) {
-  const [code, setCode] = useState('');
-  return (
-    <form
-      className="code-form"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (isProductCode(code)) onCode(code);
-      }}
-    >
-      <input
-        inputMode="numeric"
-        placeholder="Nummer eintippen"
-        aria-label="Nummer unter dem Strichcode"
-        value={code}
-        onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}
-      />
-      <button type="submit" className="button" disabled={!isProductCode(code)}>
-        Suchen
-      </button>
-    </form>
-  );
-}
+const SCANNER_FAILED = 'Der Scanner startet nicht. Tippe die Nummer ein.';
 
 export function CaptureScreen() {
   const [mode, setMode] = useState<Mode>('foto');
   const [scan, setScan] = useState<Scan>({ state: 'scanning' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const { videoRef, state: camera } = useCamera();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const isScanning = mode === 'code' && camera === 'ready' && scan.state === 'scanning';
+  const [focusPoint, setFocusPoint] = useState<{ x: number; y: number; key: number } | null>(null);
+  const isCode = mode === 'code';
+  const camera = useCamera(isCode);
+  const { videoRef } = camera;
+  const isReady = camera.state === 'ready';
+  const galleryRef = useRef<HTMLInputElement>(null);
+  const cameraAppRef = useRef<HTMLInputElement>(null);
 
   const findProduct = async (code: string) => {
     setError('');
@@ -89,41 +47,29 @@ export function CaptureScreen() {
     else setScan(lookup.state === 'offline' ? { state: 'offline', code } : { state: 'unknown' });
   };
 
-  useEffect(() => {
-    if (!isScanning) return;
-    let active = true;
-    let timer: number | undefined;
-    const tick = async () => {
-      const { detectProductCode } = await import('../services/barcode');
-      const code = videoRef.current ? await detectProductCode(videoRef.current) : null;
-      if (!active) return;
-      if (code) void findProduct(code);
-      else timer = window.setTimeout(() => void run(), SCAN_INTERVAL_MS);
-    };
-    const run = () =>
-      tick().catch(() => {
-        if (active) setError('Der Scanner startet nicht. Tippe die Nummer ein.');
-      });
-    void run();
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-    };
-  }, [isScanning, videoRef]);
+  const handleResult = (result: CodeResult) => {
+    if (result.state === 'product') void findProduct(result.code);
+    else setScan({ state: 'other' });
+  };
+
+  const isSlow = useCodeScanner(videoRef, isCode && isReady && scan.state === 'scanning', {
+    onResult: handleResult,
+    onError: () => setError(SCANNER_FAILED),
+  });
 
   const handleImage = async (image: Blob) => {
     setError('');
     setBusy(true);
     try {
-      if (mode === 'foto') {
+      if (!isCode) {
         const meal = await capturePhoto(image);
         redirect('mahlzeit', meal.id);
         return;
       }
-      const { detectProductCode } = await import('../services/barcode');
-      const code = await detectProductCode(image);
-      if (code) await findProduct(code);
-      else setError('Auf dem Bild ist kein Strichcode zu erkennen.');
+      const { readCodeFromPhoto } = await import('../services/barcode');
+      const result = await readCodeFromPhoto(image);
+      if (result) handleResult(result);
+      else setError('Auf dem Bild ist kein Code zu erkennen. Fotografiere ihn gerade und ganz.');
     } catch {
       setError('Dieses Bild lässt sich nicht öffnen.');
     } finally {
@@ -141,6 +87,13 @@ export function CaptureScreen() {
     if (file) void handleImage(file);
   };
 
+  const focusAt = (event: PointerEvent<HTMLVideoElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const point = { x: event.clientX - box.left, y: event.clientY - box.top };
+    setFocusPoint({ ...point, key: event.timeStamp });
+    void camera.focus({ x: point.x / box.width, y: point.y / box.height });
+  };
+
   const keepCode = async (code: string) => {
     const meal = await saveCodeForLater(code);
     redirect('mahlzeit', meal.id);
@@ -148,22 +101,63 @@ export function CaptureScreen() {
 
   const resumeScan = () => setScan({ state: 'scanning' });
 
+  const hint = () => {
+    if (busy) return 'Bild wird gelesen …';
+    if (scan.state === 'searching') return 'Wird gesucht …';
+    if (!isReady) return 'Fotografiere den Code oder tippe die Nummer ein.';
+    return isSlow
+      ? 'Unscharf? Geh etwa 20 cm weg und tippe ins Bild. Oder nimm den Knopf unten.'
+      : 'Halte den Code quer ins Bild, etwa 20 cm entfernt.';
+  };
+
   return (
     <main className="screen capture">
       <h1 className="visually-hidden">Essen aufnehmen</h1>
       <div className="viewfinder">
-        <video ref={videoRef} playsInline muted hidden={camera !== 'ready'} />
-        {camera === 'unavailable' && (
+        <video ref={videoRef} playsInline muted hidden={!isReady} onPointerDown={focusAt} />
+        {camera.state === 'unavailable' && (
           <p>
             Keine Kamera verfügbar.
             <br />
             Du kannst ein vorhandenes Bild wählen.
           </p>
         )}
-        {mode === 'code' && camera === 'ready' && <span className="scan-frame" />}
+        {isCode && isReady && <span className="scan-frame" />}
+        {focusPoint && isReady && (
+          <span
+            key={focusPoint.key}
+            className="focus-ring"
+            style={{ left: focusPoint.x, top: focusPoint.y }}
+          />
+        )}
         <button type="button" className="round-button" aria-label="Zurück" onClick={goBack}>
           <Icon name="back" />
         </button>
+        {isReady && (
+          <div className="camera-tools">
+            {camera.toggleTorch && (
+              <button
+                type="button"
+                className="round-button"
+                aria-label="Licht"
+                aria-pressed={camera.torch}
+                onClick={() => void camera.toggleTorch?.()}
+              >
+                <Icon name="light" />
+              </button>
+            )}
+            {camera.switchCamera && (
+              <button
+                type="button"
+                className="round-button"
+                aria-label="Andere Kamera"
+                onClick={camera.switchCamera}
+              >
+                <Icon name="switch" />
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="capture-panel">
@@ -180,44 +174,63 @@ export function CaptureScreen() {
             resumeScan();
           }}
         />
-        {mode === 'code' && <CodeForm onCode={(code) => void findProduct(code)} />}
+        {isCode && (
+          <>
+            <p className="hint scan-hint" role="status">
+              {hint()}
+            </p>
+            <CodeForm onCode={(code) => void findProduct(code)} />
+          </>
+        )}
         <div className="capture-actions">
           <button
             type="button"
             className="capture-side"
             disabled={busy}
-            onClick={() => fileRef.current?.click()}
+            onClick={() => galleryRef.current?.click()}
           >
             <Icon name="image" size={26} />
             Galerie
           </button>
-          {mode === 'foto' ? (
+          {isCode ? (
+            // Die Kamera-App des Handys stellt immer scharf, auch wenn der Browser es nicht kann.
+            <button
+              type="button"
+              className="button quiet scan-photo"
+              disabled={busy}
+              onClick={() => cameraAppRef.current?.click()}
+            >
+              Code fotografieren
+            </button>
+          ) : (
             <button
               type="button"
               className="shutter"
               aria-label="Foto aufnehmen"
-              disabled={camera !== 'ready' || busy}
+              disabled={!isReady || busy}
               onClick={() => void takePhoto()}
             />
-          ) : (
-            <p className="hint">
-              {scan.state === 'searching'
-                ? 'Wird gesucht …'
-                : 'Strichcode oder QR-Code ins Bild halten'}
-            </p>
           )}
           <a className="capture-side" href={hrefFor('suchen')}>
             <Icon name="search" size={26} />
             Suchen
           </a>
         </div>
-        <p className="error" role="status">
+        <p className="error" role="alert">
           {error}
         </p>
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickFile} />
-        {TestPhotos && mode === 'foto' && (
+        <input ref={galleryRef} type="file" accept="image/*" hidden onChange={pickFile} />
+        <input
+          ref={cameraAppRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          hidden
+          onChange={pickFile}
+        />
+        {TestPhotos && (
           <Suspense>
-            <TestPhotos onPick={(photo) => void handleImage(photo)} />
+            <TestPhotos kind={mode} onPick={(photo) => void handleImage(photo)} />
           </Suspense>
         )}
       </div>
@@ -233,6 +246,18 @@ export function CaptureScreen() {
             Ähnliches suchen
           </a>
           <button type="button" className="text-button" onClick={resumeScan}>
+            Nochmals scannen
+          </button>
+        </Sheet>
+      )}
+      {scan.state === 'other' && (
+        <Sheet label="Keine Produktnummer" onClose={resumeScan}>
+          <h2>Keine Produktnummer</h2>
+          <p className="hint">
+            Dieser Code führt nur auf eine Webseite. Scan den Strichcode mit der Nummer darunter, er
+            ist meistens hinten auf der Packung.
+          </p>
+          <button type="button" className="button" onClick={resumeScan}>
             Nochmals scannen
           </button>
         </Sheet>

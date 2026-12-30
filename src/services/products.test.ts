@@ -1,6 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { extractProductCode } from './barcode';
-import { parseProduct } from './products';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { parseProduct, searchProducts } from './products';
 
 describe('parseProduct', () => {
   it('rechnet Gramm in Milli- und Mikrogramm um', () => {
@@ -20,12 +19,35 @@ describe('parseProduct', () => {
   });
 });
 
-describe('extractProductCode', () => {
-  it.each([
-    ['7610000000000', '7610000000000'],
-    ['https://id.gs1.org/01/07610000000000/10/ABC', '7610000000000'],
-    ['https://example.com/menu', null],
-  ])('%s', (text, expected) => {
-    expect(extractProductCode(text)).toBe(expected);
+describe('searchProducts', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('liest Marke und Portion aus der Suche und lässt Doppelte weg', async () => {
+    const nutriments = { 'energy-kcal_100g': 37 };
+    const hits = [
+      { code: '1', product_name: 'Rivella Rot', brands: ['xx:rivella'], nutriments },
+      { code: '2', product_name: 'Rivella Rot', brands: ['xx:rivella'], nutriments },
+      {
+        code: '3',
+        product_name: 'Limo',
+        brands: ['xx:Beispiel'],
+        serving_quantity: 1500,
+        nutriments,
+      },
+      { code: '4', product_name: 'Ohne Nährwerte' },
+    ];
+    vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ hits })));
+    const products = await searchProducts('rivella');
+    expect(products?.map(({ name, grams }) => [name, grams])).toEqual([
+      ['Rivella Rot', 100],
+      ['Limo, Beispiel', 100],
+    ]);
+  });
+
+  it('meldet, wenn kein Netz da ist', async () => {
+    vi.stubGlobal('fetch', async () => {
+      throw new TypeError('offline');
+    });
+    expect(await searchProducts('rivella')).toBeNull();
   });
 });

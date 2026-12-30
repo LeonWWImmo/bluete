@@ -1,7 +1,10 @@
 import { mapValues, type NutrientTotals, type NutrientValues, type ValueKey } from './nutrients';
 
-/** Zahl für Lebensmittel aus der Datenbank, "ean:…" für gescannte Produkte. */
-export type FoodId = number | `ean:${string}`;
+/**
+ * Zahl für die Schweizer Datenbank, "bls:…" für den Bundeslebensmittelschlüssel, "rez:…" für
+ * berechnete Gerichte und "ean:…" für Markenprodukte.
+ */
+export type FoodId = number | `ean:${string}` | `bls:${string}` | `rez:${string}`;
 
 /**
  * Die Nährwerte werden mitgespeichert. So bleiben alte Tage gleich,

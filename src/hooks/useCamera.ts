@@ -1,35 +1,105 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  applySettings,
+  capabilitiesOf,
+  focusOn,
+  prepareTrack,
+  sortRearCameras,
+  startsUltraWide,
+} from '../services/camera';
 
 export type CameraState = 'starting' | 'ready' | 'unavailable';
 
+/** Die gewählte Kamera gilt auch beim nächsten Mal. */
+const CAMERA_KEY = 'kamera';
+const SIZE = { width: { ideal: 1920 }, height: { ideal: 1440 } };
+
+const readChoice = () => {
+  try {
+    return localStorage.getItem(CAMERA_KEY);
+  } catch {
+    return null;
+  }
+};
+const saveChoice = (id: string) => {
+  try {
+    localStorage.setItem(CAMERA_KEY, id);
+  } catch {
+    // Ohne Speicher wählt die App jedes Mal neu.
+  }
+};
+
+const openCamera = (video: MediaTrackConstraints) =>
+  navigator.mediaDevices.getUserMedia({ video: { ...video, ...SIZE }, audio: false });
+const stopStream = (stream: MediaStream | undefined) =>
+  stream?.getTracks().forEach((track) => track.stop());
+
+async function openRearCamera(): Promise<{ stream: MediaStream; cameras: string[] }> {
+  const choice = readChoice();
+  let stream = choice
+    ? await openCamera({ deviceId: { exact: choice } }).catch(() => undefined)
+    : undefined;
+  stream ??= await openCamera({ facingMode: 'environment' });
+  const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+  const inputs = devices.filter(({ kind }) => kind === 'videoinput');
+  const rear = sortRearCameras(inputs);
+  // Am Computer gibt es keine Rückkamera, dort stehen alle zur Wahl.
+  const cameras = (rear.length > 0 ? rear : inputs).map(({ deviceId }) => deviceId);
+  const best = rear.at(0)?.deviceId;
+  if (!choice && best && best !== stream.getVideoTracks()[0].getSettings().deviceId) {
+    // Zwei Kameras gleichzeitig erlaubt kein Handy, darum erst freigeben.
+    stopStream(stream);
+    stream = await openCamera({ deviceId: { exact: best } }).catch(() => undefined);
+    const track = stream?.getVideoTracks()[0];
+    if (track && startsUltraWide(track.label) && !capabilitiesOf(track).zoom) {
+      stopStream(stream);
+      stream = undefined;
+    }
+    stream ??= await openCamera({ facingMode: 'environment' });
+  }
+  return { stream, cameras };
+}
+
 /** Rückkamera als Livebild. Gibt sie beim Verlassen und im Hintergrund wieder frei. */
-export function useCamera() {
+export function useCamera(forCode: boolean) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const trackRef = useRef<MediaStreamTrack | null>(null);
+  const forCodeRef = useRef(forCode);
   const [state, setState] = useState<CameraState>('starting');
+  const [cameras, setCameras] = useState<string[]>([]);
+  const [hasTorch, setHasTorch] = useState(false);
+  const [torch, setTorch] = useState(false);
+  /** Erhöhen startet die Kamera neu. */
+  const [session, setSession] = useState(0);
 
   useEffect(() => {
     let stream: MediaStream | undefined;
     let active = true;
 
     const stop = () => {
-      stream?.getTracks().forEach((track) => track.stop());
+      stopStream(stream);
       stream = undefined;
+      trackRef.current = null;
+      setTorch(false);
     };
     const start = async () => {
       try {
-        const next = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1440 } },
-          audio: false,
-        });
-        stream = next;
+        const opened = await openRearCamera();
+        stream = opened.stream;
         const video = videoRef.current;
         if (!active || !video) {
           stop();
           return;
         }
-        video.srcObject = next;
+        const [track] = stream.getVideoTracks();
+        trackRef.current = track;
+        video.srcObject = stream;
         await video.play();
-        if (active) setState('ready');
+        if (!active) return;
+        void prepareTrack(track, forCodeRef.current);
+        setCameras(opened.cameras);
+        setHasTorch(Boolean(capabilitiesOf(track).torch));
+        setState('ready');
       } catch {
         if (active) setState('unavailable');
       }
@@ -46,9 +116,38 @@ export function useCamera() {
       stop();
       document.removeEventListener('visibilitychange', onVisibility);
     };
+  }, [session]);
+
+  useEffect(() => {
+    forCodeRef.current = forCode;
+    if (trackRef.current) void prepareTrack(trackRef.current, forCode);
+  }, [forCode]);
+
+  const focus = useCallback(async (point: { x: number; y: number }) => {
+    if (trackRef.current) await focusOn(trackRef.current, point);
   }, []);
 
-  return { videoRef, state };
+  const toggleTorch = async () => {
+    if (trackRef.current && (await applySettings(trackRef.current, { torch: !torch }))) {
+      setTorch(!torch);
+    }
+  };
+
+  const switchCamera = () => {
+    const current = trackRef.current?.getSettings().deviceId ?? '';
+    const next = cameras[(cameras.indexOf(current) + 1) % cameras.length];
+    saveChoice(next);
+    setSession((count) => count + 1);
+  };
+
+  return {
+    videoRef,
+    state,
+    focus,
+    torch,
+    toggleTorch: hasTorch ? toggleTorch : null,
+    switchCamera: cameras.length > 1 ? switchCamera : null,
+  };
 }
 
 export function grabFrame(video: HTMLVideoElement): Promise<Blob> {

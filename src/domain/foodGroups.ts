@@ -1,4 +1,4 @@
-import { findFood, normalizeText, splitName, toMealItem } from './foods';
+import { categoryOf, findFood, normalizeText, splitName, toMealItem } from './foods';
 import { shareOf, sumItems, type FoodId, type Meal, type MealItem } from './meals';
 import { LIMIT_KEYS, type NutrientTotals, type ValueKey } from './nutrients';
 
@@ -318,8 +318,7 @@ const ANIMAL =
 /** Ordnet eigene Mahlzeiten ein, damit Vorschläge zur Ernährung passen. */
 export function originOf(items: readonly { foodId: FoodId; name: string }[]): FoodOrigin {
   const names = items.map(({ foodId, name }) => {
-    const category = findFood(foodId)?.category ?? '';
-    return normalizeText(`${splitName(name).name} ${category}`);
+    return normalizeText(`${splitName(name).name} ${categoryOf(foodId)}`);
   });
   const vegan = (name: string) => /alternative|vegan|soja|hafergetrank|mandelgetrank/.test(name);
   const has = (pattern: RegExp) => names.some((name) => !vegan(name) && pattern.test(name));

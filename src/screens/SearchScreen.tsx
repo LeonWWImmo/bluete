@@ -2,13 +2,17 @@ import { useDeferredValue, useState } from 'react';
 import { db } from '../data/db';
 import { createMeal, updateMeal } from '../data/repository';
 import { timeOnDay } from '../domain/days';
-import { searchFoods, splitName, toMealItem, type Food } from '../domain/foods';
+import { toMealItem } from '../domain/foods';
 import { sumItems, titleFromItems, type MealItem } from '../domain/meals';
+import { useFoodCatalog } from '../hooks/useFoodCatalog';
 import { goBack, redirect } from '../router';
 import { BackButton, GramsInput } from '../ui/controls';
 import { formatNumber } from '../ui/format';
 import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
+import { BrandSearch } from './search/BrandSearch';
+import { Browse } from './search/Browse';
+import { FoodRow } from './search/FoodRow';
 
 async function addToMeal(mealId: string, item: MealItem) {
   const meal = await db.meals.get(mealId);
@@ -23,19 +27,6 @@ async function addToMeal(mealId: string, item: MealItem) {
   });
 }
 
-function Result({ food, onChoose }: { food: Food; onChoose: () => void }) {
-  const { name, details } = splitName(food.name);
-  return (
-    <button type="button" onClick={onChoose}>
-      <b>
-        {name}
-        {details && <small>{details}</small>}
-      </b>
-      <span>{formatNumber(food.per100.kcal ?? 0)} kcal pro 100 g</span>
-    </button>
-  );
-}
-
 interface SearchScreenProps {
   /** Ergänzt eine Zutat. Ohne Angabe entsteht eine neue Mahlzeit. */
   mealId?: string;
@@ -47,7 +38,9 @@ export function SearchScreen({ mealId, day }: SearchScreenProps) {
   const [query, setQuery] = useState('');
   const [chosen, setChosen] = useState<MealItem | null>(null);
   const deferredQuery = useDeferredValue(query);
-  const results = searchFoods(deferredQuery);
+  const { foods, search } = useFoodCatalog();
+  const text = deferredQuery.trim();
+  const results = search(text);
 
   const save = async (item: MealItem) => {
     if (mealId) {
@@ -82,19 +75,27 @@ export function SearchScreen({ mealId, day }: SearchScreenProps) {
         </label>
       </header>
 
-      {!deferredQuery.trim() && (
-        <p className="empty">Über 1200 Lebensmittel und Gerichte, auch ohne Netz.</p>
+      {text ? (
+        <>
+          {results.length === 0 && (
+            <p className="empty">Nichts gefunden. Versuch es mit einem allgemeineren Wort.</p>
+          )}
+          <ul className="results">
+            {results.map((food) => (
+              <li key={food.id}>
+                <FoodRow
+                  name={food.name}
+                  kcal={food.per100.kcal}
+                  onChoose={() => setChosen(toMealItem(food))}
+                />
+              </li>
+            ))}
+          </ul>
+          <BrandSearch key={text} query={text} onChoose={setChosen} />
+        </>
+      ) : (
+        <Browse foods={foods} onChoose={setChosen} />
       )}
-      {deferredQuery.trim() && results.length === 0 && (
-        <p className="empty">Nichts gefunden. Versuch es mit einem allgemeineren Wort.</p>
-      )}
-      <ul className="results">
-        {results.map((food) => (
-          <li key={food.id}>
-            <Result food={food} onChoose={() => setChosen(toMealItem(food))} />
-          </li>
-        ))}
-      </ul>
 
       {chosen && (
         <Sheet label={chosen.name} onClose={() => setChosen(null)}>

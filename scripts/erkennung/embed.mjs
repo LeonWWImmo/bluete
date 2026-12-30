@@ -3,7 +3,8 @@
  * Aufruf: node scripts/erkennung/embed.mjs <modell> <genauigkeit> <gerät> <datei.parquet> [höchstzahl]
  * Gerät: cpu oder dml0, dml1 … für die Grafikkarten unter Windows.
  */
-import { writeFile } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
+import { rm, writeFile } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import {
   AutoModel,
@@ -18,7 +19,10 @@ import { MODELS } from './models.mjs';
 
 const [, , modelName, dtype, device, file, limit = Infinity] = process.argv;
 const config = MODELS[modelName];
-const BATCH = device === 'cpu' ? 8 : 32;
+/** Grössere Stapel dauern der Grafikkarte zu lange, dann bricht Windows sie ab. */
+const BATCH = device === 'cpu' ? 8 : 16;
+/** So oft wird gesichert, damit ein Abbruch nicht alles kostet. */
+const SAVE_EVERY = 60;
 
 async function toPixels(bytes) {
   const { size, mean, std } = config;
@@ -46,12 +50,32 @@ const execution = device.startsWith('dml')
       session_options: { executionProviders: [{ name: 'dml', deviceId: Number(device.slice(3)) }] },
     }
   : { device: 'cpu' };
-const model = await Loader.from_pretrained(config.id, { dtype, ...execution });
+/** Das 4-Bit-Modell läuft auf der Grafikkarte mit entpackten Gewichten, siehe entpacken.mjs. */
+const weights =
+  dtype === 'q4' && execution.device === 'dml'
+    ? { dtype: 'fp16', model_file_name: 'vision_model_q4-entpackt' }
+    : { dtype };
+const model = await Loader.from_pretrained(config.id, { ...weights, ...execution });
 const buffer = await asyncBufferFromFile(file);
 const metadata = await parquetMetadataAsync(buffer);
 const total = Math.min(Number(metadata.num_rows), Number(limit));
+const out = join(dirname(file), `${basename(file, '.parquet')}.${modelName}-${dtype}`);
+
 const vectors = [];
 const rows = [];
+if (existsSync(`${out}.teil.json`)) {
+  rows.push(...JSON.parse(readFileSync(`${out}.teil.json`, 'utf8')));
+  vectors.push(readFileSync(`${out}.teil.bin`));
+}
+const resumed = rows.length;
+
+async function save(name) {
+  await writeFile(`${name}.bin`, Buffer.concat(vectors));
+  await writeFile(
+    `${name}.json`,
+    JSON.stringify(rows, (_, value) => (typeof value === 'bigint' ? Number(value) : value)),
+  );
+}
 const started = Date.now();
 
 /** Liest ganze Blöcke, sonst würde derselbe Block für jeden Stapel neu entpackt. */
@@ -60,12 +84,16 @@ async function* batches() {
   for (const group of metadata.row_groups) {
     const end = Math.min(total, start + Number(group.num_rows));
     if (start >= end) return;
+    if (end <= resumed) {
+      start = end;
+      continue;
+    }
     const entries = await parquetReadObjects({
       file: buffer,
       metadata,
       compressors,
       utf8: false,
-      rowStart: start,
+      rowStart: Math.max(start, resumed),
       rowEnd: end,
     });
     for (let i = 0; i < entries.length; i += BATCH) {
@@ -90,17 +118,16 @@ for (;;) {
   const output = await model({
     pixel_values: new Tensor('float32', data, [pixels.length, 3, config.size, config.size]),
   });
-  vectors.push(Float32Array.from((output.image_embeds ?? output.pooler_output).data));
+  vectors.push(
+    Buffer.from(Float32Array.from((output.image_embeds ?? output.pooler_output).data).buffer),
+  );
   rows.push(...labels);
-  if ((vectors.length - 1) % 40 === 0) {
-    const speed = (rows.length * 1000) / (Date.now() - started);
+  if (vectors.length % SAVE_EVERY === 0) {
+    await save(`${out}.teil`);
+    const speed = ((rows.length - resumed) * 1000) / (Date.now() - started);
     console.log(`${rows.length}/${total}, ${speed.toFixed(0)} Bilder/s`);
   }
 }
-const out = join(dirname(file), `${basename(file, '.parquet')}.${modelName}-${dtype}`);
-await writeFile(`${out}.bin`, Buffer.concat(vectors.map((v) => Buffer.from(v.buffer))));
-await writeFile(
-  `${out}.json`,
-  JSON.stringify(rows, (_, v) => (typeof v === 'bigint' ? Number(v) : v)),
-);
+await save(out);
+await Promise.all(['bin', 'json'].map((type) => rm(`${out}.teil.${type}`, { force: true })));
 console.log(`fertig: ${rows.length}`);
