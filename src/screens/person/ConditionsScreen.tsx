@@ -44,16 +44,24 @@ function Switch({ label, hint, checked, onChange }: SwitchProps) {
 }
 
 function AvoidSection() {
-  const { avoid = [], dislikes = [] } = usePerson().profile;
+  const { profile } = usePerson();
+  // Eigener Stand: Die Auswahl reagiert sofort, auch wenn das Speichern einen Moment dauert.
+  const [avoid, setAvoid] = useState(profile.avoid ?? []);
+  const [dislikes, setDislikes] = useState(profile.dislikes ?? []);
   const [text, setText] = useState('');
-  const toggle = (id: AvoidId) =>
-    void changeProfile({
-      avoid: avoid.includes(id) ? avoid.filter((entry) => entry !== id) : [...avoid, id],
-    });
+  const toggle = (id: AvoidId) => {
+    const next = avoid.includes(id) ? avoid.filter((entry) => entry !== id) : [...avoid, id];
+    setAvoid(next);
+    void changeProfile({ avoid: next });
+  };
+  const saveDislikes = (next: string[]) => {
+    setDislikes(next);
+    void changeProfile({ dislikes: next });
+  };
   const add = (event: FormEvent) => {
     event.preventDefault();
     const word = text.trim();
-    if (word && !dislikes.includes(word)) void changeProfile({ dislikes: [...dislikes, word] });
+    if (word && !dislikes.includes(word)) saveDislikes([...dislikes, word]);
     setText('');
   };
   return (
@@ -76,9 +84,7 @@ function AvoidSection() {
             type="button"
             aria-pressed="true"
             aria-label={`${word} entfernen`}
-            onClick={() =>
-              void changeProfile({ dislikes: dislikes.filter((entry) => entry !== word) })
-            }
+            onClick={() => saveDislikes(dislikes.filter((entry) => entry !== word))}
           >
             {word} ×
           </button>

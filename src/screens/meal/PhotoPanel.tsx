@@ -33,8 +33,8 @@ export function PhotoPanel({ meal }: { meal: Meal }) {
       )}
       {recognition.state === 'not-installed' && (
         <>
-          <p>Dein Handy kann Essen selbst erkennen, kostenlos und ohne Netz.</p>
-          <ModelInstaller onInstalled={recognition.retry} />
+          <p>Sobald die Fotoerkennung geladen ist, geht es hier von selbst weiter.</p>
+          <ModelInstaller />
         </>
       )}
       {known && title !== known.title && (

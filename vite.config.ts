@@ -1,9 +1,15 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import basicSsl from '@vitejs/plugin-basic-ssl';
 import react from '@vitejs/plugin-react';
-import { VitePWA } from 'vite-plugin-pwa';
+import type { Plugin } from 'vite';
+import { VitePWA, type VitePWAOptions } from 'vite-plugin-pwa';
 import { defineConfig } from 'vitest/config';
 import packageJson from './package.json' with { type: 'json' };
 import { showPhoneCode } from './scripts/handy.ts';
+
+type ManifestTransform = NonNullable<VitePWAOptions['workbox']['manifestTransforms']>[number];
 
 const screenshot = (name: string, label: string) => ({
   src: `bilder/${name}.png`,
@@ -13,12 +19,33 @@ const screenshot = (name: string, label: string) => ({
   label,
 });
 
+let outDir = 'dist';
+const rememberOutDir: Plugin = {
+  name: 'ausgabeordner-merken',
+  configResolved(config) {
+    outDir = config.build.outDir;
+  },
+};
+
+/**
+ * Prüfsumme für die Startseite. Direkt nach dem Veröffentlichen liefert GitHub kurz noch die alte
+ * aus. Ohne Prüfung bliebe sie im Speicher, und die App fände nach dem Update ihre Dateien nicht.
+ */
+const withPageChecksum: ManifestTransform = (entries) => ({
+  manifest: entries.map((entry) => {
+    if (!entry.url.endsWith('.html')) return entry;
+    const hash = createHash('sha256').update(readFileSync(join(outDir, entry.url)));
+    return { ...entry, integrity: `sha256-${hash.digest('base64')}` };
+  }),
+});
+
 export default defineConfig(({ mode, command }) => ({
   // Relativ, damit derselbe Build unter jeder Adresse läuft, auch unter github.io/bluete/.
   base: command === 'build' ? './' : '/',
   define: { __APP_VERSION__: JSON.stringify(packageJson.version) },
   plugins: [
     react(),
+    rememberOutDir,
     // Handys geben die Kamera nur über HTTPS frei.
     mode === 'handy' && [basicSsl(), showPhoneCode()],
     VitePWA({
@@ -53,9 +80,11 @@ export default defineConfig(({ mode, command }) => ({
       workbox: {
         // Schon der erste Besuch reicht, damit die App ohne Netz geht.
         clientsClaim: true,
+        importScripts: ['sw-rettung.js'],
+        manifestTransforms: [withPageChecksum],
         globPatterns: ['**/*.{js,css,html,woff2,png,svg}', 'wasm/zxing_reader.wasm'],
         // Das Offline-Modell verwaltet src/services/offlineModel.ts selbst.
-        globIgnores: ['models/**', 'ocr/**', 'bilder/**', 'wasm/ort-*', 'assets/ort-*'],
+        globIgnores: ['models/**', 'ocr/**', 'bilder/**', 'wasm/ort-*', 'assets/ort-*', 'sw-*.js'],
         // Die Texterkennung lädt beim ersten Rezept und geht danach ohne Netz.
         runtimeCaching: [
           {

@@ -2,6 +2,15 @@
 
 Die App aktualisiert sich von selbst. Die eigene Version steht unter «Dein Bedarf», «App».
 
+## 1.3.0 (31. Dezember 2026)
+
+- Behoben: Nach einem Update blieb der Bildschirm grün. Betroffene Handys richten sich beim nächsten Öffnen mit Netz selbst wieder ein, die Einträge bleiben
+- Keine grünen Balken mehr: Die Leisten oben und unten haben die Farbe der aktuellen Seite
+- Unverträglichkeiten reagieren sofort, auch bei schnellem Tippen
+- Die Fotoerkennung lädt von selbst und macht nach einem Unterbruch dort weiter
+- Knöpfe zeigen sofort, dass der Finger getroffen hat
+- Ist der Handyspeicher voll, meldet die App das überall
+
 ## 1.2.0 (31. Dezember 2026)
 
 - Aufgeräumt: Erklärungen und Quellen stehen zugeklappt unter «Mehr Infos» am Ende der Seite

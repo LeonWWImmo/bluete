@@ -15,9 +15,59 @@
       content="Essen fotografieren, Nährstoffe verstehen. Gratis, ohne Konto, alles bleibt auf dem Handy."
     />
     <title>Blüte</title>
+    <style>
+      .start-help {
+        padding: 96px 24px;
+        background: #12382c;
+        color: #fdf1ea;
+        font:
+          17px/1.5 system-ui,
+          sans-serif;
+      }
+      .start-help button {
+        margin-top: 24px;
+        padding: 14px 24px;
+        border: 0;
+        border-radius: 27px;
+        background: #fdf1ea;
+        color: #12382c;
+        font: inherit;
+        font-weight: 600;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <script>
+      // Fehlt eine Programmdatei, richtet sich die App einmal neu ein, statt leer zu bleiben.
+      // Einträge und Fotoerkennung liegen woanders und bleiben unberührt.
+      window.addEventListener(
+        'error',
+        async ({ target }) => {
+          if (!(target instanceof HTMLScriptElement)) return;
+          if (navigator.onLine && !sessionStorage.getItem('neu-eingerichtet')) {
+            sessionStorage.setItem('neu-eingerichtet', 'ja');
+            const workers = (await navigator.serviceWorker?.getRegistrations()) ?? [];
+            await Promise.all(workers.map((worker) => worker.unregister()));
+            const names = (await caches.keys()).filter((name) => name.startsWith('workbox-'));
+            await Promise.all(names.map((name) => caches.delete(name)));
+            await fetch('./', { cache: 'reload' }).catch(() => undefined);
+            location.reload();
+            return;
+          }
+          document.getElementById('root').innerHTML = `
+            <main class="start-help">
+              <h1>Gleich geht es weiter</h1>
+              <p>Die neue Version ist noch nicht ganz da. Deine Einträge sind sicher.
+                Prüf das Netz und versuch es in ein paar Minuten nochmals.</p>
+              <button type="button" onclick="sessionStorage.clear(); location.reload()">
+                Nochmals versuchen
+              </button>
+            </main>`;
+        },
+        true,
+      );
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

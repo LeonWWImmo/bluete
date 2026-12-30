@@ -141,6 +141,7 @@ test('Ergänzungsmittel zählt mit und warnt über der Obergrenze', async ({ pag
   await page.getByLabel('Menge pro Tag').fill('20');
   await page.locator('dialog').getByRole('button', { name: 'Hinzufügen' }).click();
   await expect(page.getByRole('button', { name: 'Vitamin D absetzen' })).toBeVisible();
+  await expect(page.locator('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
   await page.getByLabel('Menge pro Tag').fill('90');
   await expect(page.getByText(/^Zusammen mit dem, was du schon nimmst, über der/)).toBeVisible();

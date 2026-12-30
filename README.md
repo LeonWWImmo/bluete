@@ -41,7 +41,8 @@ Die Einträge bleiben erhalten. Was sich geändert hat, steht in der [Änderungs
 
 1. **Einrichten.** Grösse, Gewicht, Alter, Aktivität und Ziel einstellen. Daraus rechnet die App den
    Tagesbedarf.
-2. **Fotoerkennung laden** (einmalig 78 MB, am besten im WLAN). Die App fragt beim ersten Foto danach.
+2. **Kurz im WLAN offen lassen.** Die Fotoerkennung (einmalig 78 MB) lädt von selbst. Nach einem
+   Unterbruch macht sie dort weiter.
 3. **Essen eintragen** über den Kamera-Knopf in der Mitte: fotografieren, ein Bild aus der Galerie
    nehmen, den Strichcode scannen oder suchen. Bei Fotos kurz prüfen, was erkannt wurde, und die Menge
    anpassen.

@@ -33,8 +33,13 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+html {
+  background: var(--bars, var(--green));
+}
+
 body {
-  background: var(--green);
+  background: var(--bars, var(--green));
+  overscroll-behavior: none;
   color: var(--green);
   font-family: 'Figtree Variable', system-ui, sans-serif;
   font-size: 16px;
@@ -79,6 +84,13 @@ input {
 button {
   cursor: pointer;
   touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Sofort sichtbar, dass der Finger getroffen hat */
+button:active:not(:disabled) {
+  opacity: 0.7;
 }
 
 button:disabled {

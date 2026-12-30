@@ -29,6 +29,7 @@ import { ShoppingScreen } from './screens/ShoppingScreen';
 import { TodayScreen } from './screens/TodayScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { keepStorage } from './services/backupFile';
+import { watchOfflineModel } from './services/offlineModel';
 import { watchQueue } from './services/queue';
 import { Nav } from './ui/Nav';
 import { Toast } from './ui/Toast';
@@ -104,7 +105,9 @@ export function App() {
   useEffect(watchQueue, []);
   const hasProfile = Boolean(profile);
   useEffect(() => {
-    if (hasProfile) void keepStorage();
+    if (!hasProfile) return;
+    void keepStorage();
+    return watchOfflineModel();
   }, [hasProfile]);
   return (
     <div className="device">
