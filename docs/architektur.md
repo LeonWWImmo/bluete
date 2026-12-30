@@ -35,6 +35,17 @@ Der Bildteil von CLIP läuft per WebAssembly auf dem Gerät. Die Textvektoren de
 `data/catalog.mjs` sind vorberechnet. Der Bildvektor wird beim Foto gespeichert. Ist ein neues Foto
 einem alten sehr ähnlich, erscheint die eigene frühere Mahlzeit zuerst.
 
+## Körper und Blutwerte
+
+- `health.ts` bildet den Schnitt der letzten höchstens sieben vollständigen Tage. Vollständig heisst:
+  mindestens die Hälfte des Kalorienziels ist eingetragen. Der laufende Tag zählt nicht.
+- Ist ein Nährwert für weniger als 70 % der Kalorien bekannt, sagt die App «unklar» statt «zu wenig».
+- `bloodMarkers.ts` enthält je Blutwert Einheiten, Umrechnung und Bereiche. Bei Werten, die vom
+  Messverfahren abhängen, geht der Bereich des eigenen Labors vor.
+- Unter 18 Jahren ordnet die App Blutwerte nicht nach Leitlinien für Erwachsene ein.
+- Die App stellt keine Diagnose. Auffällige Werte verweisen an eine Ärztin oder einen Arzt.
+- Präparate zählen an jedem Tag zwischen Beginn und Absetzen mit und warnen über der Obergrenze.
+
 ## Entscheidungen
 
 - **Nährwerte werden in der Mahlzeit mitgespeichert.** Alte Tage ändern sich nicht, wenn die

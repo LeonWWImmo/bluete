@@ -108,9 +108,96 @@ test('Mahlzeit löschen und nochmals eintragen', async ({ page }) => {
   await expect(rows).toHaveCount(1);
 });
 
+const mealsFor = async (page: Page, day: string, query: string, grams: string) => {
+  await page.goto(`/#/suchen/${day}`);
+  await page.getByRole('searchbox').fill(query);
+  await page.locator('.results button').first().click();
+  await page.getByRole('spinbutton').fill(grams);
+  await page.getByRole('button', { name: 'Eintragen' }).click();
+  await expect(mealName(page)).toBeVisible();
+};
+
+test('Körper: gestriges Essen, Präparat und Hormone', async ({ page }) => {
+  await start(page);
+  await page.goto('/#/koerper');
+  await expect(page.getByText('Sobald ein ganzer Tag eingetragen ist')).toBeVisible();
+
+  const yesterday = await page.evaluate(() => {
+    const date = new Date();
+    date.setDate(date.getDate() - 1);
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  });
+  await mealsFor(page, yesterday, 'mandel', '400');
+  await page.goto('/#/koerper');
+  await expect(page.getByText('Schnitt aus einem vollständigen Tag')).toBeVisible();
+  await page.getByRole('link', { name: /^Schilddrüse/ }).click();
+  await expect(page.locator('.checks li').filter({ hasText: 'Jod' })).toContainText('zu wenig');
+  await page.getByRole('button', { name: 'Zurück' }).click();
+
+  await page.getByRole('button', { name: 'Hinzufügen' }).click();
+  await page.getByLabel('Menge pro Tag').fill('120');
+  await expect(page.getByText('Über der Obergrenze von 100 µg')).toBeVisible();
+  await page.getByLabel('Menge pro Tag').fill('20');
+  await page.locator('dialog').getByRole('button', { name: 'Hinzufügen' }).click();
+  await expect(page.getByRole('button', { name: 'Vitamin D absetzen' })).toBeVisible();
+  await page.goto('/#/heute');
+  await expect(page.getByRole('button', { name: /Vitamin D, 100/ })).toBeVisible();
+});
+
+test('Blutwert eintragen, falsche Einheit bemerken, korrigieren, löschen', async ({ page }) => {
+  await start(page);
+  await page.goto('/#/blutwerte');
+  await page.getByRole('link', { name: /^TSH/ }).click();
+  const value = page.getByRole('textbox', { name: /^Wert/ });
+  const save = page.getByRole('button', { name: 'Speichern' });
+  await value.fill('5000');
+  await save.click();
+  await expect(page.getByRole('alert')).toContainText('Stimmt die Einheit?');
+  await value.fill('5,2');
+  await save.click();
+  await expect(page.getByText('Leicht erhöht')).toBeVisible();
+
+  await page.locator('.entries button').first().click();
+  await value.fill('2.1');
+  await save.click();
+  await expect(page.getByText('Die Schilddrüse arbeitet normal')).toBeVisible();
+  await page.getByRole('button', { name: /^Wert vom/ }).click();
+  await page.getByRole('button', { name: 'Löschen', exact: true }).click();
+  await expect(value).toBeVisible();
+});
+
+test('Kaputte Adresse hält die App nicht an', async ({ page }) => {
+  await start(page);
+  await page.goto('/#/koerper/%E0%A4%A');
+  await expect(page.getByRole('heading', { name: 'Körper' })).toBeVisible();
+});
+
+test('Mengenfeld lässt sich leeren und neu tippen', async ({ page }) => {
+  await start(page);
+  await page.goto('/#/suchen');
+  await page.getByRole('searchbox').fill('mandel');
+  await page.locator('.results button').first().click();
+  const grams = page.getByRole('spinbutton');
+  await grams.click();
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('250');
+  await expect(grams).toHaveValue('250');
+});
+
 test('Kein Bildschirm lässt sich seitlich verschieben', async ({ page }) => {
   await start(page);
-  for (const screen of ['heute', 'essen', 'aufnehmen', 'suchen', 'garten', 'bedarf']) {
+  for (const screen of [
+    'heute',
+    'essen',
+    'aufnehmen',
+    'suchen',
+    'garten',
+    'bedarf',
+    'koerper',
+    'koerper/sexualhormone',
+    'blutwerte',
+    'blutwert/tsh',
+  ]) {
     await page.goto(`/#/${screen}`);
     const overflow = await page
       .locator('.screen')

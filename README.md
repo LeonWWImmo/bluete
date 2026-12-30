@@ -3,6 +3,10 @@
 Private Ernährungs-App für iPhone und Android. Essen fotografieren, Code scannen oder suchen, und
 eine Blüte zeigt, wie gut der Tagesbedarf an zwölf Vitaminen und Mineralstoffen gedeckt ist.
 
+Unter «Körper» zeigt die App, wie das Essen der letzten sieben vollständigen Tage zu zehn Themen passt,
+darunter Hormone, Blutbildung, Blutfette und Blutzucker. Eigene Blutwerte und Präparate lassen sich
+eintragen, die App ordnet sie nach Leitlinien oder nach dem Bereich des eigenen Labors ein.
+
 Die App ist eine Web-App (PWA): Sie wird im Browser geöffnet und auf den Startbildschirm gelegt.
 Alle Daten liegen auf dem Gerät.
 
@@ -61,6 +65,10 @@ Mehr zum Aufbau: [docs/architektur.md](docs/architektur.md)
   Veterinärwesen, [naehrwertdaten.ch](https://naehrwertdaten.ch)
 - Verpackte Produkte: [Open Food Facts](https://world.openfoodfacts.org) (ODbL)
 - Tagesbedarf: Referenzwerte der DGE/ÖGE, Kalorien nach Mifflin-St Jeor
+- Salz und gesättigte Fette: WHO. Obergrenzen für Präparate: EFSA
+- Wirkung der Nährstoffe: zugelassene Aussagen nach Verordnung (EU) 432/2012
+- Blutwerte: mediX, EEK/BAG, AGLA, ESC/EAS, SGED, EAU, EASL, gesundheit.gv.at. Die Bereiche und ihre
+  Quelle stehen in `src/domain/bloodMarkers.ts`
 - Offline-Modell: CLIP ViT-B/32, ONNX-Fassung von Xenova
 - Testfotos: [testfotos/QUELLEN.md](testfotos/QUELLEN.md)
 
