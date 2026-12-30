@@ -3,12 +3,15 @@ import {
   applySettings,
   capabilitiesOf,
   focusOn,
+  hasFixedFocus,
   prepareTrack,
+  problemOf,
   sortRearCameras,
   startsUltraWide,
+  type CameraProblem,
 } from '../services/camera';
 
-export type CameraState = 'starting' | 'ready' | 'unavailable';
+export type CameraState = 'starting' | 'ready' | CameraProblem;
 
 /** Die gewählte Kamera gilt auch beim nächsten Mal. */
 const CAMERA_KEY = 'kamera';
@@ -67,6 +70,7 @@ export function useCamera(forCode: boolean) {
   const forCodeRef = useRef(forCode);
   const [state, setState] = useState<CameraState>('starting');
   const [cameras, setCameras] = useState<string[]>([]);
+  const [isFixedFocus, setIsFixedFocus] = useState(false);
   const [hasTorch, setHasTorch] = useState(false);
   const [torch, setTorch] = useState(false);
   /** Erhöhen startet die Kamera neu. */
@@ -97,11 +101,12 @@ export function useCamera(forCode: boolean) {
         await video.play();
         if (!active) return;
         void prepareTrack(track, forCodeRef.current);
+        setIsFixedFocus(hasFixedFocus(track));
         setCameras(opened.cameras);
         setHasTorch(Boolean(capabilitiesOf(track).torch));
         setState('ready');
-      } catch {
-        if (active) setState('unavailable');
+      } catch (error) {
+        if (active) setState(problemOf(error));
       }
     };
     const onVisibility = () => {
@@ -133,16 +138,23 @@ export function useCamera(forCode: boolean) {
     }
   };
 
+  const restart = () => {
+    setState('starting');
+    setSession((count) => count + 1);
+  };
+
   const switchCamera = () => {
     const current = trackRef.current?.getSettings().deviceId ?? '';
     const next = cameras[(cameras.indexOf(current) + 1) % cameras.length];
     saveChoice(next);
-    setSession((count) => count + 1);
+    restart();
   };
 
   return {
     videoRef,
     state,
+    isFixedFocus,
+    restart,
     focus,
     torch,
     toggleTorch: hasTorch ? toggleTorch : null,

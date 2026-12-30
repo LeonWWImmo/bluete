@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { focusOn, prepareTrack, sortRearCameras } from './camera';
+import { focusOn, hasFixedFocus, prepareTrack, problemOf, sortRearCameras } from './camera';
 
 const labels = (...names: string[]) =>
   sortRearCameras(names.map((label) => ({ label }))).map(({ label }) => label);
@@ -58,5 +58,31 @@ describe('Scharfstellen', () => {
     await prepareTrack(track, true);
     expect(await focusOn(track, { x: 0.5, y: 0.5 })).toBe(false);
     expect(applied()).toEqual([]);
+  });
+});
+
+describe('Webcam am Computer', () => {
+  const track = (label: string, facingMode?: string, focusMode?: string[]) =>
+    ({
+      label,
+      getSettings: () => ({ facingMode }),
+      getCapabilities: () => ({ focusMode }),
+    }) as unknown as MediaStreamTrack;
+
+  it('erkennt Kameras, die nahe Codes nicht scharf stellen', () => {
+    expect(hasFixedFocus(track('Integrated Webcam'))).toBe(true);
+    expect(hasFixedFocus(track('FHD User Facing', 'user', ['none']))).toBe(true);
+    expect(hasFixedFocus(track('Webcam mit Autofokus', undefined, ['continuous']))).toBe(false);
+    expect(hasFixedFocus(track('Rückkamera', 'environment'))).toBe(false);
+  });
+
+  it('unterscheidet, warum die Kamera nicht startet', () => {
+    vi.stubGlobal('navigator', { mediaDevices: {} });
+    expect(problemOf(new DOMException('', 'NotAllowedError'))).toBe('gesperrt');
+    expect(problemOf(new DOMException('', 'NotReadableError'))).toBe('besetzt');
+    expect(problemOf(new DOMException('', 'NotFoundError'))).toBe('fehlt');
+    vi.stubGlobal('navigator', {});
+    expect(problemOf(new TypeError())).toBe('unsicher');
+    vi.unstubAllGlobals();
   });
 });

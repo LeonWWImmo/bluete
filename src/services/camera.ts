@@ -93,3 +93,30 @@ export async function focusOn(
   }
   return true;
 }
+
+/** Warum es kein Kamerabild gibt. Jeder Grund braucht eine andere Lösung. */
+export type CameraProblem = 'gesperrt' | 'besetzt' | 'fehlt' | 'unsicher';
+
+export function problemOf(error: unknown): CameraProblem {
+  if (!('mediaDevices' in navigator)) return 'unsicher';
+  switch (error instanceof DOMException ? error.name : '') {
+    case 'NotAllowedError':
+    case 'SecurityError':
+      return 'gesperrt';
+    case 'NotReadableError':
+    case 'AbortError':
+      return 'besetzt';
+    default:
+      return 'fehlt';
+  }
+}
+
+/**
+ * Webcams von Laptops haben meist einen festen Fokus für den Abstand zum Gesicht. Ein Strichcode
+ * wird damit erst ab etwa 45 cm lesbar, siehe docs/scanner.md.
+ */
+export function hasFixedFocus(track: MediaStreamTrack): boolean {
+  const { focusMode = [] } = capabilitiesOf(track);
+  if (focusMode.some((mode) => mode !== 'none' && mode !== 'manual')) return false;
+  return track.getSettings().facingMode !== 'environment' && !BACK.test(track.label);
+}

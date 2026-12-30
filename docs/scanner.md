@@ -13,6 +13,10 @@ Nahe am Objekt stellen viele Handys im Browser nicht scharf. Darum:
 - **Richtige Kamera:** Hauptkamera oder zusammengefasste Kamera zuerst, Ultraweitwinkel und Tele
   zuletzt. Der Knopf «Andere Kamera» wechselt, die Wahl bleibt gespeichert.
 - **Tippen ins Bild** stellt auf diesen Punkt scharf, **Licht** hilft bei wenig Helligkeit.
+- **Am Computer mit Webcam** geht es nur aus rund 45 cm. Ihre Linse ist fest auf diese Entfernung
+  eingestellt, näher bleibt jeder Code unscharf. Die App erkennt das und sagt es.
+- **Kamera gesperrt, belegt oder nicht vorhanden** sind drei verschiedene Meldungen, mit Knopf zum
+  erneuten Versuchen.
 - **«Code fotografieren»** öffnet die Kamera-App des Handys. Sie stellt auch dann scharf, wenn der
   Browser es nicht kann. Das ist der sichere Ausweg.
 

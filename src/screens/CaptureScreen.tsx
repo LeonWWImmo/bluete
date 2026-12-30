@@ -4,6 +4,7 @@ import { grabFrame, useCamera } from '../hooks/useCamera';
 import { useCodeScanner } from '../hooks/useCodeScanner';
 import { goBack, hrefFor, redirect } from '../router';
 import type { CodeResult } from '../services/barcode';
+import type { CameraProblem } from '../services/camera';
 import { capturePhoto, saveCodeForLater } from '../services/capture';
 import { lookupProduct } from '../services/products';
 import { Segments } from '../ui/controls';
@@ -24,6 +25,22 @@ type Scan =
   | { state: 'offline'; code: string }
   | { state: 'other' };
 
+const PROBLEMS: Record<CameraProblem, readonly [title: string, help: string]> = {
+  gesperrt: [
+    'Die Kamera ist gesperrt',
+    'Erlaube sie beim Symbol links neben der Adresse oder in den Einstellungen des Handys.',
+  ],
+  besetzt: [
+    'Die Kamera ist besetzt',
+    'Ein anderes Programm benutzt sie gerade. Schliess es und versuch es nochmals.',
+  ],
+  fehlt: ['Keine Kamera gefunden', 'Du kannst ein vorhandenes Bild wählen.'],
+  unsicher: [
+    'Der Browser gibt die Kamera nicht frei',
+    'Sie geht nur über eine sichere Adresse, die mit https beginnt.',
+  ],
+};
+
 const SCANNER_FAILED = 'Der Scanner startet nicht. Tippe die Nummer ein.';
 
 export function CaptureScreen() {
@@ -36,6 +53,8 @@ export function CaptureScreen() {
   const camera = useCamera(isCode);
   const { videoRef } = camera;
   const isReady = camera.state === 'ready';
+  const problem =
+    camera.state === 'ready' || camera.state === 'starting' ? null : PROBLEMS[camera.state];
   const galleryRef = useRef<HTMLInputElement>(null);
   const cameraAppRef = useRef<HTMLInputElement>(null);
 
@@ -105,6 +124,11 @@ export function CaptureScreen() {
     if (busy) return 'Bild wird gelesen …';
     if (scan.state === 'searching') return 'Wird gesucht …';
     if (!isReady) return 'Fotografiere den Code oder tippe die Nummer ein.';
+    if (camera.isFixedFocus) {
+      return isSlow
+        ? 'Nichts gefunden. Webcams sehen nahe Codes unscharf: Nimm das Handy oder tippe die Nummer ein.'
+        : 'Diese Kamera stellt nahe Dinge nicht scharf. Halte den Code etwa 45 cm entfernt.';
+    }
     return isSlow
       ? 'Unscharf? Geh etwa 20 cm weg und tippe ins Bild. Oder nimm den Knopf unten.'
       : 'Halte den Code quer ins Bild, etwa 20 cm entfernt.';
@@ -114,13 +138,25 @@ export function CaptureScreen() {
     <main className="screen capture">
       <h1 className="visually-hidden">Essen aufnehmen</h1>
       <div className="viewfinder">
-        <video ref={videoRef} playsInline muted hidden={!isReady} onPointerDown={focusAt} />
-        {camera.state === 'unavailable' && (
-          <p>
-            Keine Kamera verfügbar.
-            <br />
-            Du kannst ein vorhandenes Bild wählen.
-          </p>
+        <video
+          ref={videoRef}
+          playsInline
+          muted
+          hidden={!isReady}
+          // Nach vorne gerichtet zielt man wie im Spiegel.
+          data-mirrored={camera.isFixedFocus || undefined}
+          onPointerDown={focusAt}
+        />
+        {problem && (
+          <div className="camera-problem">
+            <p>
+              <b>{problem[0]}</b>
+              {problem[1]}
+            </p>
+            <button type="button" className="button" onClick={camera.restart}>
+              Nochmals versuchen
+            </button>
+          </div>
         )}
         {isCode && isReady && <span className="scan-frame" />}
         {focusPoint && isReady && (
