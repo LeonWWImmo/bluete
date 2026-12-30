@@ -10,6 +10,8 @@ import { SupplementSection } from './body/SupplementSection';
 import { AppSection } from './settings/AppSection';
 import { OfflineSection } from './settings/OfflineSection';
 import { ProfileForm } from './ProfileForm';
+import type { Note } from '../domain/conditions';
+import { MoreInfo } from '../ui/MoreInfo';
 
 const DIETS: readonly (readonly [Diet, string])[] = [
   ['alles', 'Alles'],
@@ -21,6 +23,33 @@ const changesOf = (before: Profile, after: Profile): Partial<Profile> =>
   Object.fromEntries(
     Object.entries(after).filter(([key, value]) => before[key as keyof Profile] !== value),
   );
+
+const ABOUT: readonly Note[] = [
+  {
+    title: 'Für wen die Werte gelten',
+    text: 'Es sind Richtgrössen für gesunde Menschen, sie ersetzen keine ärztliche Beratung. Für Schwangerschaft und Stillzeit gelten andere Werte. Krankheiten, Unverträglichkeiten, Blutwerte und Gewicht verändern, was für dich richtig ist.',
+  },
+  {
+    title: 'Fotoerkennung',
+    text: 'Sie läuft ganz auf deinem Handy: kostenlos, ohne Netz, und kein Foto verlässt das Gerät. Aus jeder Mahlzeit, die du bestätigst, lernt sie dazu. Bildmodell SigLIP\u00a02 von Google, trainiert mit den Fotodatensätzen Food Recognition Benchmark 2022 und Food-101. Texterkennung: Tesseract.',
+  },
+  {
+    title: 'Updates',
+    text: 'Die App aktualisiert sich von selbst, deine Einträge bleiben dabei erhalten.',
+  },
+  {
+    title: 'Woher die Nährwerte kommen',
+    text: 'Schweizer Nährwertdatenbank V\u00a07.1, Bundesamt für Lebensmittelsicherheit und Veterinärwesen (naehrwertdaten.ch). Ergänzend: Max Rubner-Institut (2025), Bundeslebensmittelschlüssel (BLS), Version 4.0, Deutsche Nährstoffdatenbank, Karlsruhe, DOI 10.25826/Data20251217-134202-0 (CC BY 4.0, Auswahl, Namen angepasst). Gerichte wie Ramen oder Poke Bowl sind aus ihren Zutaten berechnet, dein Rezept kann abweichen. Verpackte Produkte: Open Food Facts (ODbL).',
+  },
+  {
+    title: 'Woher der Bedarf kommt',
+    text: 'Referenzwerte der DGE/ÖGE, Kalorien nach Mifflin-St Jeor. Salz und gesättigte Fette: WHO. Obergrenzen für Präparate: EFSA. Wochenziele: Schweizer Ernährungsempfehlungen (BLV/SGE 2024).',
+  },
+  {
+    title: 'Woher die Gesundheitsangaben kommen',
+    text: 'Wirkung der Nährstoffe: zugelassene Aussagen nach Verordnung (EU) 432/2012. Blutwerte: mediX, EEK/BAG, AGLA, ESC/EAS, SGED, EAU, EASL und gesundheit.gv.at. Sichelzellkrankheit: Quellen unter Besonderheiten.',
+  },
+];
 
 export function NeedsScreen() {
   const { profile: saved, person, targets } = usePerson();
@@ -65,10 +94,6 @@ export function NeedsScreen() {
       />
       <section className="settings">
         <h2>Gesundheit</h2>
-        <p>
-          Krankheiten, Unverträglichkeiten, Blutwerte und Gewicht verändern, was für dich richtig
-          ist.
-        </p>
         <a className="button quiet" href={hrefFor('besonderheiten')}>
           Besonderheiten
         </a>
@@ -83,40 +108,11 @@ export function NeedsScreen() {
       <AppSection />
       <section className="settings">
         <h2>Deine Daten</h2>
-        <p>Sichern, wiederherstellen und auf ein neues Handy mitnehmen.</p>
         <a className="button quiet" href={hrefFor('sicherung')}>
           Sichern und umziehen
         </a>
       </section>
-      <section className="settings">
-        <h2>Woher die Zahlen kommen</h2>
-        <p>
-          Nährwerte: Schweizer Nährwertdatenbank V&nbsp;7.1, Bundesamt für Lebensmittelsicherheit
-          und Veterinärwesen (naehrwertdaten.ch). Ergänzend: Max Rubner-Institut (2025),
-          Bundeslebensmittelschlüssel (BLS), Version 4.0, Deutsche Nährstoffdatenbank, Karlsruhe,
-          DOI 10.25826/Data20251217-134202-0 (CC BY 4.0, Auswahl, Namen angepasst). Gerichte wie
-          Ramen oder Poke Bowl sind aus ihren Zutaten berechnet, dein Rezept kann abweichen.
-          Verpackte Produkte: Open Food Facts (ODbL).
-        </p>
-        <p>
-          Tagesbedarf: Referenzwerte der DGE/ÖGE, Kalorien nach Mifflin-St Jeor. Salz und gesättigte
-          Fette: WHO. Obergrenzen für Präparate: EFSA.
-        </p>
-        <p>
-          Wirkung der Nährstoffe: zugelassene Aussagen nach Verordnung (EU) 432/2012. Blutwerte:
-          mediX, EEK/BAG, AGLA, ESC/EAS, SGED, EAU, EASL und gesundheit.gv.at.
-        </p>
-        <p>
-          Wochenziele: Schweizer Ernährungsempfehlungen (BLV/SGE 2024). Fotoerkennung: Bildmodell
-          SigLIP&nbsp;2 von Google, trainiert mit den Fotodatensätzen Food Recognition Benchmark
-          2022 und Food-101.
-        </p>
-        <p>
-          Die Werte sind Richtgrössen für gesunde Menschen und ersetzen keine ärztliche Beratung.
-          Texterkennung: Tesseract. Sichelzellkrankheit: Quellen unter Besonderheiten. Für
-          Schwangerschaft und Stillzeit gelten andere Werte.
-        </p>
-      </section>
+      <MoreInfo notes={ABOUT} />
     </main>
   );
 }

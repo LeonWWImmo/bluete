@@ -50,7 +50,7 @@ export function PhotoPanel({ meal }: { meal: Meal }) {
       )}
       {guesses.length > 0 && (
         <>
-          <p>Tippe an, was dabei ist. Die Mengen passt du unten an.</p>
+          <p>Tippe an, was dabei ist.</p>
           <div className="chips" role="group" aria-label="Erkannt">
             {guesses.map((guess) => (
               <button

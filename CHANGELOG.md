@@ -2,6 +2,11 @@
 
 Die App aktualisiert sich von selbst. Die eigene Version steht unter «Dein Bedarf», «App».
 
+## 1.2.0 (31. Dezember 2026)
+
+- Aufgeräumt: Erklärungen und Quellen stehen zugeklappt unter «Mehr Infos» am Ende der Seite
+- Sichtbar bleiben Warnungen und alles, was gerade zu tun ist
+
 ## 1.1.0 (30. Dezember 2026)
 
 - «Andere Vorschläge» auf Heute und unter Körper: eine Liste, was die Lücken sonst noch deckt

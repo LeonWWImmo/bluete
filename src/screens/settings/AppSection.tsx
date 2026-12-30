@@ -19,8 +19,7 @@ export function AppSection() {
       <h2>App</h2>
       <InstallCard />
       <p>
-        Version {__APP_VERSION__}. Sie aktualisiert sich von selbst, deine Einträge bleiben dabei
-        erhalten.{' '}
+        Version {__APP_VERSION__}.{' '}
         <a className="link" href={`${REPOSITORY}/blob/main/CHANGELOG.md`}>
           Was ist neu
         </a>

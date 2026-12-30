@@ -10,6 +10,7 @@ import { usePerson } from '../hooks/usePerson';
 import { BackButton } from '../ui/controls';
 import { formatList } from '../ui/format';
 import { Icon } from '../ui/Icon';
+import { MoreInfo } from '../ui/MoreInfo';
 
 const MAX_IDEAS = 6;
 /** Vitamin D kommt vor allem von der Sonne, dafür lohnt sich kein Einkauf. */
@@ -126,7 +127,6 @@ export function ShoppingScreen() {
           <p>Sobald ein ganzer Tag eingetragen ist, stehen hier passende Lebensmittel.</p>
         ) : (
           <>
-            <p>Zuletzt oft zu kurz: {formatList(missing)}.</p>
             <ul className="ideas">
               {open.map((idea) => (
                 <li key={idea.label}>
@@ -149,6 +149,16 @@ export function ShoppingScreen() {
           </>
         )}
       </section>
+      {missing.length > 0 && (
+        <MoreInfo
+          notes={[
+            {
+              title: 'Woher diese Ideen kommen',
+              text: `Zuletzt oft zu kurz: ${formatList(missing)}. Diese Lebensmittel liefern viel davon.`,
+            },
+          ]}
+        />
+      )}
     </main>
   );
 }

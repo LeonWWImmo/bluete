@@ -18,6 +18,7 @@ import { parseDecimal } from '../../ui/format';
 import { TextScan } from '../../ui/TextScan';
 import { showToast } from '../../ui/toastStore';
 import { latestByMarker } from './MarkerRow';
+import { MoreInfo } from '../../ui/MoreInfo';
 
 interface Draft {
   text: string;
@@ -173,7 +174,6 @@ export function LabReportScreen() {
         <BackButton />
       </header>
       <h1>Befund erfassen</h1>
-      <p>Das Foto bleibt auf deinem Handy und wird nicht gespeichert.</p>
       <TextScan label="Foto oder Screenshot lesen" onRead={fill} />
       <form noValidate onSubmit={(event) => void save(event)}>
         <label className="field">
@@ -211,6 +211,14 @@ export function LabReportScreen() {
           </button>
         </div>
       </form>
+      <MoreInfo
+        notes={[
+          {
+            title: 'Dein Foto',
+            text: 'Es bleibt auf deinem Handy, wird dort gelesen und nicht gespeichert.',
+          },
+        ]}
+      />
     </main>
   );
 }

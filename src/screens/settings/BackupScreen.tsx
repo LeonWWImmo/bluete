@@ -8,6 +8,7 @@ import { isInstalled } from '../../services/install';
 import { BackButton } from '../../ui/controls';
 import { formatMeasured } from '../../ui/format';
 import { RestoreButton } from './RestoreButton';
+import { MoreInfo } from '../../ui/MoreInfo';
 
 const BYTES_PER_MB = 1_000_000;
 
@@ -36,7 +37,6 @@ function StorageState() {
             {counts.photos === 1 ? 'Foto' : 'Fotos'}.{' '}
           </>
         )}
-        Alles liegt nur hier, nichts davon geht ins Internet.
       </p>
       {isKept !== null && (
         <p>
@@ -44,7 +44,7 @@ function StorageState() {
             {isKept ? 'Vor dem Aufräumen geschützt.' : 'Noch nicht vor dem Aufräumen geschützt.'}
           </b>{' '}
           {isKept
-            ? 'Das Handy löscht die Daten nicht, wenn der Speicher knapp wird. Sie gehen verloren, wenn du die App oder die Browserdaten löschst.'
+            ? 'Lösch weder die App noch die Browserdaten, sonst sind sie weg.'
             : isInstalled()
               ? 'Wird der Speicher knapp, könnte das Handy sie löschen. Sichere darum regelmässig.'
               : 'Leg die App auf den Startbildschirm und öffne sie von dort. Im Browser kann das Handy die Daten sonst löschen.'}
@@ -89,11 +89,7 @@ function SaveSection() {
   return (
     <section className="settings">
       <h2>Sichern</h2>
-      <p>
-        Eine Datei mit allem: Mahlzeiten, Fotos, Rezepte, Blutwerte, Zyklus und Profil. Leg sie
-        ausserhalb des Handys ab, zum Beispiel in iCloud oder Google Drive. Sie ist nicht
-        verschlüsselt.
-      </p>
+      <p>Leg die Datei ausserhalb des Handys ab. Sie ist nicht verschlüsselt.</p>
       {status && (
         <p>
           <b>
@@ -123,14 +119,29 @@ export function BackupScreen() {
       <SaveSection />
       <section className="settings">
         <h2>Neues Handy</h2>
-        <ol className="steps">
-          <li>Auf dem alten Handy sichern und die Datei an dich selbst schicken oder ablegen.</li>
-          <li>Auf dem neuen Handy die App öffnen und «Sicherung einspielen» wählen.</li>
-          <li>Prüfen, ob alles da ist. Erst dann das alte Handy löschen.</li>
-        </ol>
-        <p>Vorhandene Einträge bleiben beim Einspielen erhalten, nichts wird doppelt.</p>
         <RestoreButton label="Sicherung einspielen" />
       </section>
+      <MoreInfo
+        notes={[
+          {
+            title: 'Was in der Sicherung steckt',
+            text: 'Eine Datei mit allem: Mahlzeiten, Fotos, Rezepte, Blutwerte, Zyklus und Profil. Gut aufgehoben ist sie zum Beispiel in iCloud oder Google Drive.',
+          },
+          {
+            title: 'Wo deine Daten liegen',
+            text: 'Alles liegt nur auf diesem Gerät, nichts davon geht ins Internet. Beim Einspielen bleiben vorhandene Einträge erhalten, nichts wird doppelt.',
+          },
+        ]}
+      >
+        <section>
+          <h3>So geht der Umzug</h3>
+          <ol className="steps">
+            <li>Auf dem alten Handy sichern und die Datei an dich selbst schicken oder ablegen.</li>
+            <li>Auf dem neuen Handy die App öffnen und «Sicherung einspielen» wählen.</li>
+            <li>Prüfen, ob alles da ist. Erst dann das alte Handy löschen.</li>
+          </ol>
+        </section>
+      </MoreInfo>
     </main>
   );
 }

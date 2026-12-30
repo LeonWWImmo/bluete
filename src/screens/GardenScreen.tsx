@@ -11,6 +11,7 @@ import { Icon } from '../ui/Icon';
 import { MonthCalendar } from '../ui/MonthCalendar';
 import { CycleView } from './cycle/CycleView';
 import { WeekReviewSection } from './garden/WeekReviewSection';
+import { MoreInfo } from '../ui/MoreInfo';
 
 /** Adresse des Zykluskalenders: #/garten/zyklus */
 export const CYCLE_VIEW = 'zyklus';
@@ -42,10 +43,6 @@ function Shortages({ days }: { days: readonly DayShares[] }) {
         </p>
       ) : (
         <>
-          <p>
-            Weniger als 70 % des Bedarfs, von {days.length} vollständigen{' '}
-            {days.length === 1 ? 'Tag' : 'Tagen'}
-          </p>
           {short.map(({ label, days: count }) => (
             <div key={label}>
               <span>{label}</span>
@@ -101,6 +98,14 @@ function FoodView({ month, today }: FoodViewProps) {
       />
       <WeekReviewSection />
       <Shortages days={finished} />
+      <MoreInfo
+        notes={[
+          {
+            title: 'Was als «zu kurz» zählt',
+            text: `Weniger als 70 % des Bedarfs an einem vollständig eingetragenen Tag. In diesem Monat ${finished.length === 1 ? 'ist das bisher einer' : `sind das bisher ${finished.length}`}. Heute zählt noch nicht mit.`,
+          },
+        ]}
+      />
     </>
   );
 }

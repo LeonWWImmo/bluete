@@ -3,15 +3,16 @@ import { changeConditions, changeProfile } from '../../data/repository';
 import { AVOIDABLE, type AvoidId } from '../../domain/avoid';
 import {
   hasSickleCellDisease,
+  SICKLE_BACKGROUND,
   sickleEmergency,
   type Conditions,
-  type Note,
 } from '../../domain/conditions';
 import { formatLitres } from '../../domain/drinks';
 import { usePerson } from '../../hooks/usePerson';
 import { BackButton, Slider } from '../../ui/controls';
 import { formatNumber } from '../../ui/format';
 import { Icon } from '../../ui/Icon';
+import { MoreInfo } from '../../ui/MoreInfo';
 
 interface SwitchProps {
   label: string;
@@ -42,17 +43,6 @@ function Switch({ label, hint, checked, onChange }: SwitchProps) {
   );
 }
 
-const NoteList = ({ notes }: { notes: readonly Note[] }) => (
-  <ul className="notes">
-    {notes.map(({ title, text }) => (
-      <li key={title}>
-        <b>{title}</b>
-        {text}
-      </li>
-    ))}
-  </ul>
-);
-
 function AvoidSection() {
   const { avoid = [], dislikes = [] } = usePerson().profile;
   const [text, setText] = useState('');
@@ -69,7 +59,6 @@ function AvoidSection() {
   return (
     <section className="body-section">
       <h2>Was du nicht verträgst oder magst</h2>
-      <p>Kommt nicht mehr in Vorschlägen vor und ist in der Suche markiert.</p>
       <div className="chips" role="group" aria-label="Unverträglichkeiten">
         {AVOIDABLE.map(([id, label]) => (
           <button
@@ -126,12 +115,11 @@ export function ConditionsScreen() {
         <BackButton />
       </header>
       <h1>Besonderheiten</h1>
-      <p>Damit Bedarf, Vorschläge und Blutwerte zu dir passen.</p>
 
       <section className="body-section">
         <Switch
           label="Sichelzellkrankheit"
-          hint="Mehr trinken, Eisen nicht als Lücke, passende Blutwerte"
+          hint="Mehr trinken, Eisen nicht als Lücke"
           checked={isSick}
           onChange={(sickleCell) => set({ sickleCell })}
         />
@@ -147,7 +135,7 @@ export function ConditionsScreen() {
       <section className="body-section">
         <Switch
           label="Transfusionen oder zu viel Eisen"
-          hint="Eisen wird dann nicht mehr als Lücke gezählt"
+          hint="Eisen nicht als Lücke"
           checked={conditions.ironOverload ?? false}
           onChange={(ironOverload) => set({ ironOverload })}
         />
@@ -173,33 +161,25 @@ export function ConditionsScreen() {
         )}
       </section>
 
-      {rules.notes.length > 0 && (
-        <section className="body-section">
-          <h2>Darauf achtet die App</h2>
-          <NoteList notes={rules.notes} />
-        </section>
-      )}
-      {isSick && (
-        <section className="body-section">
-          <h2>So rechnet sie für dich</h2>
-          <p>
-            {formatNumber(targets.kcal)} kcal, {targets.protein} g Eiweiss, {targets.B9} µg Folat,{' '}
-            {targets.D} µg Vitamin D und {formatLitres(rules.drinkMl)} trinken pro Tag.
-          </p>
-          <p className="hint">
-            Sicher belegt sind: viel trinken, Eisen nur bei gemessenem Mangel, Vitamin D prüfen. Für
-            Energie, Eiweiss, Folat und Zink gibt es bei Sichelzellkrankheit keine offiziellen
-            Zahlen. Die App rechnet dort vorsichtig etwas höher, beim Grundumsatz 10 %. Bei der
-            milderen Form HbSC kann das etwas zu viel sein. Was deine Praxis sagt, geht vor.
-          </p>
-          <p className="hint">
-            Quellen: Sickle Cell Society UK, Standards for Clinical Care of Adults (2018). NHS,
-            Living with sickle cell disease (2026). Singhal et al., Am J Clin Nutr (1993).
-          </p>
-        </section>
-      )}
-
       <AvoidSection />
+      <MoreInfo
+        notes={[
+          ...rules.notes,
+          ...(isSick
+            ? [
+                {
+                  title: 'So rechnet die App für dich',
+                  text: `${formatNumber(targets.kcal)} kcal, ${targets.protein} g Eiweiss, ${targets.B9} µg Folat, ${targets.D} µg Vitamin D und ${formatLitres(rules.drinkMl)} trinken pro Tag.`,
+                },
+                ...SICKLE_BACKGROUND,
+              ]
+            : []),
+          {
+            title: 'Was du nicht verträgst oder magst',
+            text: 'Es kommt nicht mehr in Vorschlägen vor und ist in der Suche markiert.',
+          },
+        ]}
+      />
     </main>
   );
 }

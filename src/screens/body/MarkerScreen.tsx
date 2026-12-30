@@ -23,6 +23,7 @@ import { BloodValueForm } from './BloodValueForm';
 import { DropAlert } from './DropAlert';
 import { CheckList } from './CheckList';
 import { LEVEL_TEXT } from './MarkerRow';
+import { MoreInfo } from '../../ui/MoreInfo';
 
 function goodRange({ bands }: Rating, toShown: (base: number) => number) {
   const index = bands.findIndex(({ level }) => level === 'gut');
@@ -109,7 +110,6 @@ export function MarkerScreen({ marker }: { marker: Marker }) {
         <BackButton />
       </header>
       <h1>{marker.label}</h1>
-      <p>{marker.about}</p>
 
       {latest ? (
         <>
@@ -132,19 +132,14 @@ export function MarkerScreen({ marker }: { marker: Marker }) {
               : advice.text}
           </p>
           {advice.keys.length > 0 && !isIronAdvice && (
-            <CheckList
-              entries={advice.keys.map((key) => [key] as const)}
-              average={average}
-              targets={targets}
-            />
+            <CheckList keys={advice.keys} average={average} targets={targets} />
           )}
         </section>
       )}
-      {(marker.timing ?? note) && (
+      {note && (
         <section className="body-section">
           <h2>Gut zu wissen</h2>
-          {note && <p>{note}</p>}
-          {marker.timing && <p>{marker.timing}</p>}
+          <p>{note}</p>
         </section>
       )}
       {entries.length > 0 && (
@@ -172,6 +167,12 @@ export function MarkerScreen({ marker }: { marker: Marker }) {
           </ul>
         </section>
       )}
+      <MoreInfo
+        notes={[
+          { title: 'Was der Wert zeigt', text: marker.about },
+          ...(marker.timing ? [{ title: 'Bei der Messung', text: marker.timing }] : []),
+        ]}
+      />
 
       {form && (
         <Sheet

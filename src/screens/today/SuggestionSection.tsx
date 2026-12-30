@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { addToShopping, changeProfile } from '../../data/repository';
-import { cycleStatus, focusOfCycle, PHASE_FOOD, phaseText } from '../../domain/cycle';
+import { cycleStatus, focusOfCycle, PHASE_FOOD } from '../../domain/cycle';
 import { shiftDay } from '../../domain/days';
 import { splitName } from '../../domain/foods';
 import { groupByDay, isComplete, sharesByDay } from '../../domain/garden';
@@ -60,8 +60,8 @@ function suggestForNow(
   const theme = findTheme(profile.focus);
   const occasions = nextOccasions(new Date(), mealsToday, targets.kcal - eatenToday.kcal);
 
-  const reasonFor = (occasion: Occasion, [first]: readonly Suggestion[]) => {
-    if (occasion.tomorrow) return 'Zum Aussuchen und Vorbereiten.';
+  /** Nur was man nicht schon an den Vorschlägen selbst sieht. */
+  const reasonFor = ([first]: readonly Suggestion[]) => {
     const delivers = first.delivers.map(({ key }) => key);
     const missed = first.delivers
       .filter(({ missedYesterday }) => missedYesterday)
@@ -71,12 +71,12 @@ function suggestForNow(
       return `Gestern ${missed.length === 1 ? 'kam' : 'kamen'} ${formatList(missed)} zu kurz.`;
     }
     if (status && delivers.includes(PHASE_FOOD[status.phase].keys[0])) {
-      return phaseText(status.phase, rules.neutral);
+      return `Passt zum Zyklus: ${PHASE_FOOD[status.phase].label}.`;
     }
     if (theme && delivers.some((key) => theme.roles.some(([role]) => role === key))) {
       return `Gut für: ${labelsOf(theme, profile.sex).label}.`;
     }
-    return 'Passt zu dem, was heute noch offen ist.';
+    return '';
   };
 
   const shown = new Set<string>();
@@ -103,8 +103,8 @@ function suggestForNow(
       occasion,
       suggestions,
       visible,
-      // Der Grund steht nur einmal, ausser für morgen.
-      reason: index === 0 || occasion.tomorrow ? reasonFor(occasion, suggestions) : '',
+      // Der Grund steht nur einmal.
+      reason: index === 0 ? reasonFor(suggestions) : '',
     });
   }
   return groups;

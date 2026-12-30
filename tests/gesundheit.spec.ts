@@ -146,6 +146,7 @@ test('Sichelzellkrankheit ändert Bedarf, Trinkziel und Eisen', async ({ page })
   await expect(page.getByText('von 1.5 l')).toBeVisible();
   await setSickleCell(page);
   await expect(page.getByText('Sofort Hilfe holen')).toBeVisible();
+  await page.getByText('Mehr Infos').click();
   await expect(page.getByText('Eisen nicht auffüllen')).toBeVisible();
   await page.goto('/#/heute');
   await expect(page.getByText('von 3 l')).toBeVisible();
@@ -227,7 +228,11 @@ test('Unverträglichkeit wird in der Suche markiert, Handmass setzt die Menge', 
 test('Wochenrückblick steht unter dem Kalender', async ({ page }) => {
   await start(page);
   await page.goto('/#/garten');
-  const calendar = await page.locator('.garden').getByText('Mo', { exact: true }).boundingBox();
+  const calendar = await page
+    .locator('.garden')
+    .getByText('Mo', { exact: true })
+    .first()
+    .boundingBox();
   const review = await page.getByRole('heading', { name: 'Deine Woche' }).boundingBox();
   expect(review?.y).toBeGreaterThan(calendar?.y ?? Infinity);
 });

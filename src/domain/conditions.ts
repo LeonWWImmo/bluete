@@ -80,6 +80,18 @@ const SICKLE_NOTES: readonly Note[] = [
   },
 ];
 
+/** Wie sicher die Rechnung ist und worauf sie beruht. */
+export const SICKLE_BACKGROUND: readonly Note[] = [
+  {
+    title: 'Wie sicher das ist',
+    text: 'Sicher belegt sind: viel trinken, Eisen nur bei gemessenem Mangel, Vitamin D prüfen. Für Energie, Eiweiss, Folat und Zink gibt es bei Sichelzellkrankheit keine offiziellen Zahlen. Die App rechnet dort vorsichtig etwas höher, beim Grundumsatz 10 %. Bei der milderen Form HbSC kann das etwas zu viel sein. Was deine Praxis sagt, geht vor.',
+  },
+  {
+    title: 'Quellen',
+    text: 'Sickle Cell Society UK, Standards for Clinical Care of Adults (2018). NHS, Living with sickle cell disease (2026). Singhal et al., Am J Clin Nutr (1993).',
+  },
+];
+
 /** Steht zuoberst, damit es niemand suchen muss. */
 export const sickleEmergency = (sex: 'm' | 'w'): Note => ({
   title: 'Sofort Hilfe holen (Schweiz 144)',
@@ -114,7 +126,7 @@ export function rulesFor(conditions: Conditions = {}): Rules {
         ? [
             {
               title: 'Nieren',
-              text: 'Wie viel du trinken sollst und ob Eiweiss, Salz oder Kalium begrenzt sind, sagt dir die Praxis. Die App zeigt Kalium, zählt es aber nicht als Lücke. Trag das Trinkziel unten ein. Schmerzmittel wie Ibuprofen vorher absprechen.',
+              text: 'Wie viel du trinken sollst und ob Eiweiss, Salz oder Kalium begrenzt sind, sagt dir die Praxis. Die App zeigt Kalium, zählt es aber nicht als Lücke. Trag das Trinkziel oben ein. Schmerzmittel wie Ibuprofen vorher absprechen.',
             },
           ]
         : []),

@@ -7,6 +7,7 @@ import { hrefFor } from '../../router';
 import { BackButton } from '../../ui/controls';
 import { DropAlert } from './DropAlert';
 import { MarkerRow } from './MarkerRow';
+import { MoreInfo } from '../../ui/MoreInfo';
 
 /** Alle Blutwerte, gruppiert wie auf einem Befund. */
 export function MarkersScreen() {
@@ -19,11 +20,6 @@ export function MarkersScreen() {
         <BackButton />
       </header>
       <h1>Blutbild und Blutwerte</h1>
-      <p>
-        {hasSickleCellDisease(person.conditions ?? {})
-          ? 'Eingeordnet für Sichelzellkrankheit. Am meisten sagt der Vergleich mit deinen früheren Werten.'
-          : 'Fotografiere deinen Befund oder trag die Werte ein.'}
-      </p>
       <DropAlert values={values} />
       <a className="button marker-add" href={hrefFor('befund')}>
         Befund erfassen
@@ -37,6 +33,20 @@ export function MarkersScreen() {
           })}
         </section>
       ))}
+      <MoreInfo
+        notes={[
+          {
+            title: 'So kommen die Werte in die App',
+            text: 'Fotografiere deinen Befund oder tippe auf einen Wert und trag ihn ein.',
+          },
+          {
+            title: 'Wie die App einordnet',
+            text: hasSickleCellDisease(person.conditions ?? {})
+              ? 'Eingeordnet für Sichelzellkrankheit. Am meisten sagt der Vergleich mit deinen früheren Werten.'
+              : 'Nach Leitlinien oder nach dem Bereich, der auf deinem Befund steht. Das ersetzt kein Gespräch in der Praxis.',
+          },
+        ]}
+      />
     </main>
   );
 }

@@ -49,17 +49,17 @@ function Sources({ nutrient, target }: { nutrient: ValueKey; target: number }) {
 }
 
 interface CheckListProps {
-  entries: readonly (readonly [key: ValueKey, role?: string])[];
+  keys: readonly ValueKey[];
   average: Average | null;
   targets: NutrientTotals;
 }
 
 /** Nährstoffe mit Durchschnitt, Bedarf und guten Quellen, falls etwas fehlt. */
-export function CheckList({ entries, average, targets }: CheckListProps) {
+export function CheckList({ keys, average, targets }: CheckListProps) {
   const { neutral } = usePerson().rules;
   return (
     <ul className="checks">
-      {entries.map(([key, role]) => {
+      {keys.map((key) => {
         const { label, unit } = VALUE_INFO[key];
         const check = average && checkValue(key, average, targets, neutral);
         const isNeutral = neutral.includes(key);
@@ -74,7 +74,6 @@ export function CheckList({ entries, average, targets }: CheckListProps) {
                 <strong data-state={check.state}>{describeState(check)}</strong>
               )}
             </div>
-            {role && <p>{role}</p>}
             {check && target > 0 && (
               <progress
                 value={Math.min(1, check.share)}

@@ -346,6 +346,20 @@ test('Blutwert eintragen, falsche Einheit bemerken, korrigieren, löschen', asyn
   await expect(value).toBeVisible();
 });
 
+test('Erklärungen sind zugeklappt, Warnungen bleiben sichtbar', async ({ page }) => {
+  await start(page);
+  await page.goto('/#/besonderheiten');
+  await page.getByRole('switch', { name: /^Sichelzellkrankheit/ }).click();
+  await expect(page.getByRole('heading', { name: /^Sofort Hilfe holen/ })).toBeVisible();
+  await expect(page.getByText(/^Die App prüft nur Namen/)).toBeVisible();
+  const note = page.getByText(/^Eisentabletten nur, wenn/);
+  await expect(note).toBeHidden();
+  await page.getByText('Mehr Infos').click();
+  await expect(note).toBeVisible();
+  await page.getByText('Mehr Infos').click();
+  await expect(note).toBeHidden();
+});
+
 test('Kaputte Adresse hält die App nicht an', async ({ page }) => {
   await start(page);
   await page.goto('/#/koerper/%E0%A4%A');

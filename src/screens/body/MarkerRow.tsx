@@ -28,10 +28,10 @@ export function MarkerRow({ marker, values, person }: MarkerRowProps) {
   const latest = own.at(-1);
   const band = rateLatest(own, person)?.band;
   return (
-    <a className="body-row" href={hrefFor('blutwert', marker.id)}>
+    <a className="body-row" data-empty={!latest || undefined} href={hrefFor('blutwert', marker.id)}>
       <span>
         <b>{marker.label}</b>
-        {latest ? formatShortDate(parseDay(latest.day)) : 'noch kein Wert'}
+        {latest && formatShortDate(parseDay(latest.day))}
       </span>
       {latest && (
         <span className="marker-value">

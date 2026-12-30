@@ -9,6 +9,8 @@ import { Blossom } from '../../ui/Blossom';
 import { BackButton } from '../../ui/controls';
 import { CheckList, summarize } from './CheckList';
 import { MarkerRow } from './MarkerRow';
+import { VALUE_INFO } from '../../domain/nutrients';
+import { MoreInfo } from '../../ui/MoreInfo';
 
 export function ThemeScreen({ theme }: { theme: Theme }) {
   const { profile, person, targets, rules, hasCycle } = usePerson();
@@ -26,16 +28,16 @@ export function ThemeScreen({ theme }: { theme: Theme }) {
       </header>
       <div className="theme-head">
         <div>
-          <h1>{labelsOf(theme, person.sex).label}</h1>
+          {/* Lange Wörter sollen an der Wortfuge brechen, nicht irgendwo. */}
+          <h1>{labelsOf(theme, person.sex).label.replace('hormone', '\u00adhormone')}</h1>
           {checks && <b>{summarize(checks)}</b>}
         </div>
         {checks && <Blossom checks={checks} size={104} />}
       </div>
-      <p>{theme.intro}</p>
 
       <section className="body-section">
         <h2>Aus deinem Essen</h2>
-        <CheckList entries={theme.roles} average={average} targets={targets} />
+        <CheckList keys={theme.roles.map(([key]) => key)} average={average} targets={targets} />
         <button
           type="button"
           className={isFocus ? 'button' : 'button quiet'}
@@ -54,11 +56,16 @@ export function ThemeScreen({ theme }: { theme: Theme }) {
           })}
         </section>
       )}
-      <section className="body-section">
-        <h2>Was sonst zählt</h2>
-        <p>{theme.habit}</p>
-        {hasCycle && theme.habitForWomen && <p>{theme.habitForWomen}</p>}
-      </section>
+      <MoreInfo
+        notes={[
+          { title: 'Wozu es dient', text: theme.intro },
+          ...theme.roles.map(([key, role]) => ({ title: VALUE_INFO[key].label, text: role })),
+          { title: 'Was sonst zählt', text: theme.habit },
+          ...(hasCycle && theme.habitForWomen
+            ? [{ title: 'Mit Zyklus', text: theme.habitForWomen }]
+            : []),
+        ]}
+      />
     </main>
   );
 }

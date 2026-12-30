@@ -17,6 +17,7 @@ import { formatDate, formatWeekday, parseDay } from '../../domain/days';
 import type { ValueKey } from '../../domain/nutrients';
 import { Segments } from '../../ui/controls';
 import { MonthCalendar } from '../../ui/MonthCalendar';
+import { MoreInfo } from '../../ui/MoreInfo';
 
 const FLOW_LABEL = Object.fromEntries(FLOWS);
 const SYMPTOM_LABEL = Object.fromEntries(SYMPTOMS) as Record<Symptom, string>;
@@ -82,13 +83,7 @@ function DayEditor({ day, entry }: { day: string; entry?: CycleDay }) {
   );
 }
 
-function StatusText({
-  status,
-  neutral,
-}: {
-  status: CycleStatus | null;
-  neutral: readonly ValueKey[];
-}) {
+function StatusText({ status }: { status: CycleStatus | null }) {
   if (!status) {
     return (
       <>
@@ -104,13 +99,9 @@ function StatusText({
       <h2>
         Tag {cycleDay}: {PHASE_FOOD[phase].label}
       </h2>
-      <p>{phaseText(phase, neutral)}</p>
       <p>
         {phase === 'faellig' ? `Erwartet um den ${next}` : `Nächste Periode etwa am ${next}`}, plus
-        minus {rhythm.spread} {rhythm.spread === 1 ? 'Tag' : 'Tage'}.{' '}
-        {rhythm.measured === 0
-          ? 'Gerechnet mit 28 Tagen, bis dein eigener Rhythmus bekannt ist.'
-          : `Dein Zyklus dauert meist ${rhythm.cycleDays} Tage.`}
+        minus {rhythm.spread} {rhythm.spread === 1 ? 'Tag' : 'Tage'}
       </p>
     </>
   );
@@ -126,6 +117,7 @@ export function CycleView({ month, today, neutral }: CycleViewProps) {
   const [selected, setSelected] = useState(today);
   const days = useLiveQuery(allCycleDays);
   if (!days) return null;
+  const status = cycleStatus(days, today);
   const byDay = new Map(days.map((entry) => [entry.day, entry]));
   const expected = expectedDays(days, today);
   return (
@@ -153,16 +145,33 @@ export function CycleView({ month, today, neutral }: CycleViewProps) {
       />
       <DayEditor day={selected} entry={byDay.get(selected)} />
       <section className="cycle-status">
-        <StatusText status={cycleStatus(days, today)} neutral={neutral} />
+        <StatusText status={status} />
         {cycleNotes(days, today).map((note) => (
           <p key={note} className="cycle-note">
             {note}
           </p>
         ))}
-        <p className="cycle-fine">
-          Die Vorhersage taugt nicht zur Verhütung. Alles bleibt auf deinem Handy.
-        </p>
+        <p className="cycle-fine">Nicht zur Verhütung geeignet.</p>
       </section>
+      <MoreInfo
+        notes={[
+          ...(status
+            ? [
+                {
+                  title: `Essen: ${PHASE_FOOD[status.phase].label}`,
+                  text: phaseText(status.phase, neutral),
+                },
+              ]
+            : []),
+          {
+            title: 'So entsteht die Vorhersage',
+            text: status?.rhythm.measured
+              ? `Aus deinen Einträgen. Dein Zyklus dauert meist ${status.rhythm.cycleDays} Tage.`
+              : 'Gerechnet wird mit 28 Tagen, bis dein eigener Rhythmus bekannt ist.',
+          },
+          { title: 'Deine Einträge', text: 'Alles bleibt auf deinem Handy.' },
+        ]}
+      />
     </>
   );
 }

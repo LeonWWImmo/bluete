@@ -61,11 +61,7 @@ export function FillUpList({ title, fill }: { title: string; fill: FillUp }) {
       </ul>
       <p>
         {offers.length === 1 ? 'Damit' : 'Alles zusammen'}: von {formatPercent(before)} auf{' '}
-        <b>{formatPercent(after)}</b>.
-        {!isFull &&
-          open.length > 0 &&
-          ` Dann fehlt noch etwas ${formatList(open.slice(0, MAX_OPEN).map((key) => VALUE_INFO[key].label))}.`}
-        {open.includes('D') && ' Vitamin D kommt vor allem von der Sonne.'}
+        <b>{formatPercent(after)}</b>
       </p>
       {others.length > 0 && (
         <button type="button" className="link" onClick={() => setShowOthers(true)}>
@@ -75,7 +71,12 @@ export function FillUpList({ title, fill }: { title: string; fill: FillUp }) {
       {showOthers && (
         <Sheet label="Andere Vorschläge" onClose={close}>
           <h2>Andere Vorschläge</h2>
-          <p>Was sonst noch auffüllt, das Wirksamste zuerst.</p>
+          {!isFull && open.length > 0 && (
+            <p>
+              Noch etwas offen:{' '}
+              {formatList(open.slice(0, MAX_OPEN).map((key) => VALUE_INFO[key].label))}
+            </p>
+          )}
           <div className="fill-up">
             <ul>
               {others.map((offer) => (

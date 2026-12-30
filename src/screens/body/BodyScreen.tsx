@@ -20,6 +20,7 @@ import { CycleCard } from '../cycle/CycleCard';
 import { BodyBloom } from './BodyBloom';
 import { describeState } from './CheckList';
 import { LEVEL_TEXT } from './MarkerRow';
+import { MoreInfo } from '../../ui/MoreInfo';
 
 type Range = 'heute' | 'schnitt';
 
@@ -99,7 +100,6 @@ function ReadingDetail({
         <ul className="bars">
           {checks.map((check) => {
             const { label: name, unit } = VALUE_INFO[check.key];
-            const role = theme.roles.find(([key]) => key === check.key)?.[1];
             const state = describeCheck(check, range);
             return (
               <BarRow
@@ -113,10 +113,7 @@ function ReadingDetail({
                   </>
                 }
               >
-                <small>
-                  {role}
-                  {LIMIT_KEYS.includes(check.key) && '. Der Balken zeigt die Obergrenze'}
-                </small>
+                {LIMIT_KEYS.includes(check.key) && <small>Der Balken zeigt die Obergrenze</small>}
               </BarRow>
             );
           })}
@@ -317,12 +314,7 @@ export function BodyScreen() {
           </a>
         )}
       </section>
-      <p className="hint body-note">
-        {kind === 'hormon'
-          ? 'Gezeigt wird, ob dein Essen die Bausteine liefert. Wie hoch ein Hormon wirklich ist, zeigt nur das Blut.'
-          : 'Die App ordnet dein Essen ein, sie stellt keine Diagnose.'}
-      </p>
-      {hasCycle && <CycleCard days={history.cycleDays} today={today} neutral={rules.neutral} />}
+      {hasCycle && <CycleCard days={history.cycleDays} today={today} />}
       <section className="body-section">
         <LinkRow
           screen="blutwerte"
@@ -348,6 +340,23 @@ export function BodyScreen() {
           text={describeConditions(profile.conditions)}
         />
       </section>
+      <MoreInfo
+        notes={[
+          kind === 'hormon'
+            ? {
+                title: 'Was die Blüte zeigt',
+                text: 'Ob dein Essen die Bausteine für deine Hormone liefert. Wie hoch ein Hormon wirklich ist, zeigt nur das Blut.',
+              }
+            : {
+                title: 'Was die Blüte zeigt',
+                text: 'Wie gut dein Essen deinen Körper versorgt. Die App stellt keine Diagnose.',
+              },
+          {
+            title: 'Vitamin D',
+            text: 'Es kommt vor allem von der Sonne. Mit Essen allein wird es selten voll.',
+          },
+        ]}
+      />
     </main>
   );
 }

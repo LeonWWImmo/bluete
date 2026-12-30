@@ -17,6 +17,7 @@ import { formatMeasured, formatNumber, formatPercent, parseDecimal } from '../..
 import { Icon } from '../../ui/Icon';
 import { showToast } from '../../ui/toastStore';
 import { Trend } from '../../ui/Trend';
+import { MoreInfo } from '../../ui/MoreInfo';
 
 const LOOKBACK_DAYS = 42;
 const RANGE = { min: 30, max: 250 };
@@ -86,7 +87,6 @@ export function WeightScreen() {
         <BackButton />
       </header>
       <h1>Gewicht</h1>
-      <p>Einmal pro Woche reicht, am besten morgens. Es zählt automatisch für deinen Bedarf.</p>
 
       {loss !== null && (
         <section className="emergency">
@@ -106,58 +106,55 @@ export function WeightScreen() {
       )}
       <WeightForm today={today} />
 
-      <section className="body-section">
-        <h2>Dein echter Verbrauch</h2>
-        {result ? (
-          <>
-            <p>
-              Über {result.days} Tage hast du im Schnitt {formatNumber(result.eatenKcal)} kcal
-              gegessen. Zu deinem Gewicht passt ein Verbrauch von rund{' '}
-              {formatNumber(result.usedKcal)} kcal.
-            </p>
-            {result.adjust === current ? (
-              <p>Damit rechnet die App schon.</p>
-            ) : result.adjust === 0 ? (
-              <p>Die Berechnung der App trifft es gut.</p>
-            ) : null}
-            {isTooLow && (
+      {(result !== null || current !== 0) && (
+        <section className="body-section">
+          <h2>Dein echter Verbrauch</h2>
+          {result && (
+            <>
               <p>
-                Das ist weniger als berechnet. Meist fehlen dann ein paar Snacks oder Getränke. Die
-                App senkt deinen Bedarf bei Sichelzellkrankheit nicht von sich aus.
+                Über {result.days} Tage hast du im Schnitt {formatNumber(result.eatenKcal)} kcal
+                gegessen. Zu deinem Gewicht passt ein Verbrauch von rund{' '}
+                {formatNumber(result.usedKcal)} kcal.
               </p>
-            )}
-            {result.adjust !== current && !isTooLow && (
+              {result.adjust === current ? (
+                <p>Damit rechnet die App schon.</p>
+              ) : result.adjust === 0 ? (
+                <p>Die Berechnung der App trifft es gut.</p>
+              ) : null}
+              {isTooLow && (
+                <p>
+                  Das ist weniger als berechnet. Meist fehlen dann ein paar Snacks oder Getränke.
+                  Die App senkt deinen Bedarf bei Sichelzellkrankheit nicht von sich aus.
+                </p>
+              )}
+              {result.adjust !== current && !isTooLow && (
+                <button
+                  type="button"
+                  className="button quiet"
+                  onClick={() => void changeProfile({ kcalAdjust: result.adjust || undefined })}
+                >
+                  {result.adjust === 0
+                    ? 'Ausgleich entfernen'
+                    : `Bedarf anpassen, ${result.adjust > 0 ? '+' : '−'}${Math.abs(result.adjust)} kcal`}
+                </button>
+              )}
+            </>
+          )}
+          {current !== 0 && (
+            <p>
+              Ausgleich: {current > 0 ? '+' : '−'}
+              {Math.abs(current)} kcal pro Tag.{' '}
               <button
                 type="button"
-                className="button quiet"
-                onClick={() => void changeProfile({ kcalAdjust: result.adjust || undefined })}
+                className="link"
+                onClick={() => void changeProfile({ kcalAdjust: undefined })}
               >
-                {result.adjust === 0
-                  ? 'Ausgleich entfernen'
-                  : `Bedarf anpassen, ${result.adjust > 0 ? '+' : '−'}${Math.abs(result.adjust)} kcal`}
+                Entfernen
               </button>
-            )}
-          </>
-        ) : (
-          <p>
-            Wiege dich mindestens dreimal in zwei Wochen und trag dein Essen ein. Dann vergleicht
-            die App beides und passt deinen Bedarf an.
-          </p>
-        )}
-        {current !== 0 && (
-          <p>
-            Ausgleich: {current > 0 ? '+' : '−'}
-            {Math.abs(current)} kcal pro Tag.{' '}
-            <button
-              type="button"
-              className="link"
-              onClick={() => void changeProfile({ kcalAdjust: undefined })}
-            >
-              Entfernen
-            </button>
-          </p>
-        )}
-      </section>
+            </p>
+          )}
+        </section>
+      )}
 
       {weights.length > 0 && (
         <section className="body-section">
@@ -191,6 +188,18 @@ export function WeightScreen() {
           </ul>
         </section>
       )}
+      <MoreInfo
+        notes={[
+          {
+            title: 'Wie oft wiegen',
+            text: 'Einmal pro Woche reicht, am besten morgens. Es zählt automatisch für deinen Bedarf.',
+          },
+          {
+            title: 'Dein echter Verbrauch',
+            text: 'Wiege dich mindestens dreimal in zwei Wochen und trag dein Essen ein. Dann vergleicht die App beides und passt deinen Bedarf an.',
+          },
+        ]}
+      />
     </main>
   );
 }

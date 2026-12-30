@@ -23,10 +23,6 @@ export function OfflineSection() {
   return (
     <section className="settings">
       <h2>Fotoerkennung</h2>
-      <p>
-        Läuft ganz auf deinem Handy: kostenlos, ohne Netz, und kein Foto verlässt das Gerät. Aus
-        jeder Mahlzeit, die du bestätigst, lernt sie dazu.
-      </p>
       {installed === false && <ModelInstaller onInstalled={() => setInstalled(true)} />}
       {installed && (
         <p>

@@ -51,10 +51,6 @@
   width: clamp(72px, 27vw, 104px);
   height: auto;
 }
-.body-note {
-  margin-top: 28px;
-  font-size: 14.5px;
-}
 .marker-value {
   text-align: right;
   white-space: nowrap;
