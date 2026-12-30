@@ -65,3 +65,16 @@ gibt es «Text einfügen».
 `fillUp.ts` sucht für die Blüte unter Körper die Lebensmittel, die zusammen die offenen Lücken schliessen.
 Jedes nächste zählt nur, was nach den vorherigen noch fehlt. Kalorien über dem Tagesziel zählen dagegen,
 und höchstens ein Vorschlag ist Fleisch oder Fisch. Eisen kommt bei Sichelzellkrankheit nie als Grund vor.
+
+## Grenzen der Entwarnung
+
+- Leukozyten über 20 G/l und ein Hämatokrit unter 18 % heissen auch bei Sichelzellkrankheit «abklären».
+  Grundlage: Leukozyten im stabilen Zustand 12,2 ± 3,6 G/l bei Männern und 10,7 ± 3,1 bei Frauen
+  ([Antwi-Boasiako et al. 2018](https://pmc.ncbi.nlm.nih.gov/articles/PMC6217132/), 208 Personen),
+  Hämatokrit passend zu Hämoglobin 60 g/l (UK-Standards 2018). Die Schwellen selbst sind eine eigene,
+  vorsichtige Annahme.
+- Für Bilirubin, LDH und die übrigen Werte fand sich keine belastbare Schwelle. Dort verweist der Text
+  auf den eigenen früheren Wert und die Praxis.
+- Bei Nierenkrankheit zählt Kalium nicht als Lücke und wird nie gezielt empfohlen.
+- Umgerechnete Werte (Glukose, Vitamin D, Kreatinin) werden vor dem Vergleich gerundet, damit 126 mg/dl
+  wie 7,0 mmol/l beurteilt werden.

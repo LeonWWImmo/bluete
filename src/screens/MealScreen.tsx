@@ -112,6 +112,7 @@ export function MealScreen({ id }: { id: string }) {
   }
 
   const { items } = meal;
+  const today = dayKey(new Date());
   const totals = sumItems(items);
   const setItems = (next: MealItem[]) => void updateMeal(id, { items: next });
   const editedItem = editing === null ? undefined : items[editing];
@@ -131,10 +132,12 @@ export function MealScreen({ id }: { id: string }) {
           type="datetime-local"
           aria-label="Zeitpunkt"
           value={toInputValue(meal.eatenAt)}
-          max={`${dayKey(new Date())}T23:59`}
+          max={`${today}T23:59`}
           onChange={(event) => {
             const eatenAt = new Date(event.target.value).getTime();
-            if (Number.isFinite(eatenAt)) void updateMeal(id, { eatenAt });
+            // Auf manchen Handys lässt sich trotz "max" ein späterer Tag wählen.
+            const isPossible = Number.isFinite(eatenAt) && dayKey(new Date(eatenAt)) <= today;
+            if (isPossible) void updateMeal(id, { eatenAt });
           }}
         />
         <button

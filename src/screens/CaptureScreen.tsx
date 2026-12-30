@@ -1,5 +1,6 @@
 import { lazy, Suspense, useRef, useState, type ChangeEvent, type PointerEvent } from 'react';
 import type { Product } from '../data/db';
+import { isStorageFull } from '../data/errors';
 import { grabFrame, useCamera } from '../hooks/useCamera';
 import { useCodeScanner } from '../hooks/useCodeScanner';
 import { goBack, hrefFor, redirect } from '../router';
@@ -55,6 +56,7 @@ export function CaptureScreen() {
   const isReady = camera.state === 'ready';
   const problem =
     camera.state === 'ready' || camera.state === 'starting' ? null : PROBLEMS[camera.state];
+  const isWorking = useRef(false);
   const galleryRef = useRef<HTMLInputElement>(null);
   const cameraAppRef = useRef<HTMLInputElement>(null);
 
@@ -76,10 +78,14 @@ export function CaptureScreen() {
     onError: () => setError(SCANNER_FAILED),
   });
 
-  const handleImage = async (image: Blob) => {
+  const handleImage = async (source: Blob | (() => Promise<Blob>)) => {
+    // Der Zustand kommt erst nach dem nächsten Zeichnen an, ein Doppeltipp ist schneller.
+    if (isWorking.current) return;
+    isWorking.current = true;
     setError('');
     setBusy(true);
     try {
+      const image = source instanceof Blob ? source : await source();
       if (!isCode) {
         const meal = await capturePhoto(image);
         redirect('mahlzeit', meal.id);
@@ -89,15 +95,21 @@ export function CaptureScreen() {
       const result = await readCodeFromPhoto(image);
       if (result) handleResult(result);
       else setError('Auf dem Bild ist kein Code zu erkennen. Fotografiere ihn gerade und ganz.');
-    } catch {
-      setError('Dieses Bild lässt sich nicht öffnen.');
+    } catch (reason) {
+      setError(
+        isStorageFull(reason)
+          ? 'Das Handy hat keinen freien Speicher mehr. Schaffe Platz und versuche es nochmals.'
+          : 'Dieses Bild lässt sich nicht öffnen.',
+      );
     } finally {
+      isWorking.current = false;
       setBusy(false);
     }
   };
 
   const takePhoto = async () => {
-    if (videoRef.current) await handleImage(await grabFrame(videoRef.current));
+    const video = videoRef.current;
+    if (video) await handleImage(() => grabFrame(video));
   };
 
   const pickFile = (event: ChangeEvent<HTMLInputElement>) => {

@@ -2,13 +2,14 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
 import { addSupplement, allSupplements, stopSupplement } from '../../data/repository';
 import { dayKey, formatShortDate, isDayKey, parseDay } from '../../domain/days';
-import type { Average } from '../../domain/health';
 import { VALUE_INFO, type NutrientTotals } from '../../domain/nutrients';
 import {
   exceedsLimit,
   isActiveOn,
   SUPPLEMENT_KEYS,
+  supplementTotals,
   UPPER_LIMITS,
+  type Supplement,
   type SupplementKey,
 } from '../../domain/supplements';
 import { usePerson } from '../../hooks/usePerson';
@@ -18,16 +19,18 @@ import { Sheet } from '../../ui/Sheet';
 
 interface SupplementProps {
   targets: NutrientTotals;
-  average: Average | null;
+  /** Durchschnitt pro Tag ohne Präparate. */
+  fromFood: NutrientTotals | undefined;
   isAdult: boolean;
 }
 
 function SupplementForm({
   targets,
-  average,
+  fromFood,
   isAdult,
+  active,
   onSaved,
-}: SupplementProps & { onSaved: () => void }) {
+}: SupplementProps & { active: readonly Supplement[]; onSaved: () => void }) {
   const { neutral } = usePerson().rules;
   const today = dayKey(new Date());
   const [key, setKey] = useState<SupplementKey>('D');
@@ -37,6 +40,13 @@ function SupplementForm({
   const { label, unit } = VALUE_INFO[key];
   const amount = parseDecimal(text);
   const limit = UPPER_LIMITS[key];
+  const taken = supplementTotals(active, today)[key];
+  const total = taken + (amount ?? 0);
+  const isOverAlone = limit !== undefined && total > limit;
+  const together = [
+    ...(taken > 0 ? ['dem, was du schon nimmst,'] : []),
+    ...(isOverAlone ? [] : ['deinem Essen']),
+  ].join(' und ');
 
   const save = async (event: FormEvent) => {
     event.preventDefault();
@@ -67,15 +77,12 @@ function SupplementForm({
         {key === 'D' && '. 40 IE sind 1 µg, 800 IE also 20 µg'}
         {key === 'omega3' && '. Zähl nur EPA und DHA, nicht das ganze Öl'}
       </p>
-      {amount !== null &&
-        limit !== undefined &&
-        exceedsLimit(key, amount, average?.totals[key]) && (
-          <p className="error" role="status">
-            {amount > limit ? '' : 'Zusammen mit deinem Essen '}
-            {amount > limit ? 'Über' : 'über'} der Obergrenze von {formatNumber(limit)} {unit} pro
-            Tag. Nimm so viel {label} nur auf ärztlichen Rat.
-          </p>
-        )}
+      {amount !== null && limit !== undefined && exceedsLimit(key, total, fromFood?.[key]) && (
+        <p className="error" role="status">
+          {together ? `Zusammen mit ${together} über` : 'Über'} der Obergrenze von{' '}
+          {formatNumber(limit)} {unit} pro Tag. Nimm so viel {label} nur auf ärztlichen Rat.
+        </p>
+      )}
       {key === 'Fe' && neutral.includes('Fe') && (
         <p className="error" role="status">
           Bei dir nur, wenn ein Eisenmangel gemessen ist und die Praxis es verordnet.
@@ -140,7 +147,7 @@ export function SupplementSection(props: SupplementProps) {
       {isAdding && (
         <Sheet label="Ergänzungsmittel hinzufügen" onClose={() => setIsAdding(false)}>
           <h2>Was nimmst du?</h2>
-          <SupplementForm {...props} onSaved={() => setIsAdding(false)} />
+          <SupplementForm {...props} active={active ?? []} onSaved={() => setIsAdding(false)} />
         </Sheet>
       )}
     </section>

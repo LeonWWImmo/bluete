@@ -707,3 +707,40 @@
   display: inline-block;
   line-height: 44px;
 }
+
+/* Lange Liste mit weiteren Ideen */
+.suggestions > .link,
+.fill-up > .link {
+  font-size: 15px;
+}
+.suggestions > .link {
+  margin: 4px 0 8px;
+  color: var(--cream);
+}
+.fill-up li small {
+  display: block;
+  color: var(--green);
+  font-size: 14px;
+}
+.sheet .fill-up {
+  margin-top: 0;
+}
+.more-ideas h3 {
+  margin-bottom: 4px;
+  font-family: var(--serif);
+  font-size: 21px;
+}
+.suggestions .more-ideas li {
+  border-color: var(--line);
+}
+.suggestions .more-ideas .suggestion-open {
+  color: var(--muted-on-light);
+}
+.suggestions .more-ideas .suggestion-open b {
+  color: var(--green);
+}
+.today .suggestions .more-ideas .round-button {
+  flex: none;
+  background: var(--green);
+  color: var(--cream);
+}

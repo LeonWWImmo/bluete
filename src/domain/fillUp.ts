@@ -13,6 +13,8 @@ import { LIMIT_KEYS, mapValues, type NutrientTotals, type ValueKey } from './nut
 
 export interface FillUp {
   offers: FoodOffer[];
+  /** Was sonst noch hilft, das Wirksamste zuerst. `after`: Versorgung mit nur diesem dazu. */
+  others: (FoodOffer & { after: number })[];
   /** Versorgung vorher und mit allen Vorschlägen zusammen, 0 bis 1. */
   before: number;
   after: number;
@@ -35,6 +37,7 @@ const MIN_FILLED = 0.05;
 /** Kalorien über dem Tagesziel zählen gegen einen Vorschlag. */
 const OVERSHOOT_COST = 0.6;
 const MAX_MEAT = 1;
+const MAX_OTHERS = 10;
 const isMeatOrFish = ({ group }: { group: FoodGroup }) =>
   group.origin === 'fleisch' || group.origin === 'fisch';
 
@@ -76,6 +79,34 @@ export function fillUp(
       : [];
   });
 
+  type Candidate = (typeof candidates)[number];
+  /** Was ein Lebensmittel zu dem beiträgt, was schon gegessen oder gewählt ist. */
+  const evaluate = (candidate: Candidate, current: NutrientTotals, supply: number) => {
+    const next = addTotals(current, candidate.totals);
+    const gain = supplyWith(next) - supply;
+    const cost = OVERSHOOT_COST * (overshoot(next) - overshoot(current));
+    return { ...candidate, next, gain, score: gain - cost };
+  };
+  const toOffer = (
+    { group, item, totals: own }: Candidate,
+    current: NutrientTotals,
+    next: NutrientTotals,
+  ): FoodOffer => ({
+    group,
+    item,
+    delivers: keys
+      .map((key) => ({
+        key,
+        share: shareOf(own, targets, key),
+        // Nur was noch offen war, ist ein Grund für diesen Vorschlag.
+        filled:
+          Math.min(1, shareOf(next, targets, key)) - Math.min(1, shareOf(current, targets, key)),
+      }))
+      .filter(({ filled }) => filled >= MIN_FILLED)
+      .sort((a, b) => b.filled - a.filled)
+      .map(({ key, share }) => ({ key, share })),
+  });
+
   const before = supplyWith(start.totals);
   const offers: FoodOffer[] = [];
   let totals = start.totals;
@@ -85,33 +116,27 @@ export function fillUp(
     const [best] = candidates
       .filter(({ group }) => offers.every((offer) => offer.group !== group))
       .filter((candidate) => !hasEnoughMeat || !isMeatOrFish(candidate))
-      .map((candidate) => {
-        const next = addTotals(totals, candidate.totals);
-        const gain = supplyWith(next) - supply;
-        const cost = OVERSHOOT_COST * (overshoot(next) - overshoot(totals));
-        return { ...candidate, next, gain, score: gain - cost };
-      })
+      .map((candidate) => evaluate(candidate, totals, supply))
       .sort((a, b) => b.score - a.score);
     if (!best || best.gain < MIN_GAIN) break;
-    const current = totals;
-    const delivers = keys
-      .map((key) => ({
-        key,
-        share: shareOf(best.totals, targets, key),
-        // Nur was noch offen war, ist ein Grund für diesen Vorschlag.
-        filled:
-          Math.min(1, shareOf(best.next, targets, key)) -
-          Math.min(1, shareOf(current, targets, key)),
-      }))
-      .filter(({ filled }) => filled >= MIN_FILLED)
-      .sort((a, b) => b.filled - a.filled)
-      .map(({ key, share }) => ({ key, share }));
-    offers.push({ group: best.group, item: best.item, delivers });
+    offers.push(toOffer(best, totals, best.next));
     totals = best.next;
     supply = supplyWith(totals);
   }
+  const others = candidates
+    .filter(({ group }) => offers.every((offer) => offer.group !== group))
+    .map((candidate) => evaluate(candidate, start.totals, before))
+    .filter(({ gain }) => gain >= MIN_GAIN)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, MAX_OTHERS)
+    .map((candidate) => ({
+      ...toOffer(candidate, start.totals, candidate.next),
+      after: before + candidate.gain,
+    }))
+    .filter(({ delivers }) => delivers.length > 0);
   return {
     offers,
+    others,
     before,
     after: supply,
     open: keys.filter((key) => shareOf(totals, targets, key) < OPEN_BELOW),

@@ -21,6 +21,8 @@ import { showToast } from '../../ui/toastStore';
 const VISIBLE = 2;
 /** Bei drei Gelegenheiten bekommen die späteren nur eine Idee, sonst wird die Liste zu lang. */
 const VISIBLE_LATER = 1;
+/** So viele weitere Ideen je Gelegenheit in der langen Liste. */
+const MAX_MORE = 6;
 
 interface Group {
   occasion: Occasion;
@@ -168,68 +170,126 @@ function SuggestionSheet({
   );
 }
 
-function OccasionGroup({ occasion, suggestions, visible, reason }: Group) {
-  const { profile } = usePerson();
-  const [openId, setOpenId] = useState<string | null>(null);
-  const openIndex = suggestions.findIndex(({ id }) => id === openId);
-  const open = suggestions[openIndex];
-
-  const hide = async (id: string) => {
-    setOpenId(null);
-    await changeProfile({ hiddenIdeas: [...(profile.hiddenIdeas ?? []), id] });
+function SuggestionRows({
+  suggestions,
+  canLog,
+  detail = 2,
+  onOpen,
+  onLogged,
+}: {
+  suggestions: readonly Suggestion[];
+  canLog: boolean;
+  /** So viele Nährstoffe stehen dabei. */
+  detail?: number;
+  onOpen: (id: string) => void;
+  onLogged?: () => void;
+}) {
+  const log = async ({ title, items }: Suggestion) => {
+    await logMeal(title, items);
+    onLogged?.();
   };
-
   return (
-    <div className="occasion">
-      <h2>{occasion.label}</h2>
-      {reason && <p>{reason}</p>}
-      <ul>
-        {suggestions.slice(0, visible).map((suggestion) => (
-          <li key={suggestion.id}>
+    <ul>
+      {suggestions.map((suggestion) => (
+        <li key={suggestion.id}>
+          <button type="button" className="suggestion-open" onClick={() => onOpen(suggestion.id)}>
+            <b>{suggestion.title}</b>
+            {formatNumber(suggestion.kcal)} kcal, {describeDelivers(suggestion.delivers, detail)}
+          </button>
+          {canLog && (
             <button
               type="button"
-              className="suggestion-open"
-              onClick={() => setOpenId(suggestion.id)}
+              className="round-button"
+              aria-label={`${suggestion.title} eintragen`}
+              onClick={() => void log(suggestion)}
             >
-              <b>{suggestion.title}</b>
-              {formatNumber(suggestion.kcal)} kcal, {describeDelivers(suggestion.delivers)}
+              <Icon name="plus" />
             </button>
-            {!occasion.tomorrow && (
-              <button
-                type="button"
-                className="round-button"
-                aria-label={`${suggestion.title} eintragen`}
-                onClick={() => void logMeal(suggestion.title, suggestion.items)}
-              >
-                <Icon name="plus" />
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {open && (
-        <SuggestionSheet
-          key={open.id}
-          suggestion={open}
-          canLog={!occasion.tomorrow}
-          onHide={() => void hide(open.id)}
-          onNext={() => setOpenId(suggestions[(openIndex + 1) % suggestions.length].id)}
-          onClose={() => setOpenId(null)}
-        />
-      )}
-    </div>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
 
+/** Was offen ist: die Einzelheiten einer Idee oder die lange Liste mit allen anderen. */
+type Opened = { label: string; id: string } | 'andere' | null;
+
 /** Was jetzt und als Nächstes guttäte: nach Uhrzeit, offenen Nährstoffen und dem gestrigen Tag. */
 export function SuggestionSection() {
-  const groups = suggestForNow(useHistory(), usePerson());
+  const info = usePerson();
+  const { hiddenIdeas = [] } = info.profile;
+  const groups = suggestForNow(useHistory(), info);
+  const [opened, setOpened] = useState<Opened>(null);
   if (groups.length === 0) return null;
+
+  const close = () => setOpened(null);
+  const hide = async (id: string) => {
+    close();
+    await changeProfile({ hiddenIdeas: [...hiddenIdeas, id] });
+  };
+  const detail = opened !== null && opened !== 'andere' ? opened : null;
+  const group = groups.find(({ occasion }) => occasion.label === detail?.label);
+  const index = group?.suggestions.findIndex(({ id }) => id === detail?.id) ?? -1;
+  const suggestion = group?.suggestions[index];
+  const more = groups
+    .map(({ occasion, suggestions, visible }) => ({
+      occasion,
+      suggestions: suggestions.slice(visible, visible + MAX_MORE),
+    }))
+    .filter(({ suggestions }) => suggestions.length > 0);
+
   return (
     <section className="suggestions">
-      {groups.map((group) => (
-        <OccasionGroup key={group.occasion.label} {...group} />
+      {groups.map(({ occasion, suggestions, visible, reason }) => (
+        <div className="occasion" key={occasion.label}>
+          <h2>{occasion.label}</h2>
+          {reason && <p>{reason}</p>}
+          <SuggestionRows
+            suggestions={suggestions.slice(0, visible)}
+            canLog={!occasion.tomorrow}
+            onOpen={(id) => setOpened({ label: occasion.label, id })}
+          />
+        </div>
       ))}
+      {more.length > 0 && (
+        <button type="button" className="link" onClick={() => setOpened('andere')}>
+          Andere Vorschläge
+        </button>
+      )}
+      {opened === 'andere' && (
+        <Sheet label="Andere Vorschläge" onClose={close}>
+          <h2>Andere Vorschläge</h2>
+          {more.map(({ occasion, suggestions }) => (
+            <div className="more-ideas" key={occasion.label}>
+              <h3>{occasion.label}</h3>
+              <SuggestionRows
+                suggestions={suggestions}
+                canLog={!occasion.tomorrow}
+                detail={3}
+                onOpen={(id) => setOpened({ label: occasion.label, id })}
+                onLogged={close}
+              />
+            </div>
+          ))}
+          <button type="button" className="button quiet" onClick={close}>
+            Schliessen
+          </button>
+        </Sheet>
+      )}
+      {group && suggestion && (
+        <SuggestionSheet
+          key={suggestion.id}
+          suggestion={suggestion}
+          canLog={!group.occasion.tomorrow}
+          onHide={() => void hide(suggestion.id)}
+          onNext={() => {
+            const next = group.suggestions[(index + 1) % group.suggestions.length];
+            setOpened({ label: group.occasion.label, id: next.id });
+          }}
+          onClose={close}
+        />
+      )}
     </section>
   );
 }

@@ -25,7 +25,7 @@ const changesOf = (before: Profile, after: Profile): Partial<Profile> =>
 export function NeedsScreen() {
   const { profile: saved, person, targets } = usePerson();
   const [profile, setProfile] = useState(saved);
-  const average = useAverage(targets);
+  const fromFood = useAverage(targets, { onlyFood: true });
   const hiddenCount = saved.hiddenIdeas?.length ?? 0;
   // Nur das Geänderte speichern: Der Rest kann inzwischen anderswo neu eingetragen sein.
   const change = (changes: Partial<Profile>) => {
@@ -60,7 +60,7 @@ export function NeedsScreen() {
       </section>
       <SupplementSection
         targets={targets}
-        average={average ?? null}
+        fromFood={fromFood?.totals}
         isAdult={person.age >= ADULT_AGE}
       />
       <section className="settings">

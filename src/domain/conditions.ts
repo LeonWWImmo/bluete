@@ -5,7 +5,7 @@ export interface Conditions {
   sickleCell?: boolean;
   /** Regelmässige Transfusionen oder bekannte Eisenüberladung. */
   ironOverload?: boolean;
-  /** Nierenkrankheit: Dann bestimmt die Praxis Eiweiss und Trinkmenge. */
+  /** Nierenkrankheit: Dann bestimmt die Praxis Eiweiss, Kalium und Trinkmenge. */
   kidneys?: boolean;
   /** Trinkziel aus der Praxis, geht allem anderen vor. */
   drinkMl?: number;
@@ -88,6 +88,12 @@ export const sickleEmergency = (sex: 'm' | 'w'): Note => ({
   ),
 });
 
+/** Steht bei einem Nährstoff, der für diese Person nicht aufgefüllt werden soll. */
+export const neutralNote = (key: ValueKey) =>
+  key === 'K'
+    ? 'Bei dir zählt das nicht als Lücke, wie viel Kalium gut ist, sagt die Praxis'
+    : 'Bei dir zählt das nicht als Lücke, zusätzliches Eisen nur nach Absprache';
+
 export function rulesFor(conditions: Conditions = {}): Rules {
   const { ironOverload, kidneys, drinkMl } = conditions;
   const isSick = hasSickleCellDisease(conditions);
@@ -96,7 +102,10 @@ export function rulesFor(conditions: Conditions = {}): Rules {
     proteinPerKg: kidneys ? KIDNEY_PROTEIN : isSick ? SICKLE_PROTEIN : USUAL_PROTEIN,
     atLeast: isSick ? { B9: 400, D: 40, Zn: 10 } : {},
     emphasis: isSick ? ['B9', 'Zn', 'Mg', 'omega3'] : [],
-    neutral: isSick || ironOverload ? ['Fe'] : [],
+    neutral: [
+      ...(isSick || ironOverload ? (['Fe'] as const) : []),
+      ...(kidneys ? (['K'] as const) : []),
+    ],
     drinkMl: drinkMl ?? (isSick && !kidneys ? SICKLE_DRINK_ML : USUAL_DRINK_ML),
     notes: [
       ...(isSick ? SICKLE_NOTES : []),
@@ -105,7 +114,7 @@ export function rulesFor(conditions: Conditions = {}): Rules {
         ? [
             {
               title: 'Nieren',
-              text: 'Wie viel du trinken sollst und ob Eiweiss, Salz oder Kalium begrenzt sind, sagt dir die Praxis. Trag das Trinkziel unten ein. Schmerzmittel wie Ibuprofen vorher absprechen.',
+              text: 'Wie viel du trinken sollst und ob Eiweiss, Salz oder Kalium begrenzt sind, sagt dir die Praxis. Die App zeigt Kalium, zählt es aber nicht als Lücke. Trag das Trinkziel unten ein. Schmerzmittel wie Ibuprofen vorher absprechen.',
             },
           ]
         : []),

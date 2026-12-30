@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { neutralNote } from '../../domain/conditions';
 import { checkValue, type Average, type Check, type CheckState } from '../../domain/health';
 import { LIMIT_KEYS, VALUE_INFO, type NutrientTotals, type ValueKey } from '../../domain/nutrients';
 import { sourcesOf } from '../../domain/sources';
@@ -86,7 +87,7 @@ export function CheckList({ entries, average, targets }: CheckListProps) {
               {check && target > 0 && ', '}
               {target > 0 &&
                 `${LIMIT_KEYS.includes(key) ? 'höchstens' : 'Bedarf'} ${formatNumber(target)} ${unit}`}
-              {isNeutral && '. Bei dir nur nach einer Messung auffüllen'}
+              {isNeutral && `. ${neutralNote(key)}`}
               {check?.state === 'unklar' && '. Bei vielen Zutaten fehlt der Wert'}
             </p>
             {needsSources && <Sources nutrient={key} target={target} />}

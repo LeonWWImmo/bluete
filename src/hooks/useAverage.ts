@@ -7,7 +7,10 @@ import type { NutrientTotals } from '../domain/nutrients';
 const LOOKBACK_DAYS = 30;
 
 /** Durchschnitt der letzten vollständigen Tage. `undefined`, solange geladen wird. */
-export function useAverage(targets: NutrientTotals): Average | null | undefined {
+export function useAverage(
+  targets: NutrientTotals,
+  { onlyFood = false } = {},
+): Average | null | undefined {
   const today = dayKey(new Date());
   const data = useLiveQuery(
     () => Promise.all([mealsBetween(shiftDay(today, -LOOKBACK_DAYS), today), allSupplements()]),
@@ -15,5 +18,5 @@ export function useAverage(targets: NutrientTotals): Average | null | undefined 
   );
   if (!data) return undefined;
   const [meals, supplements] = data;
-  return averageOf(meals, supplements, targets, today);
+  return averageOf(meals, onlyFood ? [] : supplements, targets, today);
 }

@@ -85,18 +85,18 @@ export async function lookupProduct(code: string): Promise<ProductLookup> {
   if (cached) return { state: 'found', product: cached };
 
   const fields = 'product_name,product_name_de,brands,serving_quantity,nutriments';
-  let response: Response;
+  let body: { product?: ApiProduct };
   try {
-    response = await fetch(`${API_URL}/${code}?fields=${fields}`, {
+    const response = await fetch(`${API_URL}/${code}?fields=${fields}`, {
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
+    if (response.status === 404) return { state: 'unknown' };
+    if (!response.ok) return { state: 'offline' };
+    // Auch die Antwort selbst kann bei schlechtem Netz abbrechen.
+    body = (await response.json()) as { product?: ApiProduct };
   } catch {
     return { state: 'offline' };
   }
-  if (response.status === 404) return { state: 'unknown' };
-  if (!response.ok) return { state: 'offline' };
-
-  const body = (await response.json()) as { product?: ApiProduct };
   const product = body.product ? parseProduct(code, body.product) : null;
   if (!product) return { state: 'unknown' };
   await db.products.put(product);

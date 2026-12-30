@@ -43,6 +43,22 @@ describe('Auffüllen', () => {
     }
   });
 
+  it('nennt weitere Möglichkeiten mit ihrer eigenen Wirkung', () => {
+    const { offers, others, before } = fillUp(keysOf('koerper'), eaten, targets, {
+      diet: 'vegetarisch',
+      neutral: ['Fe'],
+    });
+    const chosen = offers.map(({ group }) => group.id);
+    expect(others.length).toBeGreaterThan(3);
+    for (const { group, delivers, after } of others) {
+      expect(chosen).not.toContain(group.id);
+      expect(['fleisch', 'fisch']).not.toContain(group.origin);
+      expect(delivers.map(({ key }) => key)).not.toContain('Fe');
+      expect(after, group.id).toBeGreaterThan(before);
+      expect(after, group.id).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('schlägt nichts vor, wenn alles gedeckt ist', () => {
     const full = { ...targets, salt: 0, sugar: 0, satFat: 0, alcohol: 0 };
     const day = { days: 1, totals: full, coverage: targets };

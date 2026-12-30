@@ -2,6 +2,17 @@
 
 Die App aktualisiert sich von selbst. Die eigene Version steht unter «Dein Bedarf», «App».
 
+## 1.1.0 (30. Dezember 2026)
+
+- «Andere Vorschläge» auf Heute und unter Körper: eine Liste, was die Lücken sonst noch deckt
+- Nierenkrankheit: Kalium zählt nicht mehr als Lücke und wird nicht empfohlen
+- Blutwerte: keine Lebensmittel mehr für etwas, das gerade zu hoch ist, richtige Grenzen bei mg/dl und ng/ml, sehr auffällige Werte schlagen auch bei Sichelzellkrankheit Alarm
+- Ergänzungsmittel: Die Warnung zählt mit, was schon genommen wird
+- Updates greifen auch direkt nach der Installation und nach einem Fehler
+- Kamera geht beim Wechseln der App sicher aus, ein Doppeltipp macht nur noch eine Mahlzeit
+- Bricht das Netz bei der Produktsuche ab, lässt sich der Code merken
+- Bei vollem Speicher steht die richtige Meldung da
+
 ## 1.0.0 (30. Dezember 2026)
 
 Erste veröffentlichte Version.

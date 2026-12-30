@@ -83,7 +83,7 @@ export interface MarkerUnit {
 
 export interface Advice {
   text: string;
-  /** Nährstoffe, die hier eine Rolle spielen. */
+  /** Nährstoffe, auf die es beim Essen ankommt. Nie einer, der gerade zu viel ist. */
   keys: readonly ValueKey[];
 }
 
@@ -101,6 +101,10 @@ export interface Marker {
   dependsOnLab?: boolean;
   /** Bei Sichelzellkrankheit dauerhaft auf dieser Seite ausserhalb des üblichen Bereichs. */
   usualInSickleCell?: Side;
+  /** Jenseits davon ist es auch bei Sichelzellkrankheit nicht mehr üblich. */
+  sickleAlarm?: number;
+  /** Stellen, auf die umgerechnete Werte gerundet werden, bevor eine Grenze zählt. */
+  decimals?: number;
   /** Hinweis, der nur für bestimmte Personen gilt. */
   noteFor?: (person: Person) => string | undefined;
   /** Worauf es bei der Blutentnahme ankommt. */
@@ -193,6 +197,7 @@ const BLOOD_COUNT: readonly Marker[] = [
     plausible: [8, 75],
     dependsOnLab: true,
     usualInSickleCell: 'tief',
+    sickleAlarm: 18,
     bands: (person) =>
       normal(
         isMale(person) ? 43 : 38,
@@ -336,6 +341,7 @@ const BLOOD_COUNT: readonly Marker[] = [
     plausible: [0.1, 300],
     dependsOnLab: true,
     usualInSickleCell: 'hoch',
+    sickleAlarm: 20,
     bands: () =>
       normal(4, 10, 'Etwas tief, oft nach einem Infekt.', 'Erhöht, oft bei einem Infekt.'),
   },
@@ -458,6 +464,7 @@ const BLOOD_COUNT: readonly Marker[] = [
       { unit: 'mg/dl', factor: 88.4 },
     ],
     plausible: [10, 2000],
+    decimals: 0,
     dependsOnLab: true,
     bands: (person) =>
       normal(
@@ -563,7 +570,7 @@ export const MARKERS: readonly Marker[] = [
     },
     high: {
       text: 'Nimm kein zusätzliches Eisen, bis die Ursache klar ist, und lass die Transferrinsättigung messen.',
-      keys: ['Fe', 'alcohol'],
+      keys: ['alcohol'],
     },
   },
   {
@@ -686,6 +693,7 @@ export const MARKERS: readonly Marker[] = [
       { unit: 'µg/l', factor: 2.496 },
     ],
     plausible: [4, 600],
+    decimals: 0,
     bands: () => [
       { below: 25, level: 'abklaeren', side: 'tief', text: 'Schwerer Mangel.' },
       {
@@ -702,7 +710,7 @@ export const MARKERS: readonly Marker[] = [
       text: 'Essen allein gleicht das kaum aus. Von April bis September hilft Sonne auf Armen und Gesicht, im Winter ein Präparat nach Absprache.',
       keys: ['D'],
     },
-    high: { text: 'Zu viel Vitamin D treibt das Calcium im Blut hoch.', keys: ['D'] },
+    high: { text: 'Zu viel Vitamin D treibt das Calcium im Blut hoch.', keys: [] },
   },
   {
     id: 'magnesium',
@@ -743,7 +751,7 @@ export const MARKERS: readonly Marker[] = [
       above('abklaeren', 'Spricht für eine Unterfunktion.', 'hoch'),
     ],
     timing: 'Am besten morgens messen. Biotin aus Haar-Präparaten verfälscht das Ergebnis.',
-    low: { text: 'Nimm kein zusätzliches Jod und lass fT4 und fT3 messen.', keys: ['I'] },
+    low: { text: 'Nimm kein zusätzliches Jod und lass fT4 und fT3 messen.', keys: [] },
     high: {
       text: 'Achte auf genug Jod und Selen aus dem Essen, aber dosiere Jod nie auf eigene Faust hoch. Lass fT4 mitmessen.',
       keys: ['I', 'Se'],
@@ -762,7 +770,7 @@ export const MARKERS: readonly Marker[] = [
     low: { text: 'Zusammen mit TSH zeigt es eine Unterfunktion.', keys: ['I', 'Se'] },
     high: {
       text: 'Zusammen mit TSH zeigt es eine Überfunktion. Nimm kein zusätzliches Jod.',
-      keys: ['I'],
+      keys: [],
     },
   },
   {
@@ -961,6 +969,7 @@ export const MARKERS: readonly Marker[] = [
       { unit: 'mg/dl', factor: 1 / 18.016 },
     ],
     plausible: [1, 60],
+    decimals: 1,
     bands: () => [
       {
         below: 3,
@@ -1095,15 +1104,38 @@ export interface Rating {
   source: 'labor' | 'leitlinie' | null;
 }
 
-/** Was bei Sichelzellkrankheit dauerhaft abweicht, soll nicht jedes Mal Alarm schlagen. */
-const softened = (band: Band, { usualInSickleCell }: Marker): Band =>
-  usualInSickleCell && band.side === usualInSickleCell
-    ? {
-        ...band,
-        level: 'beobachten',
-        text: 'Bei Sichelzellkrankheit dauerhaft üblich. Wichtig ist, ob sich der Wert gegenüber früher verändert.',
-      }
-    : band;
+/**
+ * Was bei Sichelzellkrankheit dauerhaft abweicht, soll nicht jedes Mal Alarm schlagen, ausser es
+ * weicht sehr stark ab. Grenzen: Leukozyten im stabilen Zustand 12,2 ± 3,6 G/l (Antwi-Boasiako et
+ * al., J Blood Med 2018, 208 Personen), darüber hinaus mehr als zwei Standardabweichungen.
+ * Hämatokrit 18 % entspricht Hämoglobin 60 g/l, der Untergrenze der UK-Standards 2018.
+ */
+function softened(band: Band, { usualInSickleCell, sickleAlarm }: Marker): Band[] {
+  if (!usualInSickleCell || band.side !== usualInSickleCell) return [band];
+  const usual: Band = {
+    ...band,
+    level: 'beobachten',
+    text: 'In diese Richtung weicht der Wert bei Sichelzellkrankheit oft dauerhaft ab. Ist er deutlich anders als sonst bei dir oder geht es dir nicht gut, melde dich in der Praxis.',
+  };
+  if (sickleAlarm === undefined) return [usual];
+  const alarm: Band = {
+    ...band,
+    level: 'abklaeren',
+    text: 'Auch für Sichelzellkrankheit ungewöhnlich. Melde dich heute noch in der Praxis.',
+  };
+  return usualInSickleCell === 'tief'
+    ? [{ ...alarm, below: Math.min(sickleAlarm, band.below) }, usual]
+    : [{ ...usual, below: sickleAlarm }, alarm];
+}
+
+/** 126 mg/dl Glukose sind 7,0 mmol/l und nicht 6,994: Sonst läge der Wert vor der Grenze. */
+function roundedBase(marker: Marker, { value, unit }: BloodValue): number {
+  const base = toBaseUnit(marker, value, unit);
+  const isConverted = unitOf(marker, unit) !== marker.units[0];
+  return isConverted && marker.decimals !== undefined
+    ? Number(base.toFixed(marker.decimals))
+    : base;
+}
 
 /** Rascher Abfall, der noch am selben Tag Hilfe braucht (UK-Standards 2018, Kapitel 14). */
 const DANGEROUS_DROP = 20;
@@ -1161,10 +1193,12 @@ export function rate(entry: BloodValue, person: Person): Rating | null {
     : person.age >= ADULT_AGE
       ? (marker.bands?.(person) ?? [])
       : [];
-  const bands = isSickle(person) ? plain.map((band) => softened(band, marker)) : plain;
+  const bands = isSickle(person) ? plain.flatMap((band) => softened(band, marker)) : plain;
+  // Der Bereich vom Befund steht in derselben Einheit, dort würde Runden verfälschen.
+  const compared = useLab ? base : roundedBase(marker, entry);
   return {
     bands,
-    band: bands.find(({ below }) => base < below) ?? null,
+    band: bands.find(({ below }) => compared < below) ?? null,
     base,
     source: bands.length === 0 ? null : useLab ? 'labor' : 'leitlinie',
   };

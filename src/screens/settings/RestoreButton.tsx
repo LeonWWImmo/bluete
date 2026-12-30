@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { importBackup, IncompleteBackupError } from '../../data/backup';
+import { importBackup, IncompleteBackupError, isForeignFile } from '../../data/backup';
 
 /** Wählt eine Sicherung aus und spielt sie ein. */
 export function RestoreButton({ label }: { label: string }) {
@@ -23,9 +23,9 @@ export function RestoreButton({ label }: { label: string }) {
       setMessage(
         error instanceof IncompleteBackupError
           ? 'Die Datei ist unvollständig. Übertrage sie nochmals.'
-          : error instanceof DOMException
-            ? 'Einspielen abgebrochen. Prüfe, ob das Handy genug freien Speicher hat, und versuche es nochmals.'
-            : 'Diese Datei ist keine Sicherung aus dieser App.',
+          : isForeignFile(error)
+            ? 'Diese Datei ist keine Sicherung aus dieser App.'
+            : 'Einspielen abgebrochen, die Datei ist in Ordnung. Prüfe, ob das Handy genug freien Speicher hat, und versuche es nochmals.',
       );
     } finally {
       setIsBusy(false);

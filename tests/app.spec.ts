@@ -141,6 +141,10 @@ test('Ergänzungsmittel zählt mit und warnt über der Obergrenze', async ({ pag
   await page.getByLabel('Menge pro Tag').fill('20');
   await page.locator('dialog').getByRole('button', { name: 'Hinzufügen' }).click();
   await expect(page.getByRole('button', { name: 'Vitamin D absetzen' })).toBeVisible();
+  await page.getByRole('button', { name: 'Hinzufügen' }).click();
+  await page.getByLabel('Menge pro Tag').fill('90');
+  await expect(page.getByText(/^Zusammen mit dem, was du schon nimmst, über der/)).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.goto('/#/heute');
   await expect(page.getByRole('button', { name: /Vitamin D, 100/ })).toBeVisible();
 });
@@ -191,6 +195,32 @@ test('Sichern über den Teilen-Dialog: abbrechen, neu tippen, fertig', async ({ 
   await expect(page.getByText('Noch nie gesichert.')).toBeVisible();
   await page.getByRole('button', { name: 'Datei speichern' }).click();
   await expect(page.getByText(/^Zuletzt gesichert am/)).toBeVisible();
+});
+
+test('Andere Vorschläge: lange Liste öffnen, ansehen und eintragen', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 30, 18, 0));
+  await start(page);
+  const link = page.getByRole('button', { name: 'Andere Vorschläge' });
+  await link.click();
+  const sheet = page.getByRole('dialog', { name: 'Andere Vorschläge' });
+  await expect(sheet.getByRole('heading', { level: 3 })).toHaveText([
+    'Zum Znacht',
+    'Als Abendsnack',
+    'Morgen zum Frühstück',
+  ]);
+  const idea = sheet.locator('.suggestion-open').first();
+  const title = await idea.locator('b').innerText();
+  await idea.click();
+  await expect(page.getByRole('dialog', { name: title })).toBeVisible();
+  await page.getByRole('button', { name: 'Gegessen, eintragen' }).click();
+  await expect(page.getByText(`${title} eingetragen`)).toBeVisible();
+
+  await page.goto('/#/koerper');
+  await link.click();
+  await expect(sheet.getByText(/^Allein: von \d+/).first()).toBeVisible();
+  await sheet.locator('.round-button').first().click();
+  await expect(sheet).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText(' eingetragen');
 });
 
 test('Körper schlägt vor, womit es sich auffüllt', async ({ page }) => {
@@ -421,6 +451,14 @@ test.describe('mit nachgestellten Antworten', () => {
     await expect(page.getByText('160 kcal')).toBeVisible();
     await page.getByRole('button', { name: 'Eintragen' }).click();
     await expect(mealName(page)).toHaveValue('Testriegel');
+  });
+
+  test('Abgebrochene Antwort: Code lässt sich merken', async ({ page }) => {
+    await page.route('https://world.openfoodfacts.org/**', (route) =>
+      route.fulfill({ contentType: 'application/json', body: '{"product":{"product_na' }),
+    );
+    await readCode(page, 'testfotos/codes/1-rivella.jpg');
+    await expect(page.getByRole('button', { name: 'Code merken' })).toBeVisible();
   });
 
   test('Markenprodukt suchen, eintragen und bei «Zuletzt gegessen» finden', async ({ page }) => {

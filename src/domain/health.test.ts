@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { MARKER_GROUPS, MARKERS, rate, type BloodValue, type Person } from './bloodMarkers';
+import {
+  findMarker,
+  MARKER_GROUPS,
+  MARKERS,
+  rate,
+  type BloodValue,
+  type MarkerId,
+  type Person,
+} from './bloodMarkers';
 import { FOODS, toMealItem } from './foods';
 import { averageOf, checkValue, fulfilment } from './health';
 import type { Meal } from './meals';
@@ -117,6 +125,37 @@ describe('Präparate', () => {
   });
 });
 
+describe('Umgerechnete Blutwerte', () => {
+  const adult: Person = { sex: 'm', age: 40, phase: 'ohne' };
+  const textOf = (marker: MarkerId, value: number, unit: string, lab = {}) =>
+    rate({ id: 'x', marker, day: '2026-12-01', value, unit, ...lab }, adult)?.band?.text;
+
+  it('liegen auf der richtigen Seite der üblichen Grenzen', () => {
+    expect(textOf('glukose', 126, 'mg/dl')).toContain('Im Bereich von Diabetes');
+    expect(textOf('glukose', 125, 'mg/dl')).toContain('Vorstufe');
+    expect(textOf('glukose', 100, 'mg/dl')).toContain('Vorstufe');
+    expect(textOf('glukose', 99, 'mg/dl')).toContain('Normaler');
+    expect(textOf('glukose', 70, 'mg/dl')).toContain('Normaler');
+    expect(textOf('glukose', 69, 'mg/dl')).toContain('Unterzuckert');
+    expect(textOf('vitaminD', 20, 'ng/ml')).toContain('Ausreichend');
+    expect(textOf('vitaminD', 10, 'ng/ml')).toContain('Nicht ausreichend');
+    expect(textOf('kreatinin', 1.2, 'mg/dl')).toContain('Im normalen Bereich');
+  });
+
+  it('gelten beim Bereich vom Befund ungerundet', () => {
+    const lab = { labMin: 0.7, labMax: 1.25 };
+    expect(textOf('kreatinin', 1.25, 'mg/dl', lab)).toContain('Im Bereich deines Labors');
+    expect(textOf('kreatinin', 1.26, 'mg/dl', lab)).toContain('Über dem Bereich');
+  });
+
+  it('empfehlen nie, was gerade zu viel ist', () => {
+    expect(findMarker('ferritin')?.high?.keys).not.toContain('Fe');
+    expect(findMarker('vitaminD')?.high?.keys).not.toContain('D');
+    expect(findMarker('tsh')?.low?.keys).not.toContain('I');
+    expect(findMarker('ft4')?.high?.keys).not.toContain('I');
+  });
+});
+
 describe('Blutwerte', () => {
   const man: Person = { sex: 'm', age: 30, phase: 'ohne' };
   const woman: Person = { sex: 'w', age: 30, phase: 'periode' };
@@ -143,7 +182,7 @@ describe('Blutwerte', () => {
     ['ferritin', 40, 'µg/l', 'beobachten tief'],
     ['ferritin', 100, 'µg/l', 'gut'],
     ['ferritin', 301, 'µg/l', 'abklaeren hoch'],
-    ['vitaminD', 20, 'ng/ml', 'beobachten tief'],
+    ['vitaminD', 19, 'ng/ml', 'beobachten tief'],
     ['vitaminD', 21, 'ng/ml', 'gut'],
     ['tsh', 4, 'mU/l', 'gut'],
     ['tsh', 4.1, 'mU/l', 'beobachten hoch'],

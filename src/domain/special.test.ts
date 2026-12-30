@@ -62,6 +62,11 @@ describe('Sichelzellkrankheit', () => {
     expect(needsWith({ sickleCell: false })).toEqual(usual);
   });
 
+  it('empfiehlt bei kranken Nieren kein Kalium', () => {
+    expect(rulesFor({ kidneys: true }).neutral).toEqual(['K']);
+    expect(rulesFor({ sickleCell: true, kidneys: true }).neutral).toEqual(['Fe', 'K']);
+  });
+
   it('überlässt die Trinkmenge bei kranken Nieren der Praxis', () => {
     expect(rulesFor({ sickleCell: true, kidneys: true }).drinkMl).toBe(1500);
     expect(rulesFor({ sickleCell: true, kidneys: true, drinkMl: 2200 }).drinkMl).toBe(2200);
@@ -71,6 +76,17 @@ describe('Sichelzellkrankheit', () => {
 describe('Blutbild', () => {
   const healthy: Person = { sex: 'w', age: 30, phase: 'periode' };
   const sick: Person = { ...healthy, conditions: { sickleCell: true } };
+
+  it('beruhigt bei Sichelzellkrankheit nicht über sehr auffällige Werte hinweg', () => {
+    const levelOf = (marker: MarkerId, value: number, unit: string, lab = {}) =>
+      rate({ ...valueOf(marker, value, unit), ...lab }, sick)?.band?.level;
+    expect(levelOf('leukozyten', 14, 'G/l')).toBe('beobachten');
+    expect(levelOf('leukozyten', 45, 'G/l')).toBe('abklaeren');
+    expect(levelOf('leukozyten', 45, 'G/l', { labMin: 4, labMax: 10 })).toBe('abklaeren');
+    expect(levelOf('haematokrit', 25, '%')).toBe('beobachten');
+    expect(levelOf('haematokrit', 12, '%')).toBe('abklaeren');
+    expect(levelOf('haematokrit', 0.12, 'l/l', { labMin: 0.36, labMax: 0.44 })).toBe('abklaeren');
+  });
   const valueOf = (marker: MarkerId, value: number, unit: string, day = TODAY): BloodValue => ({
     id: marker + day,
     marker,

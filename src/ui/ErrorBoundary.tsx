@@ -1,4 +1,5 @@
 import { Component, type ReactNode } from 'react';
+import { restartApp } from '../services/updates';
 
 /** Fängt unerwartete Fehler ab, damit nie eine leere Seite stehen bleibt. */
 export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -11,18 +12,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
   override render() {
     if (!this.state.failed) return this.props.children;
     return (
-      <main className="screen body detail">
+      <main className="screen body detail" data-crashed>
         <h1>Da ging etwas schief</h1>
         <p>Deine Einträge sind sicher gespeichert.</p>
         <section className="body-section">
-          <button
-            type="button"
-            className="button"
-            onClick={() => {
-              window.location.hash = '#/heute';
-              window.location.reload();
-            }}
-          >
+          <button type="button" className="button" onClick={restartApp}>
             Neu starten
           </button>
         </section>

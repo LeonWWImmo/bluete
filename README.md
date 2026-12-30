@@ -47,7 +47,7 @@ Die Einträge bleiben erhalten. Was sich geändert hat, steht in der [Änderungs
    anpassen.
 4. **Blüte ansehen.** Jedes Blatt ist ein Vitamin oder Mineralstoff. Ist es ganz gross, ist der
    Tagesbedarf gedeckt. Ein Tipp auf ein Blatt zeigt Zahlen und Herkunft.
-5. **Vorschlag nehmen.** Unter der Blüte steht, was zur Uhrzeit passt und Lücken füllt.
+5. **Vorschlag nehmen.** Unter der Blüte steht, was zur Uhrzeit passt und Lücken füllt. «Andere Vorschläge» öffnet eine längere Liste.
 6. **Regelmässig sichern** unter «Dein Bedarf» (Symbol oben rechts), «Sichern und umziehen».
 
 ## Was sie kann

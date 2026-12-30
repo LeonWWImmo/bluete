@@ -78,46 +78,55 @@ export function useCamera(forCode: boolean) {
 
   useEffect(() => {
     let stream: MediaStream | undefined;
-    let active = true;
+    /** Nur der letzte Start zählt. Was ein überholter Start noch öffnet, geht gleich wieder zu. */
+    let run = 0;
 
     const stop = () => {
+      run += 1;
       stopStream(stream);
       stream = undefined;
       trackRef.current = null;
       setTorch(false);
     };
     const start = async () => {
+      run += 1;
+      const own = run;
+      const isCurrent = () => own === run;
       try {
         const opened = await openRearCamera();
-        stream = opened.stream;
         const video = videoRef.current;
-        if (!active || !video) {
-          stop();
+        if (!isCurrent() || !video) {
+          stopStream(opened.stream);
           return;
         }
+        stream = opened.stream;
         const [track] = stream.getVideoTracks();
         trackRef.current = track;
         video.srcObject = stream;
         await video.play();
-        if (!active) return;
+        if (!isCurrent()) return;
         void prepareTrack(track, forCodeRef.current);
         setIsFixedFocus(hasFixedFocus(track));
         setCameras(opened.cameras);
         setHasTorch(Boolean(capabilitiesOf(track).torch));
         setState('ready');
       } catch (error) {
-        if (active) setState(problemOf(error));
+        if (!isCurrent()) return;
+        stop();
+        setState(problemOf(error));
       }
     };
     const onVisibility = () => {
-      if (document.visibilityState === 'hidden') stop();
-      else if (!stream) void start();
+      if (document.visibilityState === 'hidden') {
+        stop();
+        // Bis das Bild wieder läuft, gibt es nichts zu fotografieren.
+        setState((current) => (current === 'ready' ? 'starting' : current));
+      } else if (!stream) void start();
     };
 
     void start();
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      active = false;
       stop();
       document.removeEventListener('visibilitychange', onVisibility);
     };

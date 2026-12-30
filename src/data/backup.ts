@@ -203,6 +203,10 @@ export async function exportBackup(): Promise<Blob> {
 /** Die Datei ist abgeschnitten, etwa durch eine abgebrochene Übertragung. */
 export class IncompleteBackupError extends Error {}
 
+/** Der Inhalt passt nicht, also ist es gar keine Sicherung aus dieser App. */
+export const isForeignFile = (error: unknown) =>
+  error instanceof z.ZodError || error instanceof SyntaxError;
+
 type Backup = z.infer<typeof backupSchema>;
 
 /** Liest und prüft die ganze Datei, bevor irgendetwas gespeichert wird. */

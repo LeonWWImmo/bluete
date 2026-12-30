@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { backupStatus } from '../data/backup';
 import { allSupplements, mealsOfDay } from '../data/repository';
+import { neutralNote } from '../domain/conditions';
 import { dayKey, formatDate, formatWeekday, parseDay } from '../domain/days';
 import {
   addTotals,
@@ -111,7 +112,7 @@ function NutrientDetail({
         {best && `, am meisten aus ${best.title}`}
         {unknown > 0 && `. Bei ${unknown} ${unknown === 1 ? 'Zutat' : 'Zutaten'} fehlt der Wert`}
         {nutrient === 'D' && '. Im Sommer bildet die Haut das meiste selbst'}
-        {isNeutral && '. Bei dir zählt das nicht als Lücke, zusätzliches Eisen nur nach Absprache'}
+        {isNeutral && `. ${neutralNote(nutrient)}`}
       </p>
     </>
   );

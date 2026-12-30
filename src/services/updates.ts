@@ -15,7 +15,25 @@ const listeners = new Set<() => void>();
 const isIdle = () =>
   document.querySelector('nav') !== null && document.querySelector('dialog[open]') === null;
 
-export const applyUpdate = () => apply?.();
+/** Auf der Fehlerseite gibt es nichts zu verlieren, dort hilft eine neue Version sofort. */
+const isCrashed = () => document.querySelector('[data-crashed]') !== null;
+/** Hat ein anderes Fenster schon gewechselt, kommt kein Wechsel mehr. Dann reicht neu laden. */
+const RELOAD_FALLBACK_MS = 4000;
+
+export async function applyUpdate(): Promise<void> {
+  const reload = () => window.location.reload();
+  // Selbst neu laden: Das Plugin tut es nicht, wenn die App gerade erst installiert wurde.
+  navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true });
+  window.setTimeout(reload, RELOAD_FALLBACK_MS);
+  await apply?.();
+}
+
+/** Startet nach einem Fehler neu, mit der neuen Version, falls eine bereitliegt. */
+export function restartApp(): void {
+  window.location.hash = '#/heute';
+  if (isReady) void applyUpdate();
+  else window.location.reload();
+}
 
 /**
  * Hält die App aktuell. Eine neue Version lädt im Hintergrund und übernimmt beim Öffnen oder beim
@@ -26,7 +44,7 @@ export function startUpdates(): void {
     onNeedRefresh() {
       isReady = true;
       listeners.forEach((notify) => notify());
-      if (performance.now() < LAUNCH_MS && isIdle()) void applyUpdate();
+      if ((performance.now() < LAUNCH_MS && isIdle()) || isCrashed()) void applyUpdate();
     },
     onRegisteredSW: (_, registered) => {
       registration = registered;
@@ -34,7 +52,7 @@ export function startUpdates(): void {
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
-    if (isReady && isIdle()) void applyUpdate();
+    if (isReady && (isIdle() || isCrashed())) void applyUpdate();
     else void checkForUpdate();
   });
 
