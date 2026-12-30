@@ -17,7 +17,7 @@ export function CodeForm({ onCode }: { onCode: (code: string) => void }) {
       >
         <input
           inputMode="numeric"
-          placeholder="Nummer eintippen"
+          placeholder="Nummer"
           aria-label="Nummer unter dem Strichcode"
           value={code}
           onChange={(event) => setCode(event.target.value.replace(/\D/g, ''))}

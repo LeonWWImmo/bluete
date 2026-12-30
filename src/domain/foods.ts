@@ -153,7 +153,7 @@ export const toMealItem = (food: Food, grams = defaultGrams(food)): MealItem => 
 });
 
 /** Wandelt erkannte IDs in Zutaten um. Unbekannte IDs fallen weg. */
-export function itemsFromIds(entries: readonly { foodId: number; grams: number }[]): MealItem[] {
+export function itemsFromIds(entries: readonly { foodId: FoodId; grams: number }[]): MealItem[] {
   return entries.flatMap(({ foodId, grams }) => {
     const food = findFood(foodId);
     return food ? [toMealItem(food, grams)] : [];

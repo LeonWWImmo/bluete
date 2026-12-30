@@ -1,4 +1,4 @@
-import { FAMILY } from './catalog.mjs';
+import { CATALOG, COVERS, FAMILY } from './catalog.mjs';
 
 const ranked = (scores) =>
   scores.map((score, index) => ({ score, index })).sort((a, b) => b.score - a.score);
@@ -8,6 +8,7 @@ const CHIPS = 8;
 /**
  * Was die App von selbst einträgt, gleiche Regel wie in src/services/deviceRecognition.ts:
  * Von einer Familie zählt die Summe, eingetragen wird nur die wahrscheinlichste Sorte.
+ * Was in einem eingetragenen Gericht steckt, fällt weg.
  */
 export function pick(order, threshold) {
   const sums = new Map();
@@ -15,13 +16,16 @@ export function pick(order, threshold) {
     if (FAMILY[index] >= 0) sums.set(FAMILY[index], (sums.get(FAMILY[index]) ?? 0) + score);
   }
   const taken = new Set();
-  return order.filter(({ score, index }) => {
+  const picked = order.filter(({ score, index }) => {
+    if (CATALOG[index].labels.length === 0) return false;
     const family = FAMILY[index];
     if (family < 0) return score >= threshold;
     if (taken.has(family) || sums.get(family) < threshold) return false;
     taken.add(family);
     return true;
   });
+  const covered = new Set(picked.flatMap(({ index }) => COVERS.get(CATALOG[index].name) ?? []));
+  return picked.filter(({ index }) => !covered.has(CATALOG[index].name));
 }
 
 /** Kennzahlen, die dem entsprechen, was man in der App erlebt. */

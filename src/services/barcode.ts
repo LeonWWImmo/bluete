@@ -80,14 +80,25 @@ async function readPass(
 const isSame = (a: CodeResult | null, b: CodeResult | null) =>
   a?.state === 'product' && b?.state === 'product' && a.code === b.code;
 
+/** Leicht andere Fassungen eines Ausschnitts. Ein Lesefehler wiederholt sich darin nicht. */
+const variantsOf = (pass: Pass): Pass[] =>
+  [
+    [0.87, 3],
+    [1.12, -3],
+    [0.94, -5],
+  ].map(([factor, turn]) => ({
+    ...pass,
+    scale: pass.scale * factor,
+    angle: (pass.angle ?? 0) + turn,
+  }));
+
 /**
  * Liest fortlaufend aus dem Livebild. Jeder Aufruf prüft das ganze Bild und abwechselnd einen
  * geschärften Ausschnitt. Schärfen kann selten eine falsche Nummer ergeben, darum zählt sie erst,
- * wenn sie zweimal hintereinander gleich ist.
+ * wenn eine andere Fassung sie bestätigt.
  */
 export function createLiveReader() {
   let round = 0;
-  let previous: CodeResult | null = null;
   return async (video: HTMLVideoElement): Promise<CodeResult | null> => {
     const clear = (await readNative(video)) ?? (await readPass(video, WHOLE));
     if (clear) return clear;
@@ -95,8 +106,9 @@ export function createLiveReader() {
     round += 1;
     const sharpened = await readPass(video, pass);
     if (sharpened?.state !== 'product') return null;
-    if (isSame(sharpened, previous)) return sharpened;
-    previous = sharpened;
+    for (const variant of variantsOf(pass)) {
+      if (isSame(sharpened, await readPass(video, variant))) return sharpened;
+    }
     return null;
   };
 }

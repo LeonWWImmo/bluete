@@ -39,7 +39,9 @@ export async function train(samples, dim, options = {}) {
     has101: HAS_101,
   };
   const groups = Array.from({ length: WORKERS }, () => []);
-  CATALOG.forEach((_, index) => groups[index % WORKERS].push(index));
+  CATALOG.map(({ labels }, index) => ({ labels, index }))
+    .filter(({ labels }) => labels.length > 0)
+    .forEach(({ index }, place) => groups[place % WORKERS].push(index));
   const weights = [];
   await Promise.all(
     groups.map(

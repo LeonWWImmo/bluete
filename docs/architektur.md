@@ -6,6 +6,7 @@ src/data           Datenbank auf dem Gerät (IndexedDB), Sicherung, Nährwerttab
 src/services       Fotoerkennung, Strichcode, Produktabfrage, Warteschlange
 src/ui             Bausteine: Blüte, Kalender, Regler, Dialog, Menü
 src/screens        Bildschirme
+data/rezepte.txt   Gerichte, deren Nährwerte aus den Zutaten berechnet werden
 data/catalog.txt   Begriffe, die die Fotoerkennung kennt, mit Portion und Trainingsfotos
 scripts            Skripte, die Daten erzeugen
 scripts/erkennung  Training und Messung der Fotoerkennung
@@ -24,7 +25,7 @@ Einen Server gibt es nicht.
 5. Ähnelt das Foto stark einem früheren, bietet die App die damals bestätigte Mahlzeit an.
 
 Portionen sind übliche Mengen, das Foto verrät kein Gewicht. Sie lassen sich anpassen. Die Nährwerte
-kommen immer aus der Schweizer Datenbank.
+kommen aus der Lebensmittelliste.
 
 Wer von Hand etwas einträgt, hat das letzte Wort: Die Erkennung überschreibt nichts.
 
@@ -33,6 +34,21 @@ Wer von Hand etwas einträgt, hat das letzte Wort: Die Erkennung überschreibt n
 Das Bildmodell bleibt unverändert, trainiert wird nur die letzte Schicht (`train.mjs`). Darum
 braucht es weder viel Rechenzeit noch einen bezahlten Dienst. Ablauf und Messwerte stehen in
 [erkennung.md](erkennung.md).
+
+## Lebensmittel
+
+7400 Einträge aus drei Quellen, alle ohne Netz verfügbar:
+
+| Quelle                          | Einträge | Kennung | Geladen          |
+| ------------------------------- | -------- | ------- | ---------------- |
+| Schweizer Nährwertdatenbank     | 1216     | Zahl    | immer            |
+| Bundeslebensmittelschlüssel 4.0 | 6105     | `bls:…` | erst beim Suchen |
+| Eigene berechnete Gerichte      | 79       | `rez:…` | erst beim Suchen |
+
+- Die Schweizer Datenbank geht vor. Tagesbedarf, Vorschläge und Körperthemen nutzen nur sie.
+- `foodSearch.ts` verzeiht Tippfehler, kennt andere Namen (Möhre, Rüebli) und ordnet Übliches zuerst.
+- Markenprodukte sucht die App bei Open Food Facts, aber nur auf Knopfdruck. Der Bildschirm sagt, dass
+  das Suchwort dafür das Handy verlässt.
 
 ## Vorschläge
 

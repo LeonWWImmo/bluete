@@ -59,6 +59,8 @@ interface Entry {
   words: string[];
   /** Wortstämme, damit Einzahl und Mehrzahl zusammenfinden. */
   stems: string[];
+  /** Wörter der Kategorie, ganz und als Stamm: Emmentaler ist Käse, auch wenn es nicht im Namen steht. */
+  kinds: string[];
   /** Erstes Wort des Namens, bei "Speck-Sauce" das ganze zusammengesetzte Wort. */
   head: string;
 }
@@ -84,7 +86,7 @@ function scoreTerm({ name, all, words, stems, head }: Entry, term: string): numb
     return (name.startsWith(stem) ? 40 : 0) + (stemOf(head) === stem ? 25 : 0) + 30 - STEM_COST;
   }
   if (!all.includes(term)) return NO_MATCH;
-  if (isExact) return (name.startsWith(term) ? 40 : 0) + (head === term ? 25 : 0) + 30;
+  if (isExact) return (`${name} `.startsWith(`${term} `) ? 40 : 0) + (head === term ? 25 : 0) + 30;
   // Das letzte Wortglied sagt, was es ist: Bei "Speck" kommt Frühstücksspeck vor Specksauce.
   if (term.length >= MIN_SUFFIX && words.some((word) => word.endsWith(term))) {
     return head.endsWith(term) ? 45 : 25;
@@ -110,9 +112,21 @@ const RAW_CATEGORY = /^F(?:leisch und|isch)/;
 /** Hier ist roh der Normalfall. */
 const FRESH_CATEGORY = /^(?:Früchte|Gemüse)/;
 
+/** Der schlichte Eintrag kommt vor den Geschmacksrichtungen. */
+const PLAIN = /\bnature\b|durchschnitt/;
+const PLAIN_BONUS = 4;
+/** Etwas weniger als ein Treffer am Wortende, denn Birchermüesli passt besser als Porridge. */
+const KIND_SCORE = 35;
+
 function scoreEntry(entry: Entry, terms: readonly string[]): number {
-  const score = terms.reduce((sum, term) => sum + scoreWord(entry, term), 0);
-  if (score === NO_MATCH) return score;
+  const isKind =
+    terms.length === 1 &&
+    isPreferred(entry.food) &&
+    entry.kinds.some((kind) => kind.endsWith(terms[0]) || kind.endsWith(stemOf(terms[0])));
+  const byName = terms.reduce((sum, term) => sum + scoreWord(entry, term), 0);
+  if (byName === NO_MATCH && !isKind) return NO_MATCH;
+  const plain = byName !== NO_MATCH && PLAIN.test(entry.name) ? PLAIN_BONUS : 0;
+  const score = Math.max(byName, isKind ? KIND_SCORE : NO_MATCH) + plain;
   const swiss = isPreferred(entry.food) ? SWISS_BONUS : 0;
   const isRaw = RAW_CATEGORY.test(entry.food.category) && entry.words.includes('roh');
   const isRare = RARE.test(entry.name) && !terms.some((term) => RARE.test(term));
@@ -155,6 +169,25 @@ function closestWord(term: string, vocabulary: ReadonlySet<string>): string {
   return best.word;
 }
 
+const MAX_VARIANTS = 2;
+
+/**
+ * "Müesli, gesüsst, mit Sojadrink …" gibt es im BLS in einem Dutzend Fassungen. Die ersten zwei
+ * bleiben an ihrem Platz, die übrigen rücken ans Ende, damit Verschiedenes zu sehen ist.
+ */
+function spreadVariants(foods: readonly Food[]): Food[] {
+  const counts = new Map<string, number>();
+  const front: Food[] = [];
+  const back: Food[] = [];
+  for (const food of foods) {
+    const [base] = food.name.split(',');
+    const count = isPreferred(food) ? 0 : (counts.get(base) ?? 0) + 1;
+    if (count > 0) counts.set(base, count);
+    (count > MAX_VARIANTS ? back : front).push(food);
+  }
+  return [...front, ...back];
+}
+
 /** Baut den Suchindex einmal auf und liefert die Suche dazu. */
 export function createFoodSearch(foods: readonly Food[]): FoodSearch {
   const entries = foods.map((food): Entry => {
@@ -163,17 +196,30 @@ export function createFoodSearch(foods: readonly Food[]): FoodSearch {
     const joined = `${food.name} ${food.synonyms}`.replace(/(\p{L})-(?=\p{L})/gu, '$1');
     const words = normalizeText(joined).split(' ');
     const head = normalizeText(food.name.split(/[ ,(/]/)[0]).replaceAll(' ', '');
-    return { food, name: normalizeText(food.name), all, words, stems: words.map(stemOf), head };
+    const kinds = normalizeText(food.category.split('/').at(-1) ?? '')
+      .split(' ')
+      .flatMap((word) => [word, stemOf(word)]);
+    return {
+      food,
+      name: normalizeText(food.name),
+      all,
+      words,
+      stems: words.map(stemOf),
+      kinds,
+      head,
+    };
   });
   const vocabulary = new Set([...entries.flatMap(({ words }) => words), ...Object.keys(ALIASES)]);
 
-  const find = (terms: readonly string[], limit: number) =>
-    entries
+  const find = (terms: readonly string[], limit: number) => {
+    const ranked = entries
       .map((entry) => ({ food: entry.food, score: scoreEntry(entry, terms) }))
       .filter(({ score }) => score !== NO_MATCH)
       .sort((a, b) => b.score - a.score)
       .slice(0, limit)
       .map(({ food }) => food);
+    return spreadVariants(ranked);
+  };
 
   return (query, limit = 40) => {
     const terms = normalizeText(query).split(' ').filter(Boolean);

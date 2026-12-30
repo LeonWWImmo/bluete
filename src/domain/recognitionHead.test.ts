@@ -29,4 +29,17 @@ describe('Letzte Schicht der Fotoerkennung', () => {
     );
     expect(names(likelyEntries(rows, 0.5))).toEqual(['Butter', 'Ruchbrot']);
   });
+
+  it('trägt Gerichte ohne Trainingsfotos nie von selbst ein', () => {
+    const borscht = { ...entry('Borschtsch'), onlySuggest: true };
+    expect(names(likelyEntries(scored([borscht, 0.99], [entry('Brot'), 0.6]), 0.5))).toEqual([
+      'Brot',
+    ]);
+  });
+
+  it('zählt nicht doppelt, was in einem Gericht schon steckt', () => {
+    const pho = { ...entry('Pho'), covers: ['Rindfleisch'] };
+    const rows = scored([pho, 0.9], [entry('Rindfleisch'), 0.7], [entry('Tee'), 0.6]);
+    expect(names(likelyEntries(rows, 0.5))).toEqual(['Pho', 'Tee']);
+  });
 });

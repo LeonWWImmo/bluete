@@ -20,7 +20,9 @@ const foods = new Map(
 const idOf = (name) =>
   name
     .toLowerCase()
+    .replace(/[äöü]/g, (umlaut) => ({ ä: 'ae', ö: 'oe', ü: 'ue' })[umlaut])
     .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
     .replace(/[^a-z0-9]+/g, '-');
 
 function parse(line) {

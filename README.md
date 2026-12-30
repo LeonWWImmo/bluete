@@ -46,19 +46,26 @@ von 63 MB zulassen.
 | `npm run test:e2e`             | Ganze Abläufe im fertigen Build, mit Chrome und WebKit (Safari) |
 | `npm run build`                | Fertige Version nach `dist/`                                    |
 | `npm start`                    | Fertige Version auf <http://localhost:4180>                     |
-| `npm run data:foods`           | Nährwertdatenbank neu einlesen                                  |
+| `npm run data:foods`           | Schweizer Nährwertdatenbank neu einlesen                        |
+| `npm run data:bls`             | Bundeslebensmittelschlüssel neu einlesen                        |
+| `npm run data:rezepte`         | Gerichte aus `data/rezepte.txt` neu berechnen                   |
 | `npm run data:icons`           | App-Symbole neu zeichnen                                        |
 | `npm run erkennung:vektoren`   | Bildvektoren der Trainingsfotos berechnen                       |
+| `npm run erkennung:texte`      | Beschreibungen für Gerichte ohne Trainingsfotos übersetzen      |
 | `npm run erkennung:trainieren` | Fotoerkennung trainieren, messen und in die App schreiben       |
 
 Für die Abläufe in WebKit einmalig `npx playwright install webkit` ausführen.
 
-Mehr dazu: [Aufbau](docs/architektur.md) und [Fotoerkennung](docs/erkennung.md)
+Mehr dazu: [Aufbau](docs/architektur.md), [Fotoerkennung](docs/erkennung.md) und
+[Scanner](docs/scanner.md)
 
 ## Quellen
 
 - Nährwerte: Schweizer Nährwertdatenbank V 7.1, Bundesamt für Lebensmittelsicherheit und
   Veterinärwesen, [naehrwertdaten.ch](https://naehrwertdaten.ch)
+- Ergänzend: Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0 - Deutsche
+  Nährstoffdatenbank. Karlsruhe. DOI 10.25826/Data20251217-134202-0, [blsdb.de](https://blsdb.de)
+  (CC BY 4.0, Auswahl, Namen an die Schweiz angepasst)
 - Verpackte Produkte: [Open Food Facts](https://world.openfoodfacts.org) (ODbL)
 - Tagesbedarf: Referenzwerte der DGE/ÖGE, Kalorien nach Mifflin-St Jeor
 - Wochenziele: Schweizer Ernährungsempfehlungen 2024, BLV/SGE

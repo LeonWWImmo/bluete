@@ -1,6 +1,6 @@
 import type { InferenceSession, TypedTensor } from 'onnxruntime-web/wasm';
 import { db } from '../data/db';
-import { itemsFromIds } from '../domain/foods';
+import { itemsFromIds, loadAllFoods } from '../domain/foods';
 import type { MealItem } from '../domain/meals';
 import type { PlatePart } from '../domain/plate';
 import { likelyEntries, scoreEntries, type HeadEntry } from '../domain/recognitionHead';
@@ -105,15 +105,20 @@ async function classify(embedding: Float32Array): Promise<Guess[]> {
   const weights = Int8Array.from(atob(head.weights), (char) => char.charCodeAt(0));
   const scored = scoreEntries(embedding, head.entries as unknown as HeadEntry[], weights);
   const likely = likelyEntries(scored, head.threshold);
-  return scored
+  const best = scored
     .filter(({ entry, probability }) => probability >= MIN_PROBABILITY || likely.has(entry))
-    .slice(0, GUESS_COUNT)
-    .map(({ entry }) => ({
-      name: entry.name,
-      items: itemsFromIds(entry.items.map(([foodId, grams]) => ({ foodId, grams }))),
-      family: entry.family,
-      isLikely: likely.has(entry),
-    }));
+    .slice(0, GUESS_COUNT);
+  // Kennungen mit Buchstaben stehen im grossen Verzeichnis, das erst bei Bedarf geladen wird.
+  if (best.some(({ entry }) => entry.items.some(([foodId]) => typeof foodId === 'string'))) {
+    await loadAllFoods();
+  }
+  return best.map(({ entry }) => ({
+    name: entry.name,
+    items: itemsFromIds(entry.items.map(([foodId, grams]) => ({ foodId, grams }))),
+    family: entry.family,
+    covers: entry.covers,
+    isLikely: likely.has(entry),
+  }));
 }
 
 /** Sucht das ähnlichste frühere Foto. So lernt die Erkennung aus jeder bestätigten Mahlzeit. */

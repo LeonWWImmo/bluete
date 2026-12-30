@@ -47,6 +47,19 @@ describe('Suche', () => {
     expect(top(query)[0]).toMatch(expected);
   });
 
+  it('zeigt verschiedene Lebensmittel statt vieler Fassungen desselben', () => {
+    const names = top('müesli', 40)
+      .slice(0, 8)
+      .map((name) => name.split(',')[0]);
+    expect(names.filter((name) => name === 'Müesli').length).toBeLessThanOrEqual(2);
+    expect(names.some((name) => name.startsWith('Birchermüesli'))).toBe(true);
+  });
+
+  it('findet über die Kategorie auch, was anders heisst', () => {
+    expect(top('käse', 40).some((name) => name.startsWith('Emmentaler'))).toBe(true);
+    expect(top('nüsse', 8)).toContain('Mandel');
+  });
+
   it('liefert nichts bei leerer oder unsinniger Eingabe', () => {
     expect(search('  ')).toEqual([]);
     expect(search('xyzxyz')).toEqual([]);

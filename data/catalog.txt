@@ -1,7 +1,10 @@
 # Katalog für die Fotoerkennung. Eine Zeile pro Begriff:
 # Name | Lebensmittel-ID:Gramm, … | Namen in den Trainingsdaten
-# IDs aus src/data/foods.json, Mengen für eine normale Portion.
+# IDs aus src/data/foods.json, "bls:…" aus foods-bls.json und "rez:…" aus recipes.json.
+# Mengen für eine normale Portion.
 # Trainingsnamen: Food Recognition 2022, mit "101:" aus Food-101.
+# Vierte Spalte: englische Beschreibung für Gerichte ohne Fotos. Solche Begriffe schlägt die App nur
+# vor, sie trägt sie nie von selbst ein. Ein "-" heisst: keine Trainingsfotos.
 
 ## Früchte
 Apfel | 378:150 | apple
@@ -33,6 +36,8 @@ Dörrfrüchte | 1120:40 | dried-raisins fig-dried mango-dried apricot-dried
 Fruchtsalat | 1123:200 | fruit-salad
 Apfelmus | 628:150 | applesauce-unsweetened-canned fruit-compotes
 
+Zitrone | 398:30 | lemon
+
 ## Gemüse und Salat
 Karotten | 355:100 | carrot-raw carrot-steamed-without-addition-of-salt vegetable-mix-peas-and-carrots
 Tomaten | 348:100 | tomato-raw tomato-stewed-without-addition-of-fat-without-addition-of-salt sun-dried-tomatoe
@@ -50,7 +55,7 @@ Grüne Bohnen | 1009:150 | french-beans green-bean-steamed-without-addition-of-s
 Erbsen | 1010:100 | peas
 Spargeln | 1024:200 | green-asparagus white-asparagus
 Kohlrabi | 449:120 | kolhrabi
-Randen | 1019:120 | beetroot-steamed-without-addition-of-salt beetroot-raw 101:beet_salad
+Randen | 1019:120 | beetroot-steamed-without-addition-of-salt beetroot-raw
 Rotkraut | 1022:150 | red-cabbage
 Kabis | 1167:120 | white-cabbage chinese-cabbage savoy-cabbage-steamed-without-addition-of-salt coleslaw-chopped-without-sauce
 Rosenkohl | 1021:150 | brussel-sprouts
@@ -83,7 +88,7 @@ Haferflocken | 198:60 | flakes-oat
 Birchermüesli | 1198:300 | birchermuesli-prepared-no-sugar-added
 Müesli | 943:60 | muesli crunch-muesli
 Cornflakes | 940:40 | corn-flakes
-Joghurt | 52:180 | yaourt-yahourt-yogourt-ou-yoghourt-natural greek-yaourt-yahourt-yogourt-ou-yoghourt soya-yaourt-yahourt-yogourt-ou-yoghourt kefir-drink 101:frozen_yogurt
+Joghurt | 52:180 | yaourt-yahourt-yogourt-ou-yoghourt-natural greek-yaourt-yahourt-yogourt-ou-yoghourt soya-yaourt-yahourt-yogourt-ou-yoghourt kefir-drink
 Quark | 571:150 | curds-natural-with-at-most-10-fidm curd
 Hüttenkäse | 505:100 | cottage-cheese
 Rührei | 1602:150 | egg-scrambled-prepared
@@ -93,7 +98,7 @@ Pancakes | 1522:180, 14093:20 | pancakes 101:pancakes
 Crêpe | 1487:150 | crepe-plain buckwheat-pancake
 Waffel | 14016:100 | waffle 101:waffles
 Fotzelschnitten | 1515:180 | 101:french_toast
-Eggs Benedict | 1070:110, 826:60, 691:40, 666:50 | 101:eggs_benedict 101:croque_madame
+Eggs Benedict | 1070:110, 826:60, 691:40, 666:50 | 101:eggs_benedict
 
 ## Brot und Aufstriche
 Weissbrot | 845:60 | bread-white bread-french-white-flour bread roll-of-half-white-or-white-flour-with-large-void bread-half-white bread-ticino white-bread-with-butter-eggs-and-milk
@@ -101,7 +106,7 @@ Ruchbrot | 829:70 | bread-wholemeal bread-sourdough bread-black bread-rye bread-
 Vollkornbrot | 821:70 | bread-whole-wheat bread-grain bread-5-grain
 Zopf | 820:60 | braided-white-loaf brioche
 Toast | 826:50 | bread-toast bread-wholemeal-toast
-Fladenbrot | 14158:80 | bread-pita naan-indien-bread fajita-bread-only focaccia 101:garlic_bread
+Fladenbrot | 14158:80 | bread-pita naan-indien-bread fajita-bread-only focaccia
 Gipfeli | 836:50 | croissant croissant-wholegrain
 Schoggigipfeli | 836:50, 196:12 | croissant-with-chocolate-filling roll-with-pieces-of-chocolate
 Schinkengipfeli | 13446:90 | ham-croissant savoury-puff-pastry turnover-with-meat-small-meat-pie-empanadas
@@ -125,7 +130,7 @@ Feta | 549:50 | feta halloumi
 Raclette | 532:150 | cheese-for-raclette
 Fondue | 797:250 | fondue
 Schinken | 691:50 | ham-cooked ham ham-turkey
-Rohschinken | 693:40 | ham-raw 101:foie_gras
+Rohschinken | 693:40 | ham-raw
 Salami | 1091:30 | salami chorizo processed-meat-charcuterie meat-terrine-pate
 Trockenfleisch | 709:40 | dried-meat 101:beef_carpaccio
 Speck | 704:30 | bacon-frying bacon-cooking bacon bacon-raw
@@ -155,13 +160,13 @@ Vollreis | 1067:180 | rice-whole-grain rice-wild
 Risotto | 14255:300 | risotto-without-cheese-cooked risotto-with-mushrooms-cooked 101:risotto
 Paella | 1579:300, 14293:80 | 101:paella
 Gebratener Reis | 1579:350 | cantonese-fried-rice 101:fried_rice
-Asia-Nudeln | 1577:350 | rice-noodles-vermicelli 101:pad_thai
+Asia-Nudeln | 1577:350 | rice-noodles-vermicelli
 Couscous | 14191:180 | couscous taboule-prepared-with-couscous bulgur ebly
 Quinoa | 13396:180 | quinoa buckwheat-grain-peeled
-Polenta | 1619:250 | grits-polenta-maize-flour 101:shrimp_and_grits
+Polenta | 1619:250 | grits-polenta-maize-flour
 Kartoffeln | 1057:220 | potatoes-steamed
 Ofenkartoffeln | 14258:220, 591:8 | baked-potato country-fries
-Pommes frites | 10449:150 | chips-french-fries 101:french_fries 101:poutine
+Pommes frites | 10449:150 | chips-french-fries 101:french_fries
 Kartoffelstock | 863:220 | mashed-potatoes-prepared-with-full-fat-milk-with-butter
 Kartoffelgratin | 1599:250 | potatoes-au-gratin-dauphinois-prepared
 Rösti | 858:250, 50:10 | rosti
@@ -173,7 +178,7 @@ Rindfleisch | 13262:140 | beef beef-filet beef-cut-into-stripes-only-meat beef-r
 Steak | 13258:180 | beef-sirloin-steak 101:steak
 Hackfleisch | 13297:120 | beef-minced-only-meat minced-meat
 Tatar | 14280:150 | tartar-meat 101:beef_tartare
-Poulet | 13276:140 | chicken chicken-breast chicken-cut-into-stripes-only-meat 101:peking_duck
+Poulet | 13276:140 | chicken chicken-breast chicken-cut-into-stripes-only-meat
 Pouletschenkel | 13310:180 | chicken-leg chicken-wing 101:chicken_wings
 Chicken Nuggets | 14052:130 | chicken-nuggets
 Schnitzel | 14052:180 | pork-escalope cordon-bleu-from-pork-schnitzel-fried
@@ -188,13 +193,13 @@ Chili con Carne | 1648:350 | chili-con-carne-prepared
 Lachs | 13354:150 | salmon 101:grilled_salmon
 Rauchlachs | 193:60 | salmon-smoked
 Fisch | 13350:160 | fish cod perch-fillets-lake
-Fischstäbchen | 1169:150 | fish-fingers-breaded fish-crunchies-battered 101:fish_and_chips
+Fischstäbchen | 1169:150 | fish-fingers-breaded fish-crunchies-battered
 Thon | 417:80 | tuna tuna-in-oil-drained
 Crevetten | 14293:100 | shrimp-prawn-large shrimp-prawn-small shrimp-boiled
-Muscheln | 13977:150 | 101:mussels 101:oysters 101:scallops
+Muscheln | 13977:150 | 101:mussels
 Tintenfisch-Ringe | 1169:150 | 101:fried_calamari
 Sushi | 1066:180, 194:80, 13466:4 | sushi 101:sushi
-Sashimi | 194:120 | 101:sashimi 101:tuna_tartare 101:ceviche
+Sashimi | 194:120 | 101:sashimi
 Tofu | 14167:120 | tofu
 Vegi-Burger | 14066:120 | veggie-burger
 Falafel | 14066:130 | falafel-balls 101:falafel
@@ -208,9 +213,9 @@ Edamame | 14160:100 | 101:edamame
 Bibimbap | 1066:200, 13297:80, 290:55, 1025:50, 355:40, 466:40 | 101:bibimbap
 Poulet-Curry | 1674:250 | chicken-curry-cream-coconut-milk-curry-spices-paste 101:chicken_curry
 Gemüsecurry | 14193:200, 13458:80 | curry-vegetarian sauce-curry
-Ramen | 1062:200, 665:350, 1070:55, 1077:60 | 101:ramen 101:pho
+Ramen | 1062:200, 665:350, 1070:55, 1077:60 | 101:ramen
 Frühlingsrollen | 14061:150 | spring-roll-fried 101:spring_rolls
-Teigtaschen | 13462:200 | dumplings 101:gyoza 101:dumplings
+Teigtaschen | 13462:200 | dumplings 101:dumplings
 Samosa | 10562:120 | 101:samosa
 Pizza | 1535:350 | pizza-margherita-baked 101:pizza
 Pizza mit Gemüse | 1540:380 | pizza-with-vegetables-baked
@@ -219,15 +224,15 @@ Flammkuchen | 1504:250 | french-pizza-from-alsace-baked
 Hamburger | 14025:200 | hamburger-bread-meat-ketchup hamburger hamburger-bun 101:hamburger
 Hotdog | 1590:160 | 101:hot_dog
 Kebab | 1572:350 | kebab-in-pita-bread
-Wrap | 1572:280 | 101:breakfast_burrito 101:chicken_quesadilla
-Tacos | 13297:100, 932:50, 348:40, 1193:25 | 101:tacos 101:huevos_rancheros
+Wrap | 1572:280 | - | wrap, rolled tortilla filled with vegetables and meat
+Tacos | 13297:100, 932:50, 348:40, 1193:25 | 101:tacos
 Nachos | 932:100, 1193:50 | 101:nachos
-Sandwich | 1557:180 | sandwich-ham-cheese-and-butter bread-meat-substitute-lettuce-sauce 101:club_sandwich 101:pulled_pork_sandwich 101:lobster_roll_sandwich
+Sandwich | 1557:180 | sandwich-ham-cheese-and-butter bread-meat-substitute-lettuce-sauce
 Croque | 14056:150 | croque-monsieur 101:grilled_cheese_sandwich
 Käsewähe | 1543:200 | quiche-with-cheese-baked-with-puff-pastry
 Gemüsewähe | 1567:200 | salt-cake-vegetables-filled quiche-with-spinach-baked-with-cake-dough cake-salted
 Tomatensuppe | 670:300 | soup-tomato
-Gemüsesuppe | 671:350 | soup-vegetable soup-cream-of-vegetables soup-potato 101:french_onion_soup 101:hot_and_sour_soup
+Gemüsesuppe | 671:350 | soup-vegetable soup-cream-of-vegetables soup-potato
 Kürbissuppe | 1020:250, 67:30 | soup-pumpkin 101:lobster_bisque 101:clam_chowder
 Linsensuppe | 13386:200, 664:150 | soup-of-lentils-dahl-dhal
 Misosuppe | 664:250, 14120:30 | soup-miso 101:miso_soup
@@ -251,19 +256,19 @@ Milchschokolade | 195:25 | chocolate milk-chocolate milk-chocolate-with-hazelnut
 Dunkle Schokolade | 196:25 | dark-chocolate
 Pralinen | 655:25 | praline
 Gummibärli | 951:40 | gummi-bears-fruit-jellies-jelly-babies-with-fruit-essence sweets-candies
-Guetzli | 14008:30 | cookies biscuits chocolate-cookies biscuit-with-butter macaroon meringue 101:macarons
-Schokoladenkuchen | 14230:90 | cake-chocolate brownie cake-marble black-forest-tart 101:chocolate_cake 101:red_velvet_cake
-Cake | 901:80 | cake-oblong lemon-cake banana-cake 101:strawberry_shortcake 101:bread_pudding
+Guetzli | 14008:30 | cookies biscuits chocolate-cookies biscuit-with-butter macaroon meringue
+Schokoladenkuchen | 14230:90 | cake-chocolate brownie cake-marble black-forest-tart 101:chocolate_cake
+Cake | 901:80 | cake-oblong lemon-cake banana-cake
 Rüeblitorte | 916:100 | carrot-cake 101:carrot_cake
 Cheesecake | 567:60, 571:40, 14074:30 | cheesecake 101:cheesecake
 Fruchtwähe | 14270:150 | tart fruit-tart pie-plum-baked-with-cake-dough pie-apricot-baked-with-cake-dough pie-rhubarb-baked-with-cake-dough lemon-pie
 Apfelkuchen | 1480:150 | apple-pie apple-crumble 101:apple_pie
 Tiramisu | 14023:150 | tiramisu 101:tiramisu
-Muffin | 889:80 | muffin 101:cup_cakes
-Donut | 14233:60 | 101:donuts 101:churros 101:beignets
+Muffin | 889:80 | muffin
+Donut | 14233:60 | 101:donuts
 Glace | 14206:100 | dairy-ice-cream sorbet 101:ice_cream
 Schokoladenmousse | 14302:120 | chocolate-mousse mousse 101:chocolate_mousse
-Pudding | 809:150 | vanille-cream-cooked-custard-creme-dessert panna-cotta 101:panna_cotta 101:creme_brulee
+Pudding | 809:150 | vanille-cream-cooked-custard-creme-dessert
 
 ## Getränke
 Wasser | 47:250 | water water-mineral water-with-lemon-juice
@@ -288,6 +293,93 @@ Prosecco | 551:120 | prosecco sekt champagne
 Aperitif | 551:100, 1132:50 | aperitif-with-alcohol-aperol-spritz cocktail
 
 ## Sorten, die auf einem Foto fast gleich aussehen: Davon trägt die App nur die wahrscheinlichste ein.
+
+## Einzelne Gerichte, bis Dezember 2026 unter ähnlichen Begriffen zusammengefasst
+Randensalat | 1019:150, 1199:20 | 101:beet_salad
+Frozen Yogurt | bls:S221700:120 | 101:frozen_yogurt
+Croque Madame | 14056:150, bls:Y710142:55 | 101:croque_madame
+Knoblauchbrot | 823:70, bls:Q656000:15 | 101:garlic_bread
+Entenbrust | bls:Y576312:140 | 101:peking_duck
+Austern | bls:T780100:80 | 101:oysters
+Jakobsmuscheln | bls:T793182:100 | 101:scallops
+Thon-Tatar | bls:T121100:120, 13456:8, 591:5 | 101:tuna_tartare
+Ceviche | bls:T793100:60, 14293:60, 605:20, 368:20 | 101:ceviche
+Pho | rez:pho-mit-rindfleisch:670 | 101:pho
+Pad Thai | rez:pad-thai-mit-crevetten:448 | 101:pad_thai
+Gyoza | rez:gyoza-gebraten:218 | 101:gyoza
+Burrito | rez:burrito-mit-rindfleisch-reis-und-bohnen:390 | 101:breakfast_burrito
+Quesadilla | rez:quesadilla-mit-kaese:190 | 101:chicken_quesadilla
+Club Sandwich | bls:X070160:220 | 101:club_sandwich
+Pulled Pork Burger | 823:80, 1079:110, 13937:30 | 101:pulled_pork_sandwich
+Zwiebelsuppe | bls:X425543:300 | 101:french_onion_soup
+Scharf-saure Suppe | bls:X425813:300 | 101:hot_and_sour_soup
+Macarons | bls:D660100:45 | 101:macarons
+Erdbeertorte | bls:D313300:120 | 101:strawberry_shortcake
+Churros | bls:D721100:80 | 101:churros
+Berliner | 851:70 | 101:beignets
+Panna Cotta | bls:Y8A5020:120 | panna-cotta 101:panna_cotta
+Crème brûlée | bls:Y8A5000:120 | 101:creme_brulee
+Fish and Chips | rez:fish-and-chips:330 | 101:fish_and_chips
+Cupcake | 889:55, bls:Y860840:25 | 101:cup_cakes
+Baklava | bls:D702000:60 | 101:baklava
+Zwiebelringe | bls:X548812:100 | 101:onion_rings
+Schnecken | bls:Y687363:80 | 101:escargots
+
+## Ohne Trainingsfotos, nur als Vorschlag
+Poke Bowl | rez:poke-bowl-mit-lachs:470 | - | poke bowl with rice, raw fish, avocado and edamame
+Buddha Bowl | rez:buddha-bowl-mit-quinoa-und-kichererbsen:460 | - | vegan buddha bowl with chickpeas, sweet potato and quinoa
+Açai Bowl | rez:acai-bowl-mit-granola:345 | - | acai smoothie bowl topped with fruit and granola
+Avocado-Toast | rez:avocado-toast:144 | - | avocado toast
+Shakshuka | rez:shakshuka:420 | - | shakshuka, eggs poached in tomato sauce
+Cordon bleu | 14290:180 | - | cordon bleu, breaded cutlet filled with ham and cheese
+Zürcher Geschnetzeltes | bls:Y242013:220 | - | sliced veal in creamy mushroom sauce, zurcher geschnetzeltes
+Gulasch | bls:Y1A1000:300 | - | beef goulash stew
+Bratwurst | bls:Y021312:140 | - | grilled bratwurst sausage
+Capuns | 1692:250 | - | capuns, swiss chard rolls with cheese
+Maultaschen | bls:X760112:250 | - | maultaschen, large german filled pasta
+Butter Chicken | rez:butter-chicken-mit-reis:492 | - | butter chicken curry with rice
+Thai-Curry | rez:rotes-thai-curry-mit-poulet-und-reis:521 | - | thai red curry with coconut milk
+Dal | rez:dal:368 | - | indian lentil dal
+Palak Paneer | rez:palak-paneer:343 | - | palak paneer, indian spinach curry with cheese
+Sommerrollen | rez:sommerrolle-mit-crevetten:190 | - | fresh vietnamese summer rolls in rice paper
+Linsensalat | rez:linsensalat-mit-feta:298 | - | lentil salad
+Couscoussalat | rez:couscoussalat-mit-gemuese:335 | - | couscous salad with vegetables, tabbouleh
+Teigwarensalat | bls:X1A3020:250 | - | cold pasta salad
+Wurst-Käse-Salat | 1569:250 | - | swiss sausage and cheese salad
+Coleslaw | 1573:120 | - | coleslaw
+Spargeln | bls:G450132:200 | - | asparagus spears on a plate
+Pak Choi | bls:G324152:150 | - | bok choy
+Fleischkäse | bls:Y025022:130 | - | slice of meatloaf, leberkase
+Quiche | 1541:180 | - | quiche lorraine
+Moussaka | bls:X6A3020:350 | - | moussaka
+Käsespätzli | bls:X711412:300 | - | cheese spaetzle with fried onions
+Kaiserschmarren | bls:Y890342:250 | - | kaiserschmarrn, shredded pancake with powdered sugar
+Milchreis | bls:X810033:300 | - | rice pudding with cinnamon
+Griessbrei | bls:X951113:300 | - | semolina porridge
+Tzatziki | 14003:60 | - | tzatziki
+Bagel | rez:bagel-mit-lachs-und-frischkaese:178 | - | filled bagel
+Apfelstrudel | bls:D540200:150 | - | apple strudel
+Zimtschnecke | bls:D7A5300:90 | - | cinnamon roll
+Brownie | bls:D4A2000:60 | - | chocolate brownie
+Linzertorte | 14286:90 | - | linzer torte with jam and lattice crust
+Nussgipfel | 914:90 | - | nut filled crescent pastry
+Schwarzwäldertorte | 883:120 | - | black forest cake with cherries and cream
+Bananenbrot | rez:bananenbrot:106 | - | slice of banana bread
+Marshmallows | bls:S372000:25 | - | marshmallows
+Müesliriegel | bls:S830000:30 | - | granola bar
+Reiswaffeln | bls:C532700:16 | - | round puffed rice cakes
+Salzstängeli | bls:D064000:30 | - | pretzel sticks
+Papaya | 13440:150 | - | papaya
+Litschi | 13883:80 | - | lychee
+Passionsfrucht | 986:40 | - | passion fruit
+Bubble Tea | rez:bubble-tea-mit-milch:390 | - | bubble tea with tapioca pearls
+Matcha Latte | rez:matcha-latte:270 | - | green matcha latte
+Iced Latte | rez:iced-latte:260 | - | iced coffee latte in a glass
+Aperol Spritz | rez:aperol-spritz:180 | - | aperol spritz, orange cocktail in a wine glass
+Borschtsch | bls:X469033:350 | - | borscht, beetroot soup
+Kartoffelpuffer | bls:X655022:200 | - | potato pancakes
+
+## Familien: sehen auf Fotos fast gleich aus
 ~ Weissbrot, Ruchbrot, Vollkornbrot, Zopf, Toast, Fladenbrot
 ~ Kaffee, Espresso, Milchkaffee, Cappuccino
 ~ Wasser, Sirup
@@ -309,3 +401,59 @@ Aperitif | 551:100, 1132:50 | aperitif-with-alcohol-aperol-spritz cocktail
 ~ Joghurt, Quark
 ~ Pizza, Pizza mit Gemüse, Pizza mit Schinken, Flammkuchen
 ~ Tomatensuppe, Gemüsesuppe, Kürbissuppe, Linsensuppe
+~ Donut, Berliner
+~ Asia-Nudeln, Pad Thai
+~ Teigtaschen, Gyoza
+~ Sandwich, Club Sandwich
+~ Croque, Croque Madame
+~ Glace, Frozen Yogurt
+~ Muffin, Cupcake
+
+## Was in ganzen Gerichten schon enthalten ist. Steht das Gericht auf dem Teller, zählt es nicht doppelt.
++ Poke Bowl: Reis, Vollreis, Lachs, Rauchlachs, Sashimi, Avocado, Edamame, Gurke, Mango
++ Buddha Bowl: Quinoa, Kichererbsen, Süsskartoffel, Avocado, Karotten, Spinat, Hummus
++ Açai Bowl: Banane, Gemischte Beeren, Heidelbeeren, Himbeeren, Müesli, Haferflocken, Joghurt
++ Avocado-Toast: Avocado, Toast, Ruchbrot, Weissbrot, Vollkornbrot, Guacamole
++ Bagel: Lachs, Rauchlachs, Frischkäse, Weissbrot
++ Pho: Rindfleisch, Teigwaren, Asia-Nudeln, Bouillon
++ Pad Thai: Asia-Nudeln, Teigwaren, Crevetten, Ei, Rührei, Erdnüsse
++ Ramen: Teigwaren, Asia-Nudeln, Bouillon, Ei
++ Bibimbap: Reis, Vollreis, Hackfleisch, Ei, Spinat, Karotten
++ Gebratener Reis: Reis, Vollreis
++ Butter Chicken: Reis, Vollreis, Poulet, Poulet-Curry
++ Thai-Curry: Reis, Vollreis, Poulet, Poulet-Curry, Gemüsecurry
++ Dal: Linsen, Linsensuppe
++ Palak Paneer: Spinat
++ Sommerrollen: Crevetten
++ Burrito: Wrap, Reis, Vollreis, Rindfleisch, Hackfleisch, Bohnen
++ Quesadilla: Käse, Wrap, Fladenbrot
++ Tacos: Hackfleisch, Käse
++ Kebab: Fladenbrot
++ Fish and Chips: Fisch, Fischstäbchen, Pommes frites
++ Zürcher Geschnetzeltes: Rahmsauce, Champignons
++ Gulasch: Rindfleisch, Bratensauce
++ Cordon bleu: Schnitzel, Schinken, Käse
++ Club Sandwich: Toast, Poulet, Speck, Tomaten
++ Sandwich: Weissbrot, Schinken, Käse, Butter
++ Croque: Toast, Schinken, Käse
++ Croque Madame: Toast, Schinken, Käse, Ei
++ Pulled Pork Burger: Schweinefleisch, Hamburger
++ Hamburger: Hackfleisch
++ Lasagne: Bolognese, Hackfleisch, Teigwaren, Tomatensauce, Käse
++ Älplermagronen: Teigwaren, Käse
++ Käsespätzli: Spätzli, Käse, Zwiebeln
++ Pizza: Mozzarella, Käse, Tomatensauce, Tomaten
++ Pizza mit Gemüse: Mozzarella, Käse, Tomatensauce, Tomaten
++ Pizza mit Schinken: Mozzarella, Käse, Tomatensauce, Tomaten, Schinken
++ Flammkuchen: Speck, Zwiebeln
++ Quiche: Speck, Käsewähe
++ Moussaka: Aubergine, Hackfleisch
++ Shakshuka: Tomatensauce, Ei
++ Linsensalat: Linsen, Feta
++ Couscoussalat: Couscous
++ Teigwarensalat: Teigwaren, Mayonnaise
++ Wurst-Käse-Salat: Wurst, Käse
++ Birchermüesli: Haferflocken, Joghurt, Müesli
++ Käsewähe: Käse
++ Apfelkuchen: Apfel
++ Fruchtsalat: Apfel, Banane, Orange, Trauben, Kiwi, Ananas, Mango, Erdbeeren

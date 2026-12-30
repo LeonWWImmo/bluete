@@ -75,7 +75,13 @@ export function NeedsScreen({ profile: saved, targets, age }: NeedsScreenProps) 
         <h2>Woher die Zahlen kommen</h2>
         <p>
           Nährwerte: Schweizer Nährwertdatenbank V&nbsp;7.1, Bundesamt für Lebensmittelsicherheit
-          und Veterinärwesen (naehrwertdaten.ch). Verpackte Produkte: Open Food Facts (ODbL).
+          und Veterinärwesen (naehrwertdaten.ch). Ergänzend: Max Rubner-Institut (2025),
+          Bundeslebensmittelschlüssel (BLS), Version 4.0, Deutsche Nährstoffdatenbank, Karlsruhe,
+          DOI 10.25826/Data20251217-134202-0 (CC BY 4.0, Auswahl, Namen angepasst). Gerichte wie
+          Ramen oder Poke Bowl sind aus ihren Zutaten berechnet, dein Rezept kann abweichen.
+          Verpackte Produkte: Open Food Facts (ODbL).
+        </p>
+        <p>
           Tagesbedarf: Referenzwerte der DGE/ÖGE, Kalorien nach Mifflin-St Jeor. Salz und gesättigte
           Fette: WHO. Obergrenzen für Präparate: EFSA.
         </p>

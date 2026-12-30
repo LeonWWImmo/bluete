@@ -316,7 +316,7 @@ test.describe('mit nachgestellten Antworten', () => {
     );
     await start(page);
     await page.goto('/#/aufnehmen');
-    await page.getByRole('button', { name: 'Code' }).click();
+    await page.getByRole('button', { name: 'Code', exact: true }).click();
     const image = Buffer.from(await drawBarcode(page, '7610000000004'), 'base64');
     await pickPhoto(page, { name: 'code.png', buffer: image });
     await expect(page.getByRole('heading', { name: 'Testriegel' })).toBeVisible();
@@ -324,4 +324,78 @@ test.describe('mit nachgestellten Antworten', () => {
     await page.getByRole('button', { name: 'Eintragen' }).click();
     await expect(mealName(page)).toHaveValue('Testriegel');
   });
+
+  test('Markenprodukt suchen, eintragen und bei «Zuletzt gegessen» finden', async ({ page }) => {
+    const asked: string[] = [];
+    await page.route('https://search.openfoodfacts.org/**', (route) => {
+      asked.push(new URL(route.request().url()).searchParams.get('q') ?? '');
+      return route.fulfill({
+        json: {
+          hits: [
+            {
+              code: '7610000000004',
+              product_name: 'Testlimonade',
+              brands: ['Muster'],
+              nutriments: { 'energy-kcal_100g': 37, sugars_100g: 9 },
+            },
+          ],
+        },
+      });
+    });
+    await start(page);
+    await page.goto('/#/suchen');
+    await page.getByRole('searchbox').fill('testlimo');
+    await expect(page.getByText('Dein Suchwort geht dafür an Open Food Facts')).toBeVisible();
+    expect(asked).toEqual([]);
+    await page.getByRole('button', { name: 'Markenprodukte suchen' }).click();
+    await page.getByRole('button', { name: /Testlimonade/ }).click();
+    expect(asked).toEqual(['testlimo']);
+    await page.getByRole('button', { name: 'Eintragen' }).click();
+    await expect(mealName(page)).toHaveValue(/Testlimonade/);
+    await page.goto('/#/suchen');
+    await expect(page.getByRole('heading', { name: 'Zuletzt gegessen' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /Testlimonade/ })).toBeVisible();
+  });
+});
+
+const readCode = async (page: Page, file: string) => {
+  await start(page);
+  await page.goto('/#/aufnehmen');
+  await page.getByRole('button', { name: 'Code', exact: true }).click();
+  await pickPhoto(page, file);
+};
+
+test('Unscharfer Strichcode wird gelesen und ohne Netz gemerkt', async ({ page, context }) => {
+  await start(page);
+  await page.goto('/#/aufnehmen');
+  await page.getByRole('button', { name: 'Code', exact: true }).click();
+  // Der Leser wird beim ersten Gebrauch geladen, danach geht es ohne Netz.
+  await pickPhoto(page, 'testfotos/codes/7-qr-webseite.jpg');
+  await page.getByRole('button', { name: 'Nochmals scannen' }).click();
+  await context.setOffline(true);
+  await pickPhoto(page, 'testfotos/codes/3-cola-unscharf.jpg');
+  await page.getByRole('button', { name: 'Code merken' }).click();
+  await expect(page.getByText('5449000000996')).toBeVisible();
+});
+
+test('QR-Code ohne Produktnummer wird erklärt', async ({ page }) => {
+  await readCode(page, 'testfotos/codes/7-qr-webseite.jpg');
+  await expect(page.getByRole('heading', { name: 'Keine Produktnummer' })).toBeVisible();
+});
+
+test('Stöbern und Suchen in der grossen Liste ohne Netz', async ({ page, context }) => {
+  await start(page);
+  await page.waitForFunction(async () => (await navigator.serviceWorker.ready).active !== null);
+  await context.setOffline(true);
+  await page.goto('/#/suchen');
+  await expect(page.getByText(/7.?400 Lebensmittel/)).toBeVisible();
+  await page.getByRole('button', { name: 'Salate' }).click();
+  await expect(page.locator('.results button').first()).toBeVisible();
+  await page.getByRole('searchbox').fill('poke bowl');
+  await page
+    .getByRole('button', { name: /Poke Bowl mit Lachs/ })
+    .first()
+    .click();
+  await page.getByRole('button', { name: 'Eintragen' }).click();
+  await expect(mealName(page)).toHaveValue('Poke Bowl mit Lachs');
 });
