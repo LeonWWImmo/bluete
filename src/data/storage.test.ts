@@ -4,7 +4,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { findFood, toMealItem } from '../domain/foods';
 import { titleFromItems, type MealItem } from '../domain/meals';
 import { processQueue } from '../services/queue';
-import { exportBackup, importBackup } from './backup';
+import {
+  backupStatus,
+  exportBackup,
+  importBackup,
+  IncompleteBackupError,
+  markBackup,
+} from './backup';
 import { db } from './db';
 import {
   addDrink,
@@ -186,19 +192,19 @@ describe('Sicherung', () => {
       goal: 'halten',
     });
     await createMeal({ title: 'Apfel', items: [apple], status: 'ready' });
-    const text = await (await exportBackup()).text();
-    expect(await importBackup(text)).toBe(0);
+    const file = await exportBackup();
+    expect(await importBackup(file)).toBe(0);
     await Promise.all(db.tables.map((table) => table.clear()));
-    expect(await importBackup(text)).toBe(1);
+    expect(await importBackup(file)).toBe(1);
     expect(await db.profile.get('me')).toMatchObject({ weightKg: 65 });
   });
 
   it('sichert Blutwerte und Präparate mit', async () => {
     await saveBloodValue({ marker: 'ferritin', day: '2026-12-01', value: 41, unit: 'µg/l' });
     await addSupplement({ key: 'D', amount: 20, from: '2026-12-01' });
-    const text = await (await exportBackup()).text();
+    const file = await exportBackup();
     await Promise.all(db.tables.map((table) => table.clear()));
-    expect(await importBackup(text)).toBe(2);
+    expect(await importBackup(file)).toBe(2);
     expect((await allBloodValues())[0]).toMatchObject({ marker: 'ferritin', value: 41 });
     expect((await allSupplements())[0]).toMatchObject({ key: 'D', amount: 20 });
   });
@@ -216,9 +222,9 @@ describe('Sicherung', () => {
       hiddenIdeas: ['kiwi'],
     });
     await changeCycleDay('2026-12-01', () => ({ flow: 'mittel', symptoms: ['muede'] }));
-    const text = await (await exportBackup()).text();
+    const file = await exportBackup();
     await Promise.all(db.tables.map((table) => table.clear()));
-    expect(await importBackup(text)).toBe(1);
+    expect(await importBackup(file)).toBe(1);
     expect(await allCycleDays()).toEqual([
       { day: '2026-12-01', flow: 'mittel', symptoms: ['muede'] },
     ]);
@@ -237,7 +243,7 @@ describe('Sicherung', () => {
       weightKg: 62,
       activity: 1.4,
       goal: 'halten',
-      conditions: { sickleCell: 'ss', ironOverload: true, drinkMl: 3200 },
+      conditions: { sickleCell: true, ironOverload: true, drinkMl: 3200 },
       avoid: ['laktose'],
       dislikes: ['Rosenkohl'],
     });
@@ -245,14 +251,14 @@ describe('Sicherung', () => {
     await saveWeight('2026-12-28', 61.4);
     await addDrink('2026-12-28', 500);
     await addToShopping([{ label: 'Spinat' }, { label: 'Spinat' }]);
-    const text = await (await exportBackup()).text();
+    const file = await exportBackup();
     await Promise.all(db.tables.map((table) => table.clear()));
-    expect(await importBackup(text)).toBe(4);
+    expect(await importBackup(file)).toBe(4);
     expect(await findRecipe(id)).toMatchObject({ title: 'Apfelmus', servings: 2 });
     expect(await allWeights()).toEqual([{ day: '2026-12-28', kg: 61.4 }]);
     expect(await db.profile.get('me')).toMatchObject({
       weightKg: 61.4,
-      conditions: { sickleCell: 'ss', ironOverload: true, drinkMl: 3200 },
+      conditions: { sickleCell: true, ironOverload: true, drinkMl: 3200 },
       avoid: ['laktose'],
       dislikes: ['Rosenkohl'],
     });
@@ -275,12 +281,73 @@ describe('Sicherung', () => {
         },
       ],
     };
-    expect(await importBackup(JSON.stringify(old))).toBe(1);
+    expect(await importBackup(new Blob([JSON.stringify(old)]))).toBe(1);
     expect((await db.meals.get('alt'))?.items[0].per100).toEqual(apple.per100);
   });
 
+  it('bringt Fotos und Gelerntes Byte für Byte auf ein neues Handy', async () => {
+    const jpeg = new Uint8Array([255, 216, 10, 0, 123, 34, 255, 217]).buffer;
+    const embedding = new Float32Array([0.25, -1, 3.5]);
+    await db.photos.bulkAdd([
+      { id: 'a', jpeg, embedding },
+      { id: 'b', jpeg: new Uint8Array([1, 2, 3]).buffer },
+    ]);
+    const meal = { day: '2026-12-01', eatenAt: 5, title: 'Curry – süss', items: [apple] };
+    await db.meals.bulkAdd([
+      { ...meal, id: 'm', status: 'ready', photoId: 'a' },
+      { ...meal, id: 'w', status: 'waiting', items: [], pendingCode: '7610' },
+    ]);
+    const before = await Promise.all([db.meals.toArray(), db.photos.toArray()]);
+    const file = await exportBackup();
+    await Promise.all(db.tables.map((table) => table.clear()));
+    expect(await importBackup(file)).toBe(2);
+    expect(await Promise.all([db.meals.toArray(), db.photos.toArray()])).toEqual(before);
+    expect([...((await db.photos.get('a'))?.embedding ?? [])]).toEqual([0.25, -1, 3.5]);
+    expect(await importBackup(file)).toBe(0);
+  });
+
+  it('weist eine abgeschnittene Datei ab und speichert nichts davon', async () => {
+    await db.photos.add({ id: 'a', jpeg: new Uint8Array(500).buffer });
+    await createMeal({ title: 'Apfel', items: [apple], status: 'ready' });
+    const file = await exportBackup();
+    await Promise.all(db.tables.map((table) => table.clear()));
+    for (const size of [40, file.size - 1]) {
+      await expect(importBackup(file.slice(0, size))).rejects.toThrow(IncompleteBackupError);
+    }
+    expect(await db.photos.count()).toBe(0);
+    expect(await db.meals.count()).toBe(0);
+  });
+
+  it('macht aus den früheren Formen der Sichelzellkrankheit Ja oder Nein', async () => {
+    for (const [old, now] of [
+      ['ss', true],
+      ['unbekannt', true],
+      ['traeger', false],
+    ] as const) {
+      const profile = {
+        ...{ sex: 'w', birthYear: 1990, heightCm: 170, weightKg: 65 },
+        ...{ activity: 1.4, goal: 'halten', conditions: { sickleCell: old } },
+      };
+      const file = new Blob([JSON.stringify({ app: 'bluete', version: 1, profile, meals: [] })]);
+      await db.profile.clear();
+      await importBackup(file);
+      expect((await db.profile.get('me'))?.conditions?.sickleCell).toBe(now);
+    }
+  });
+
+  it('erinnert erst nach zwei Wochen und nach dem Sichern wieder neu', async () => {
+    const days = (count: number) => Date.now() + count * 86_400_000;
+    expect(await backupStatus(days(100))).toEqual({ last: null, isDue: false });
+    await createMeal({ title: 'Apfel', items: [apple], status: 'ready' });
+    expect((await backupStatus(days(13))).isDue).toBe(false);
+    expect((await backupStatus(days(15))).isDue).toBe(true);
+    await markBackup();
+    expect((await backupStatus(days(13))).isDue).toBe(false);
+    expect((await backupStatus(days(15))).isDue).toBe(true);
+  });
+
   it('lehnt fremde Dateien ab', async () => {
-    await expect(importBackup('{"app":"andere"}')).rejects.toThrow();
+    await expect(importBackup(new Blob(['{"app":"andere"}']))).rejects.toThrow();
   });
 });
 
@@ -299,6 +366,7 @@ it('übernimmt Daten aus der ersten Version der Datenbank', async () => {
   const photoMeal = { id: 'foto', day: '2026-01-05', eatenAt: 2, title: 'Foto', items: [] };
   await old.table('meals').add({ ...photoMeal, status: 'waiting', photoId: 'x' });
   await old.table('meals').add({ ...photoMeal, id: 'code', status: 'waiting', pendingCode: '1' });
+  await old.table('profile').add({ id: 'me', conditions: { sickleCell: 'ss', kidneys: true } });
   old.close();
 
   await db.open();
@@ -308,4 +376,5 @@ it('übernimmt Daten aus der ersten Version der Datenbank', async () => {
   // Fotos warten nicht mehr auf eine Auswertung im Netz, Strichcodes schon.
   expect((await db.meals.get('foto'))?.status).toBe('review');
   expect((await db.meals.get('code'))?.status).toBe('waiting');
+  expect((await db.profile.get('me'))?.conditions).toEqual({ sickleCell: true, kidneys: true });
 });

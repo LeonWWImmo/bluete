@@ -1,25 +1,17 @@
 import { useState, type FormEvent } from 'react';
-import { changeProfile } from '../../data/repository';
+import { changeConditions, changeProfile } from '../../data/repository';
 import { AVOIDABLE, type AvoidId } from '../../domain/avoid';
 import {
   hasSickleCellDisease,
-  SICKLE_CELL_LABELS,
   sickleEmergency,
   type Conditions,
   type Note,
-  type SickleCell,
 } from '../../domain/conditions';
 import { formatLitres } from '../../domain/drinks';
 import { usePerson } from '../../hooks/usePerson';
-import { BackButton, Segments, Slider } from '../../ui/controls';
+import { BackButton, Slider } from '../../ui/controls';
 import { formatNumber } from '../../ui/format';
 import { Icon } from '../../ui/Icon';
-
-type Status = 'keine' | 'krank' | 'traeger';
-const statusOf = ({ sickleCell }: Conditions): Status =>
-  sickleCell === undefined ? 'keine' : sickleCell === 'traeger' ? 'traeger' : 'krank';
-
-const DISEASE_TYPES: readonly SickleCell[] = ['ss', 'sc', 'unbekannt'];
 
 interface SwitchProps {
   label: string;
@@ -28,7 +20,9 @@ interface SwitchProps {
   onChange: (checked: boolean) => void;
 }
 
+/** Zeigt den neuen Stand sofort und nicht erst, wenn er gespeichert ist. */
 function Switch({ label, hint, checked, onChange }: SwitchProps) {
+  const [isOn, setIsOn] = useState(checked);
   return (
     <label className="switch">
       <span>
@@ -38,8 +32,11 @@ function Switch({ label, hint, checked, onChange }: SwitchProps) {
       <input
         type="checkbox"
         role="switch"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
+        checked={isOn}
+        onChange={(event) => {
+          setIsOn(event.target.checked);
+          onChange(event.target.checked);
+        }}
       />
     </label>
   );
@@ -121,8 +118,7 @@ export function ConditionsScreen() {
   const emergency = sickleEmergency(profile.sex);
   const conditions = profile.conditions ?? {};
   const isSick = hasSickleCellDisease(conditions);
-  const set = (changes: Partial<Conditions>) =>
-    void changeProfile({ conditions: { ...conditions, ...changes } });
+  const set = (changes: Partial<Conditions>) => void changeConditions(changes);
 
   return (
     <main className="screen body detail conditions">
@@ -133,36 +129,12 @@ export function ConditionsScreen() {
       <p>Damit Bedarf, Vorschläge und Blutwerte zu dir passen.</p>
 
       <section className="body-section">
-        <h2>Sichelzellen</h2>
-        <Segments<Status>
-          label="Sichelzellen"
-          options={[
-            ['keine', 'Nein'],
-            ['traeger', 'Träger'],
-            ['krank', 'Krankheit'],
-          ]}
-          value={statusOf(conditions)}
-          onChange={(status) =>
-            set({
-              sickleCell:
-                status === 'keine' ? undefined : status === 'traeger' ? 'traeger' : 'unbekannt',
-            })
-          }
+        <Switch
+          label="Sichelzellkrankheit"
+          hint="Mehr trinken, Eisen nicht als Lücke, passende Blutwerte"
+          checked={isSick}
+          onChange={(sickleCell) => set({ sickleCell })}
         />
-        {isSick && (
-          <div className="chips" role="group" aria-label="Form">
-            {DISEASE_TYPES.map((type) => (
-              <button
-                key={type}
-                type="button"
-                aria-pressed={conditions.sickleCell === type}
-                onClick={() => set({ sickleCell: type })}
-              >
-                {SICKLE_CELL_LABELS[type]}
-              </button>
-            ))}
-          </div>
-        )}
       </section>
 
       {isSick && (
@@ -217,9 +189,8 @@ export function ConditionsScreen() {
           <p className="hint">
             Sicher belegt sind: viel trinken, Eisen nur bei gemessenem Mangel, Vitamin D prüfen. Für
             Energie, Eiweiss, Folat und Zink gibt es bei Sichelzellkrankheit keine offiziellen
-            Zahlen. Die App rechnet dort vorsichtig etwas höher
-            {conditions.sickleCell === 'sc' ? '.' : ', beim Grundumsatz 10 %.'} Was deine Praxis
-            sagt, geht vor.
+            Zahlen. Die App rechnet dort vorsichtig etwas höher, beim Grundumsatz 10 %. Bei der
+            milderen Form HbSC kann das etwas zu viel sein. Was deine Praxis sagt, geht vor.
           </p>
           <p className="hint">
             Quellen: Sickle Cell Society UK, Standards for Clinical Care of Adults (2018). NHS,

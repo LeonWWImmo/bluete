@@ -1,4 +1,5 @@
 import type { BloodValue, MarkerId } from '../domain/bloodMarkers';
+import type { Conditions } from '../domain/conditions';
 import type { CycleDay } from '../domain/cycle';
 import { dayKey, shiftDay } from '../domain/days';
 import type { FoodId, Meal, MealItem } from '../domain/meals';
@@ -21,6 +22,16 @@ export async function saveProfile(profile: Profile): Promise<void> {
 
 export async function changeProfile(changes: Partial<Profile>): Promise<void> {
   await db.profile.update('me', changes);
+}
+
+/** Ergänzt statt ersetzt, damit zwei schnelle Änderungen einander nicht überschreiben. */
+export async function changeConditions(changes: Partial<Conditions>): Promise<void> {
+  await db.profile
+    .where('id')
+    .equals('me')
+    .modify((profile) => {
+      profile.conditions = { ...profile.conditions, ...changes };
+    });
 }
 
 export async function createMeal(draft: MealDraft, photo?: Omit<Photo, 'id'>): Promise<Meal> {

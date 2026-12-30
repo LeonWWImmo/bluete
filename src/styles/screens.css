@@ -168,24 +168,34 @@
   width: 100%;
   overflow: visible;
 }
-.meal-plate img,
+.meal-photo,
 .meal-initial {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: 56%;
+  width: 31%;
+  overflow: hidden;
   height: auto;
   aspect-ratio: 1;
   border-radius: 50%;
-  object-fit: cover;
   background: var(--cream);
   box-shadow: 0 10px 20px -6px #6b2b3a66;
+  transition: width 0.3s ease;
+}
+/* Ohne Zutaten gibt es noch keine Blätter zu sehen, dann zählt das Foto. */
+.meal-plate[data-empty] :is(.meal-photo, .meal-initial) {
+  width: 52%;
+}
+.meal-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .meal-initial {
   display: grid;
   place-items: center;
   font-family: var(--serif);
-  font-size: 88px;
+  font-size: 60px;
 }
 .meal-title {
   display: flex;

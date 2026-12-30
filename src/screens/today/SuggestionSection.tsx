@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { changeProfile } from '../../data/repository';
+import { addToShopping, changeProfile } from '../../data/repository';
 import { cycleStatus, focusOfCycle, PHASE_FOOD, phaseText } from '../../domain/cycle';
 import { shiftDay } from '../../domain/days';
+import { splitName } from '../../domain/foods';
 import { groupByDay, isComplete, sharesByDay } from '../../domain/garden';
 import { addTotals, sumMeals, type Meal } from '../../domain/meals';
 import { VALUE_INFO } from '../../domain/nutrients';
-import { nextOccasion, suggest, type Suggestion } from '../../domain/suggestions';
+import { nextOccasions, suggest, type Occasion, type Suggestion } from '../../domain/suggestions';
 import { supplementTotals } from '../../domain/supplements';
 import { findTheme, labelsOf } from '../../domain/themes';
 import { useHistory, type History } from '../../hooks/useHistory';
@@ -15,14 +16,24 @@ import { describeDelivers } from '../../ui/delivers';
 import { formatList, formatNumber } from '../../ui/format';
 import { Icon } from '../../ui/Icon';
 import { Sheet } from '../../ui/Sheet';
+import { showToast } from '../../ui/toastStore';
 
 const VISIBLE = 2;
+/** Bei drei Gelegenheiten bekommen die späteren nur eine Idee, sonst wird die Liste zu lang. */
+const VISIBLE_LATER = 1;
+
+interface Group {
+  occasion: Occasion;
+  suggestions: Suggestion[];
+  visible: number;
+  reason: string;
+}
 
 function suggestForNow(
   history: History | undefined,
   { profile, targets, rules, hasCycle }: PersonInfo,
-) {
-  if (!history) return null;
+): Group[] {
+  if (!history) return [];
   const { today, meals, supplements, cycleDays } = history;
   const byDay = groupByDay(meals);
   const mealsToday: Meal[] = byDay.get(today) ?? [];
@@ -45,29 +56,17 @@ function suggestForNow(
       )
     : [];
   const theme = findTheme(profile.focus);
-  const occasion = nextOccasion(new Date(), mealsToday, targets.kcal - eatenToday.kcal);
-  const suggestions = suggest({
-    occasion,
-    targets,
-    eatenToday,
-    eatenYesterday,
-    focus: [...cycleFocus, ...(theme?.roles.map(([key]) => key) ?? [])],
-    emphasis: rules.emphasis,
-    neutral: rules.neutral,
-    avoided: profile,
-    diet: profile.diet,
-    hidden: profile.hiddenIdeas,
-    history: meals,
-    today,
-  });
+  const occasions = nextOccasions(new Date(), mealsToday, targets.kcal - eatenToday.kcal);
 
-  const delivers = suggestions[0]?.delivers.map(({ key }) => key) ?? [];
-  const missed = suggestions[0]?.delivers.filter(({ missedYesterday }) => missedYesterday) ?? [];
-  const missedLabels = missed.slice(0, 2).map(({ key }) => VALUE_INFO[key].label);
-  const reason = () => {
-    if (occasion.tomorrow) return 'Für heute hast du genug gegessen.';
-    if (missedLabels.length > 0) {
-      return `Gestern ${missedLabels.length === 1 ? 'kam' : 'kamen'} ${formatList(missedLabels)} zu kurz.`;
+  const reasonFor = (occasion: Occasion, [first]: readonly Suggestion[]) => {
+    if (occasion.tomorrow) return 'Zum Aussuchen und Vorbereiten.';
+    const delivers = first.delivers.map(({ key }) => key);
+    const missed = first.delivers
+      .filter(({ missedYesterday }) => missedYesterday)
+      .slice(0, 2)
+      .map(({ key }) => VALUE_INFO[key].label);
+    if (missed.length > 0) {
+      return `Gestern ${missed.length === 1 ? 'kam' : 'kamen'} ${formatList(missed)} zu kurz.`;
     }
     if (status && delivers.includes(PHASE_FOOD[status.phase].keys[0])) {
       return phaseText(status.phase, rules.neutral);
@@ -77,7 +76,36 @@ function suggestForNow(
     }
     return 'Passt zu dem, was heute noch offen ist.';
   };
-  return { occasion, suggestions, reason: reason() };
+
+  const shown = new Set<string>();
+  const groups: Group[] = [];
+  for (const [index, occasion] of occasions.entries()) {
+    const visible = index > 0 && occasions.length > 2 ? VISIBLE_LATER : VISIBLE;
+    const suggestions = suggest({
+      occasion,
+      targets,
+      eatenToday,
+      eatenYesterday,
+      focus: [...cycleFocus, ...(theme?.roles.map(([key]) => key) ?? [])],
+      emphasis: rules.emphasis,
+      neutral: rules.neutral,
+      avoided: profile,
+      diet: profile.diet,
+      hidden: profile.hiddenIdeas,
+      history: meals,
+      today,
+    }).filter(({ id }) => !shown.has(id));
+    if (suggestions.length === 0) continue;
+    suggestions.slice(0, visible).forEach(({ id }) => shown.add(id));
+    groups.push({
+      occasion,
+      suggestions,
+      visible,
+      // Der Grund steht nur einmal, ausser für morgen.
+      reason: index === 0 || occasion.tomorrow ? reasonFor(occasion, suggestions) : '',
+    });
+  }
+  return groups;
 }
 
 function SuggestionSheet({
@@ -98,6 +126,15 @@ function SuggestionSheet({
     await logMeal(title, items);
     onClose();
   };
+  const shop = async () => {
+    const count = await addToShopping(
+      items.map(({ name }) => ({ label: splitName(name).name, note: title })),
+    );
+    showToast({
+      text: count === 0 ? 'Steht schon alles auf der Liste' : `${title}: auf der Einkaufsliste`,
+    });
+    onClose();
+  };
   return (
     <Sheet label={title} onClose={onClose}>
       <h2>{title}</h2>
@@ -112,9 +149,13 @@ function SuggestionSheet({
           </li>
         ))}
       </ul>
-      {canLog && (
+      {canLog ? (
         <button type="button" className="button" onClick={() => void log()}>
           Gegessen, eintragen
+        </button>
+      ) : (
+        <button type="button" className="button" onClick={() => void shop()}>
+          Auf die Einkaufsliste
         </button>
       )}
       <button type="button" className="button quiet" onClick={onNext}>
@@ -127,14 +168,9 @@ function SuggestionSheet({
   );
 }
 
-/** Was jetzt guttäte: nach Uhrzeit, offenen Nährstoffen und dem, was gestern fehlte. */
-export function SuggestionSection() {
-  const info = usePerson();
-  const { profile } = info;
+function OccasionGroup({ occasion, suggestions, visible, reason }: Group) {
+  const { profile } = usePerson();
   const [openId, setOpenId] = useState<string | null>(null);
-  const result = suggestForNow(useHistory(), info);
-  if (!result || result.suggestions.length === 0) return null;
-  const { occasion, suggestions, reason } = result;
   const openIndex = suggestions.findIndex(({ id }) => id === openId);
   const open = suggestions[openIndex];
 
@@ -144,11 +180,11 @@ export function SuggestionSection() {
   };
 
   return (
-    <section className="suggestions">
+    <div className="occasion">
       <h2>{occasion.label}</h2>
-      <p>{reason}</p>
+      {reason && <p>{reason}</p>}
       <ul>
-        {suggestions.slice(0, VISIBLE).map((suggestion) => (
+        {suggestions.slice(0, visible).map((suggestion) => (
           <li key={suggestion.id}>
             <button
               type="button"
@@ -181,6 +217,19 @@ export function SuggestionSection() {
           onClose={() => setOpenId(null)}
         />
       )}
+    </div>
+  );
+}
+
+/** Was jetzt und als Nächstes guttäte: nach Uhrzeit, offenen Nährstoffen und dem gestrigen Tag. */
+export function SuggestionSection() {
+  const groups = suggestForNow(useHistory(), usePerson());
+  if (groups.length === 0) return null;
+  return (
+    <section className="suggestions">
+      {groups.map((group) => (
+        <OccasionGroup key={group.occasion.label} {...group} />
+      ))}
     </section>
   );
 }

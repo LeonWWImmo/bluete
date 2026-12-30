@@ -5,6 +5,7 @@ import { findMarker } from './domain/bloodMarkers';
 import { dayKey, isDayKey } from './domain/days';
 import type { Profile } from './domain/needs';
 import { findTheme } from './domain/themes';
+import { useClock } from './hooks/useClock';
 import { personFrom, PersonContext } from './hooks/usePerson';
 import { useRoute, type Route } from './router';
 import { BodyScreen } from './screens/body/BodyScreen';
@@ -22,10 +23,12 @@ import { WeightScreen } from './screens/person/WeightScreen';
 import { NEW_RECIPE, RecipeScreen } from './screens/recipes/RecipeScreen';
 import { NewRecipeScreen } from './screens/recipes/NewRecipeScreen';
 import { RecipesScreen } from './screens/recipes/RecipesScreen';
+import { BackupScreen } from './screens/settings/BackupScreen';
 import { SearchScreen } from './screens/SearchScreen';
 import { ShoppingScreen } from './screens/ShoppingScreen';
 import { TodayScreen } from './screens/TodayScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
+import { keepStorage } from './services/backupFile';
 import { watchQueue } from './services/queue';
 import { Nav } from './ui/Nav';
 import { Toast } from './ui/Toast';
@@ -73,6 +76,8 @@ function CurrentScreen({ screen, param }: Route) {
       return <ConditionsScreen />;
     case 'bedarf':
       return <NeedsScreen />;
+    case 'sicherung':
+      return <BackupScreen />;
   }
 }
 
@@ -83,6 +88,7 @@ const hasNav = ({ screen, param }: Route) =>
 
 function PersonalApp({ profile }: { profile: Profile }) {
   const route = useRoute();
+  useClock();
   const info = useMemo(() => personFrom(profile), [profile]);
   return (
     <PersonContext value={info}>
@@ -96,6 +102,10 @@ function PersonalApp({ profile }: { profile: Profile }) {
 export function App() {
   const profile = useLiveQuery(loadProfile);
   useEffect(watchQueue, []);
+  const hasProfile = Boolean(profile);
+  useEffect(() => {
+    if (hasProfile) void keepStorage();
+  }, [hasProfile]);
   return (
     <div className="device">
       {profile === null && <WelcomeScreen />}

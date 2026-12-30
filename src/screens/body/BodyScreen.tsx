@@ -4,6 +4,7 @@ import { allBloodValues, allWeights } from '../../data/repository';
 import { findMarker, rateLatest, type BloodValue } from '../../domain/bloodMarkers';
 import { hasSickleCellDisease, type Conditions } from '../../domain/conditions';
 import { formatShortDate, parseDay } from '../../domain/days';
+import { fillUp } from '../../domain/fillUp';
 import { averageOf, checkValue, supplyOf, totalsOfDay, type Check } from '../../domain/health';
 import { LIMIT_KEYS, VALUE_INFO } from '../../domain/nutrients';
 import { labelsOf, markersOf, THEMES, type Theme, type ThemeKind } from '../../domain/themes';
@@ -12,6 +13,7 @@ import { usePerson } from '../../hooks/usePerson';
 import { hrefFor, type Screen } from '../../router';
 import { BarRow } from '../../ui/Bars';
 import { Segments } from '../../ui/controls';
+import { FillUpList } from '../../ui/FillUpList';
 import { formatList, formatMeasured, formatNumber, formatPercent } from '../../ui/format';
 import { Icon } from '../../ui/Icon';
 import { CycleCard } from '../cycle/CycleCard';
@@ -25,6 +27,8 @@ type Range = 'heute' | 'schnitt';
 const remembered: { kind: ThemeKind; range: Range } = { kind: 'hormon', range: 'heute' };
 
 const LOW_SHARE = 0.7;
+const THEME_OFFERS = 3;
+const ALL_OFFERS = 4;
 
 interface Reading {
   theme: Theme;
@@ -119,10 +123,6 @@ function ReadingDetail({
         </ul>
       )}
       <Measured theme={theme} values={values} />
-      <a className="text-button" href={hrefFor('koerper', theme.id)}>
-        Mehr dazu
-        <Icon name="forward" size={18} />
-      </a>
     </>
   );
 }
@@ -191,9 +191,7 @@ const LinkRow = ({ screen, label, text }: LinkRowProps) => (
 const describeConditions = (conditions: Conditions = {}) =>
   hasSickleCellDisease(conditions)
     ? 'Sichelzellkrankheit ist eingerechnet'
-    : conditions.sickleCell === 'traeger'
-      ? 'Träger der Sichelzell-Anlage'
-      : 'Sichelzellen, Eisen, Nieren, Unverträglichkeiten';
+    : 'Sichelzellen, Eisen, Nieren, Unverträglichkeiten';
 
 /** Wie gut das Essen Hormone und Körper versorgt, als Blüte wie auf "Heute". */
 export function BodyScreen() {
@@ -224,6 +222,19 @@ export function BodyScreen() {
   });
   const reading = readings.find(({ theme }) => theme.id === selected);
   const share = reading ? reading.supply : meanOf(readings);
+  const fill = fillUp(
+    (reading ? [reading.theme] : readings.map(({ theme }) => theme)).map(({ roles }) =>
+      roles.map(([key]) => key),
+    ),
+    eaten,
+    targets,
+    {
+      diet: profile.diet,
+      avoided: profile,
+      neutral: rules.neutral,
+      limit: reading ? THEME_OFFERS : ALL_OFFERS,
+    },
+  );
   const [latestValue] = values;
   const latestWeight = weights.at(-1);
 
@@ -294,6 +305,16 @@ export function BodyScreen() {
           <ReadingDetail reading={reading} range={range} values={values} />
         ) : (
           <Summary readings={readings} kind={kind} range={range} />
+        )}
+        <FillUpList
+          title={range === 'heute' ? 'Das füllt es heute auf' : 'Davon öfter etwas'}
+          fill={fill}
+        />
+        {reading && (
+          <a className="text-button" href={hrefFor('koerper', reading.theme.id)}>
+            Mehr dazu
+            <Icon name="forward" size={18} />
+          </a>
         )}
       </section>
       <p className="hint body-note">

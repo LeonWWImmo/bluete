@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { saveProfile } from '../data/repository';
 import type { Profile } from '../domain/needs';
 import { ProfileForm } from './ProfileForm';
+import { RestoreButton } from './settings/RestoreButton';
 
 const START_PROFILE: Profile = {
   sex: 'm',
@@ -15,12 +16,6 @@ const START_PROFILE: Profile = {
 export function WelcomeScreen() {
   const [profile, setProfile] = useState(START_PROFILE);
 
-  const start = async () => {
-    await saveProfile(profile);
-    // Bittet das Handy, die Daten bei Platzmangel nicht zu löschen.
-    await navigator.storage?.persist?.();
-  };
-
   return (
     <main className="screen needs welcome">
       <header className="screen-header">
@@ -31,9 +26,14 @@ export function WelcomeScreen() {
         Gerät.
       </p>
       <ProfileForm profile={profile} onChange={setProfile} />
-      <button type="button" className="button" onClick={() => void start()}>
+      <button type="button" className="button" onClick={() => void saveProfile(profile)}>
         Loslegen
       </button>
+      <section className="settings">
+        <h2>Schon eine Sicherung?</h2>
+        <p>Vom alten Handy kommt alles mit: Profil, Mahlzeiten und Fotos.</p>
+        <RestoreButton label="Sicherung einspielen" />
+      </section>
     </main>
   );
 }

@@ -47,32 +47,30 @@ const mealOn = (day: string, items: MealItem[]): Meal => ({
 describe('Sichelzellkrankheit', () => {
   const usual = needsWith({});
 
-  it('braucht mehr Energie und Folat, bei HbSC ohne höheren Umsatz', () => {
-    const ss = needsWith({ sickleCell: 'ss' });
+  it('braucht mehr Energie und Folat', () => {
+    const ss = needsWith({ sickleCell: true });
     expect(ss.kcal).toBeGreaterThan(usual.kcal * 1.08);
     expect(ss.B9).toBe(400);
     expect(ss.D).toBe(40);
-    expect(needsWith({ sickleCell: 'sc' }).kcal).toBe(usual.kcal);
   });
 
   it('meldet Eisen nie als Lücke und verlangt mehr Trinken', () => {
-    expect(rulesFor({ sickleCell: 'ss' })).toMatchObject({ neutral: ['Fe'], drinkMl: 3000 });
+    expect(rulesFor({ sickleCell: true })).toMatchObject({ neutral: ['Fe'], drinkMl: 3000 });
   });
 
-  it('ändert für Träger nichts am Bedarf', () => {
-    expect(needsWith({ sickleCell: 'traeger' })).toEqual(usual);
-    expect(rulesFor({ sickleCell: 'traeger' }).neutral).toEqual([]);
+  it('rechnet ohne die Krankheit wie üblich', () => {
+    expect(needsWith({ sickleCell: false })).toEqual(usual);
   });
 
   it('überlässt die Trinkmenge bei kranken Nieren der Praxis', () => {
-    expect(rulesFor({ sickleCell: 'ss', kidneys: true }).drinkMl).toBe(1500);
-    expect(rulesFor({ sickleCell: 'ss', kidneys: true, drinkMl: 2200 }).drinkMl).toBe(2200);
+    expect(rulesFor({ sickleCell: true, kidneys: true }).drinkMl).toBe(1500);
+    expect(rulesFor({ sickleCell: true, kidneys: true, drinkMl: 2200 }).drinkMl).toBe(2200);
   });
 });
 
 describe('Blutbild', () => {
   const healthy: Person = { sex: 'w', age: 30, phase: 'periode' };
-  const sick: Person = { ...healthy, conditions: { sickleCell: 'ss' } };
+  const sick: Person = { ...healthy, conditions: { sickleCell: true } };
   const valueOf = (marker: MarkerId, value: number, unit: string, day = TODAY): BloodValue => ({
     id: marker + day,
     marker,

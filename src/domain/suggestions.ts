@@ -8,7 +8,7 @@ import { NUTRIENTS, type NutrientTotals, type ValueKey } from './nutrients';
 export interface Occasion {
   slot: Slot;
   label: string;
-  /** Vorschlag gilt erst morgen, weil heute genug gegessen ist. */
+  /** Gilt erst für morgen: zum Aussuchen und Einkaufen, noch nicht zum Eintragen. */
   tomorrow?: boolean;
 }
 
@@ -19,8 +19,11 @@ const OCCASIONS: readonly (readonly [untilHour: number, Occasion])[] = [
   [17, { slot: 'snack', label: 'Zum Zvieri' }],
   [21, { slot: 'znacht', label: 'Zum Znacht' }],
 ];
-const LATE: Occasion = { slot: 'snack', label: 'Noch etwas Kleines' };
-const TOMORROW: Occasion = { slot: 'fruehstueck', label: 'Für morgen früh', tomorrow: true };
+const LATE: Occasion = { slot: 'snack', label: 'Als Abendsnack' };
+const TOMORROW: readonly Occasion[] = [
+  { slot: 'fruehstueck', label: 'Morgen zum Frühstück', tomorrow: true },
+  { slot: 'zmittag', label: 'Morgen zum Zmittag', tomorrow: true },
+];
 const NIGHT_ENDS = 4;
 
 /** So viel gehört erfahrungsgemäss zu einer richtigen Mahlzeit. */
@@ -29,21 +32,31 @@ const RECENT_HOURS = 2.5;
 /** Weniger offen heisst: Für heute reicht es. */
 const ENOUGH_LEFT_KCAL = 120;
 
-/** Was als Nächstes ansteht. Wer gerade gegessen hat, bekommt schon die nächste Gelegenheit. */
-export function nextOccasion(now: Date, mealsToday: readonly Meal[], openKcal: number): Occasion {
+/**
+ * Was als Nächstes ansteht, das Nächste zuerst: tagsüber zwei Gelegenheiten, am Abend auch schon
+ * morgen früh. Wer gerade gegessen hat, bekommt gleich die nächste.
+ */
+export function nextOccasions(
+  now: Date,
+  mealsToday: readonly Meal[],
+  openKcal: number,
+): readonly Occasion[] {
   const hour = now.getHours() + now.getMinutes() / 60;
   if (openKcal < ENOUGH_LEFT_KCAL) return TOMORROW;
-  if (hour < NIGHT_ENDS) return LATE;
+  const [breakfast] = TOMORROW;
+  const evening = [LATE, breakfast];
   const index = OCCASIONS.findIndex(([until]) => hour < until);
-  if (index === -1) return LATE;
-  const [, current] = OCCASIONS[index];
+  // Nach Mitternacht ist das nächste Frühstück schon heute.
+  if (hour < NIGHT_ENDS) return [LATE, OCCASIONS[0][1]];
+  if (index === -1) return evening;
   const recentKcal = sumItems(
     mealsToday
       .filter(({ eatenAt }) => Math.abs(now.getTime() - eatenAt) < RECENT_HOURS * 3_600_000)
       .flatMap(({ items }) => items),
   ).kcal;
-  if (current.slot === 'snack' || recentKcal < MEAL_KCAL) return current;
-  return OCCASIONS.at(index + 1)?.[1] ?? LATE;
+  const hasJustEaten = OCCASIONS[index][1].slot !== 'snack' && recentKcal >= MEAL_KCAL;
+  const rest = OCCASIONS.slice(index + (hasJustEaten ? 1 : 0)).map(([, occasion]) => occasion);
+  return rest.length > 1 ? rest.slice(0, 2) : [...rest, ...evening];
 }
 
 /** Anteil der noch offenen Kalorien, den eine Mahlzeit füllen soll. */

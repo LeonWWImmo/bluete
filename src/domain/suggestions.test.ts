@@ -13,7 +13,7 @@ import { emptyTotals, sumItems, type Meal } from './meals';
 import { dailyNeeds } from './needs';
 import { mapValues, type NutrientTotals } from './nutrients';
 import { addPart, isOnPlate, plateTitle, removePart, togglePart } from './plate';
-import { nextOccasion, suggest, type Occasion, type SuggestionInput } from './suggestions';
+import { nextOccasions, suggest, type Occasion, type SuggestionInput } from './suggestions';
 import { weekHabits } from './week';
 
 const { targets } = dailyNeeds(
@@ -83,27 +83,31 @@ describe('Ideen und Lebensmittelgruppen', () => {
 
 describe('Gelegenheit', () => {
   const early = meal('2026-12-30', 11, 'Zmittag', [1063, 300], [13297, 100]);
-  it.each<[number, string]>([
-    [7, 'Zum Frühstück'],
-    [10.5, 'Zum Znüni'],
-    [12, 'Zum Zmittag'],
-    [15, 'Zum Zvieri'],
-    [18, 'Zum Znacht'],
-    [22, 'Noch etwas Kleines'],
-    [1, 'Noch etwas Kleines'],
-  ])('um %s Uhr: %s', (hour, label) => {
-    expect(nextOccasion(at(Math.floor(hour), (hour % 1) * 60), [], 1500).label).toBe(label);
+  const labels = (...input: Parameters<typeof nextOccasions>) =>
+    nextOccasions(...input).map(({ label }) => label);
+
+  it.each<[number, string[]]>([
+    [7, ['Zum Frühstück', 'Zum Znüni']],
+    [10.5, ['Zum Znüni', 'Zum Zmittag']],
+    [12, ['Zum Zmittag', 'Zum Zvieri']],
+    [15, ['Zum Zvieri', 'Zum Znacht']],
+    [18, ['Zum Znacht', 'Als Abendsnack', 'Morgen zum Frühstück']],
+    [22, ['Als Abendsnack', 'Morgen zum Frühstück']],
+    [1, ['Als Abendsnack', 'Zum Frühstück']],
+  ])('um %s Uhr: %s', (hour, expected) => {
+    expect(labels(at(Math.floor(hour), (hour % 1) * 60), [], 1500)).toEqual(expected);
   });
 
   it('springt weiter, wenn die Mahlzeit schon eingetragen ist', () => {
-    expect(nextOccasion(at(12, 30), [early], 1500).label).toBe('Zum Zvieri');
+    expect(labels(at(12, 30), [early], 1500)).toEqual(['Zum Zvieri', 'Zum Znacht']);
+    const dinner = meal('2026-12-30', 19, 'Znacht', [1063, 300], [13297, 100]);
+    expect(labels(at(19, 30), [dinner], 500)).toEqual(['Als Abendsnack', 'Morgen zum Frühstück']);
   });
 
   it('schaut auf morgen, wenn für heute genug gegessen ist', () => {
-    expect(nextOccasion(at(20), [early], 50)).toMatchObject({
-      slot: 'fruehstueck',
-      tomorrow: true,
-    });
+    const occasions = nextOccasions(at(20), [early], 50);
+    expect(occasions.map(({ slot }) => slot)).toEqual(['fruehstueck', 'zmittag']);
+    expect(occasions.every(({ tomorrow }) => tomorrow)).toBe(true);
   });
 });
 

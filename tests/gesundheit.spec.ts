@@ -41,8 +41,7 @@ const chooseImage = async (
 
 const setSickleCell = async (page: Page) => {
   await page.goto('/#/besonderheiten');
-  await page.getByRole('button', { name: 'Krankheit' }).click();
-  await page.getByRole('button', { name: 'HbSS oder HbS/β0' }).click();
+  await page.getByRole('switch', { name: /^Sichelzellkrankheit/ }).check();
 };
 
 test('Screenshot wird zum Rezept, essen und einkaufen', async ({ page }) => {
@@ -108,6 +107,8 @@ test('Texterkennung geht nach dem ersten Mal ohne Netz', async ({ page, context 
   ]);
   const read = async () => {
     await page.goto('/#/heute');
+    // Erst wenn "Heute" steht, beginnt das neue Rezept wirklich leer.
+    await expect(page.getByRole('heading', { name: 'Heute' })).toBeVisible();
     await page.goto('/#/rezept/neu');
     await chooseImage(page, 'Screenshot wählen', image);
     await expect(page.locator('.draft-ingredients')).toContainText('Haferflocken', {

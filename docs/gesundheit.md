@@ -19,12 +19,13 @@ Eingestellt unter «Körper», «Besonderheiten». Die Regeln stehen in `src/dom
 **Eigene, vorsichtige Annahmen**, weil es keine offiziellen Zahlen gibt. Die App sagt das offen:
 
 - Grundumsatz 10 % höher. Gemessen wurden bei HbSS 19 % (Singhal et al., Am J Clin Nutr 1993), aber
-  nur an 20 Personen. Bei HbSC und HbS/β+ bleibt der Wert unverändert.
+  nur an 20 Personen. Bei HbSC ist er vermutlich etwas zu hoch.
 - Eiweiss 1,2 g pro kg, Folat 400 µg, Vitamin D 40 µg, Zink 10 mg.
 - Nach dem Wiegen schlägt die App nie von sich aus einen tieferen Bedarf vor.
 
-Bei Trägern (HbAS) ändert sich nur das Trinkziel. Bei Nierenkrankheit gibt die App keine erhöhte
-Trinkmenge vor, die legt die Praxis fest.
+Die App fragt nur Ja oder Nein. Formen (HbSS, HbSC) unterscheidet sie nicht: Beim Hämoglobin gilt der
+Bereich für HbSS, und unter 90 g/l steht dabei, dass das bei HbSC zu tief wäre. Bei Nierenkrankheit gibt
+die App keine erhöhte Trinkmenge vor, die legt die Praxis fest.
 
 [uk]: https://www.stgeorges.nhs.uk/wp-content/uploads/2020/02/SCS-Standards-for-the-Care-of-Adults-with-SCD-2018.pdf
 [nhs]: https://www.nhs.uk/conditions/sickle-cell-disease/living-with/
@@ -58,3 +59,9 @@ Blut, darum steht ein gemessener Wert gleich darunter.
 Geprüft mit gezeichneten Screenshots im Stil von Pinterest: hell und dunkel, deutsch und englisch, als
 Liste und als Tabelle. Schnörkelschriften und Text über Fotos liest die Erkennung schlechter, dafür
 gibt es «Text einfügen».
+
+## Auffüllen bis 100 %
+
+`fillUp.ts` sucht für die Blüte unter Körper die Lebensmittel, die zusammen die offenen Lücken schliessen.
+Jedes nächste zählt nur, was nach den vorherigen noch fehlt. Kalorien über dem Tagesziel zählen dagegen,
+und höchstens ein Vorschlag ist Fleisch oder Fisch. Eisen kommt bei Sichelzellkrankheit nie als Grund vor.

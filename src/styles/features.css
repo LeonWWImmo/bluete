@@ -596,3 +596,92 @@
   box-shadow: inset 0 0 0 1.5px var(--cream);
   color: var(--cream);
 }
+
+/* Vorschläge für mehrere Gelegenheiten */
+.occasion + .occasion {
+  margin-top: 14px;
+  padding-top: 18px;
+  border-top: 1px solid #ffffff3d;
+}
+.suggestions .occasion > p {
+  margin: 2px 0 8px;
+  color: var(--muted-on-green);
+  font-size: 15px;
+}
+.occasion h2:last-of-type:not(:has(+ p)) {
+  margin-bottom: 8px;
+}
+
+/* Was eine Mahlzeit deckt */
+.nutrient-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 clamp(16px, 6vw, 26px);
+  margin-top: 18px;
+}
+.nutrient-list h2 {
+  margin-bottom: 8px;
+  font-size: 20px;
+}
+.nutrient-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  row-gap: 5px;
+  padding: 6px 0;
+  font-size: 15px;
+}
+.nutrient-list progress {
+  grid-column: 1 / -1;
+}
+.photo-large img {
+  width: 100%;
+  max-height: 60dvh;
+  border-radius: 22px;
+  object-fit: contain;
+}
+
+/* Womit sich ein Thema auffüllen lässt */
+.fill-up {
+  margin-top: 18px;
+}
+.fill-up h3 {
+  margin-bottom: 6px;
+  font-family: var(--serif);
+  font-size: 20px;
+}
+.fill-up li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.fill-up li > span {
+  flex: 1;
+  color: var(--muted-on-light);
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+.fill-up li b {
+  display: block;
+  color: var(--green);
+  font-size: 16.5px;
+}
+.fill-up .round-button {
+  flex: none;
+  background: var(--green);
+  color: var(--cream);
+}
+.fill-up > p {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+}
+
+/* Umzug auf ein neues Handy */
+.settings .steps {
+  display: grid;
+  gap: 8px;
+  padding-left: 22px;
+}

@@ -152,27 +152,29 @@ const SICKLE_FERRITIN: readonly Band[] = [
 ];
 
 /** Übliche Werte im stabilen Zustand: HbSS 60 bis 90 g/l, bei HbSC höher (UK-Standards 2018). */
-const sickleHaemoglobin = ({ conditions }: Person): readonly Band[] => {
-  const isMild = conditions?.sickleCell === 'sc';
-  return [
-    {
-      below: isMild ? 90 : 60,
-      level: 'abklaeren',
-      side: 'tief',
-      text: 'Tiefer als bei dieser Form üblich. Melde dich heute noch in der Praxis.',
-    },
-    {
-      below: isMild ? 140 : 110,
-      level: 'gut',
-      text: 'Für Sichelzellkrankheit im üblichen Bereich. Entscheidend ist dein eigener Normalwert.',
-    },
-    above(
-      'beobachten',
-      'Höher als bei dieser Form üblich. Besprich es, das Blut kann dadurch dicker werden.',
-      'hoch',
-    ),
-  ];
-};
+const SICKLE_HAEMOGLOBIN: readonly Band[] = [
+  {
+    below: 60,
+    level: 'abklaeren',
+    side: 'tief',
+    text: 'Tiefer als bei Sichelzellkrankheit üblich. Melde dich heute noch in der Praxis.',
+  },
+  {
+    below: 90,
+    level: 'gut',
+    text: 'Für Sichelzellkrankheit im üblichen Bereich. Entscheidend ist dein eigener Normalwert. Bei der milderen Form HbSC wäre das zu tief, dann melde dich in der Praxis.',
+  },
+  {
+    below: 110,
+    level: 'gut',
+    text: 'Für Sichelzellkrankheit im üblichen Bereich. Entscheidend ist dein eigener Normalwert.',
+  },
+  above(
+    'beobachten',
+    'Höher als meist üblich. Bei milden Formen ist das normal, sonst besprich es in der Praxis.',
+    'hoch',
+  ),
+];
 
 /**
  * Das grosse Blutbild und was dazugehört. Bereiche für Erwachsene: gesundheit.gv.at, abgerufen im
@@ -575,7 +577,7 @@ export const MARKERS: readonly Marker[] = [
     plausible: [30, 250],
     bands: (person) =>
       isSickle(person)
-        ? sickleHaemoglobin(person)
+        ? SICKLE_HAEMOGLOBIN
         : [
             {
               below: 80,
@@ -944,9 +946,7 @@ export const MARKERS: readonly Marker[] = [
     noteFor: (person) =>
       isSickle(person)
         ? 'Bei Sichelzellkrankheit sagt HbA1c nichts aus: Die roten Blutkörperchen leben zu kurz, der Wert ist fälschlich tief. Nüchternglukose oder Fruktosamin sind besser.'
-        : person.conditions?.sickleCell === 'traeger'
-          ? 'Bei Trägern kann HbA1c je nach Messmethode falsch sein. Sag dem Labor, dass du Träger bist.'
-          : undefined,
+        : undefined,
     high: {
       text: 'Bewegung, mehr Ballaststoffe, weniger süsse Getränke und bei Übergewicht Abnehmen senken den Wert.',
       keys: ['fiber', 'sugar'],

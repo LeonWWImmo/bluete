@@ -58,6 +58,14 @@ p {
   text-wrap: pretty;
 }
 
+/* Kein Rollbalken, gewischt wird trotzdem */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
 button,
 input {
   font: inherit;

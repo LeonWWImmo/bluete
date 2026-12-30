@@ -34,7 +34,14 @@ interface StoredProfile extends Profile {
   id: 'me';
 }
 
-export const db = new Dexie('bluete') as Dexie & {
+/** Was die App sich über sich selbst merkt. Gehört nicht in die Sicherung. */
+interface AppState {
+  id: 'sicherung';
+  at: number;
+}
+
+// "strict": Chrome meldet erst Erfolg, wenn die Daten wirklich auf dem Speicher liegen.
+export const db = new Dexie('bluete', { chromeTransactionDurability: 'strict' }) as Dexie & {
   meals: EntityTable<Meal, 'id'>;
   photos: EntityTable<Photo, 'id'>;
   products: EntityTable<Product, 'code'>;
@@ -46,6 +53,7 @@ export const db = new Dexie('bluete') as Dexie & {
   shopping: EntityTable<ShoppingItem, 'id'>;
   weights: EntityTable<Weight, 'day'>;
   drinks: EntityTable<DrinkDay, 'day'>;
+  state: EntityTable<AppState, 'id'>;
 };
 
 db.version(1).stores({
@@ -88,3 +96,18 @@ db.version(3)
   );
 
 db.version(4).stores({ recipes: 'id, createdAt', shopping: 'id', weights: 'day', drinks: 'day' });
+
+/** Früher gab es mehrere Formen und Träger, heute nur noch Ja oder Nein. */
+export const hadSickleCellDisease = (value: unknown) =>
+  value === true || (typeof value === 'string' && value !== 'traeger');
+
+db.version(5)
+  .stores({ state: 'id' })
+  .upgrade((transaction) =>
+    transaction
+      .table<StoredProfile>('profile')
+      .toCollection()
+      .modify(({ conditions }) => {
+        if (conditions) conditions.sickleCell = hadSickleCellDisease(conditions.sickleCell);
+      }),
+  );

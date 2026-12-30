@@ -17,6 +17,7 @@ const SCREENS = [
   'gewicht',
   'besonderheiten',
   'bedarf',
+  'sicherung',
 ] as const;
 
 export type Screen = (typeof SCREENS)[number];

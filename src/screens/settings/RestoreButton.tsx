@@ -1,0 +1,58 @@
+import { useRef, useState, type ChangeEvent } from 'react';
+import { importBackup, IncompleteBackupError } from '../../data/backup';
+
+/** Wählt eine Sicherung aus und spielt sie ein. */
+export function RestoreButton({ label }: { label: string }) {
+  const [message, setMessage] = useState('');
+  const [isBusy, setIsBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const restore = async (event: ChangeEvent<HTMLInputElement>) => {
+    const [file] = event.target.files ?? [];
+    if (!file) return;
+    setIsBusy(true);
+    setMessage('Wird eingespielt');
+    try {
+      const count = await importBackup(file);
+      setMessage(
+        count === 0
+          ? 'Es war schon alles da.'
+          : `${count} ${count === 1 ? 'Eintrag' : 'Einträge'} ergänzt.`,
+      );
+    } catch (error) {
+      setMessage(
+        error instanceof IncompleteBackupError
+          ? 'Die Datei ist unvollständig. Übertrage sie nochmals.'
+          : error instanceof DOMException
+            ? 'Einspielen abgebrochen. Prüfe, ob das Handy genug freien Speicher hat, und versuche es nochmals.'
+            : 'Diese Datei ist keine Sicherung aus dieser App.',
+      );
+    } finally {
+      setIsBusy(false);
+      // Erst jetzt leeren: Safari gibt die Datei sonst frei, bevor sie gelesen ist.
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        className="button quiet"
+        disabled={isBusy}
+        onClick={() => fileRef.current?.click()}
+      >
+        {label}
+      </button>
+      {/* Ohne "accept": Das iPhone würde die eigene Dateiendung sonst ausgrauen. */}
+      <input
+        ref={fileRef}
+        type="file"
+        hidden
+        aria-label="Sicherung wählen"
+        onChange={(event) => void restore(event)}
+      />
+      <p role="status">{message}</p>
+    </>
+  );
+}

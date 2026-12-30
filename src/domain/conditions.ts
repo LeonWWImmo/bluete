@@ -1,13 +1,8 @@
 import type { ValueKey } from './nutrients';
 
-/**
- * Formen der Sichelzellkrankheit. `ss` steht für HbSS und HbS/β0, `sc` für HbSC und HbS/β+.
- * `traeger` ist keine Krankheit, nur eine der beiden Anlagen ist verändert.
- */
-export type SickleCell = 'traeger' | 'ss' | 'sc' | 'unbekannt';
-
 export interface Conditions {
-  sickleCell?: SickleCell;
+  /** Sichelzellkrankheit festgestellt. Die blosse Anlage (Träger) ändert nichts am Bedarf. */
+  sickleCell?: boolean;
   /** Regelmässige Transfusionen oder bekannte Eisenüberladung. */
   ironOverload?: boolean;
   /** Nierenkrankheit: Dann bestimmt die Praxis Eiweiss und Trinkmenge. */
@@ -16,15 +11,7 @@ export interface Conditions {
   drinkMl?: number;
 }
 
-export const SICKLE_CELL_LABELS: Record<SickleCell, string> = {
-  ss: 'HbSS oder HbS/β0',
-  sc: 'HbSC oder HbS/β+',
-  unbekannt: 'Weiss ich nicht',
-  traeger: 'Nur Träger (HbAS)',
-};
-
-export const hasSickleCellDisease = ({ sickleCell }: Conditions) =>
-  sickleCell !== undefined && sickleCell !== 'traeger';
+export const hasSickleCellDisease = ({ sickleCell }: Conditions) => sickleCell === true;
 
 export interface Note {
   title: string;
@@ -66,7 +53,6 @@ const USUAL_DRINK_ML = 1500;
 const SICKLE_BASAL_FACTOR = 1.1;
 const SICKLE_PROTEIN = 1.2;
 const SICKLE_DRINK_ML = 3000;
-const CARRIER_DRINK_ML = 2000;
 const KIDNEY_PROTEIN = 0.8;
 
 const IRON_NOTE: Note = {
@@ -102,34 +88,18 @@ export const sickleEmergency = (sex: 'm' | 'w'): Note => ({
   ),
 });
 
-const CARRIER_NOTES: readonly Note[] = [
-  {
-    title: 'Kein besonderer Bedarf',
-    text: 'Mit der Anlage allein brauchst du nicht mehr Nährstoffe als andere, und die meisten haben keine Beschwerden.',
-  },
-  {
-    title: 'Trinken bei Sport, Hitze und in der Höhe',
-    text: 'Dann kann Flüssigkeitsmangel auch bei Trägern Probleme machen. Trink vorher, dabei und danach.',
-  },
-];
-
 export function rulesFor(conditions: Conditions = {}): Rules {
-  const { sickleCell, ironOverload, kidneys, drinkMl } = conditions;
+  const { ironOverload, kidneys, drinkMl } = conditions;
   const isSick = hasSickleCellDisease(conditions);
-  const isCarrier = sickleCell === 'traeger';
-  // HbSC und HbS/β+ verlaufen meist milder, dort ist kein höherer Ruheumsatz belegt.
-  const hasFastTurnover = isSick && sickleCell !== 'sc';
   return {
-    basalFactor: hasFastTurnover ? SICKLE_BASAL_FACTOR : 1,
+    basalFactor: isSick ? SICKLE_BASAL_FACTOR : 1,
     proteinPerKg: kidneys ? KIDNEY_PROTEIN : isSick ? SICKLE_PROTEIN : USUAL_PROTEIN,
     atLeast: isSick ? { B9: 400, D: 40, Zn: 10 } : {},
     emphasis: isSick ? ['B9', 'Zn', 'Mg', 'omega3'] : [],
     neutral: isSick || ironOverload ? ['Fe'] : [],
-    drinkMl:
-      drinkMl ??
-      (isSick && !kidneys ? SICKLE_DRINK_ML : isCarrier ? CARRIER_DRINK_ML : USUAL_DRINK_ML),
+    drinkMl: drinkMl ?? (isSick && !kidneys ? SICKLE_DRINK_ML : USUAL_DRINK_ML),
     notes: [
-      ...(isSick ? SICKLE_NOTES : isCarrier ? CARRIER_NOTES : []),
+      ...(isSick ? SICKLE_NOTES : []),
       ...(ironOverload && !isSick ? [IRON_NOTE] : []),
       ...(kidneys
         ? [

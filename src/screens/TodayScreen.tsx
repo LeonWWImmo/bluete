@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
+import { backupStatus } from '../data/backup';
 import { allSupplements, mealsOfDay } from '../data/repository';
 import { dayKey, formatDate, formatWeekday, parseDay } from '../domain/days';
 import {
@@ -139,6 +140,24 @@ function OpenMeals({ meals }: { meals: Meal[] }) {
   );
 }
 
+/** Die Daten gibt es nur auf diesem Handy. Geht es verloren, hilft nur eine Sicherung. */
+function BackupReminder() {
+  const status = useLiveQuery(() => backupStatus());
+  if (!status?.isDue) return null;
+  return (
+    <a className="notice" href={hrefFor('sicherung')}>
+      <Icon name="cloud" size={24} />
+      <span>
+        <b>Zeit für eine Sicherung</b>
+        {status.last === null
+          ? 'Deine Einträge gibt es nur auf diesem Handy'
+          : 'Die letzte ist mehr als zwei Wochen her'}
+      </span>
+      <Icon name="forward" size={18} />
+    </a>
+  );
+}
+
 export function TodayScreen({ day }: { day: string }) {
   const { targets } = usePerson();
   const [selected, setSelected] = useState<NutrientKey | null>(null);
@@ -208,6 +227,7 @@ export function TodayScreen({ day }: { day: string }) {
           </li>
         ))}
       </ul>
+      {isToday && <BackupReminder />}
     </main>
   );
 }

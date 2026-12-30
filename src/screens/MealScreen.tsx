@@ -4,22 +4,21 @@ import { db } from '../data/db';
 import { deleteMeal, updateMeal } from '../data/repository';
 import { scaleItems, shareOf, sumItems, type Meal, type MealItem } from '../domain/meals';
 import { dayKey } from '../domain/days';
-import { mapValues, NUTRIENTS, type NutrientTotals } from '../domain/nutrients';
+import { mapValues } from '../domain/nutrients';
 import { usePerson } from '../hooks/usePerson';
 import { goBack, hrefFor } from '../router';
 import { PhotoImage } from '../ui/PhotoImage';
 import { Bloom } from '../ui/Bloom';
 import { BackButton, GramsInput } from '../ui/controls';
-import { formatList, formatNumber, formatPercent } from '../ui/format';
+import { formatNumber } from '../ui/format';
 import { HandPortions } from '../ui/HandPortions';
 import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
+import { NutrientList } from './meal/NutrientList';
 import { PhotoPanel } from './meal/PhotoPanel';
 
 /** Eine Mahlzeit deckt selten alles: Hier füllt schon ein Drittel des Tagesbedarfs das Blatt. */
 const FULL_PETAL_SHARE = 1 / 3;
-/** Beschriftung nie hinter dem runden Foto. */
-const LABEL_DISTANCE = 128;
 const PORTION_STEP = 1.1;
 
 /** Ein Produkt vom Strichcode, das noch nachgeschlagen oder geprüft werden muss. */
@@ -89,17 +88,10 @@ const toInputValue = (time: number) => {
   );
 };
 
-function describeShares(totals: NutrientTotals, targets: NutrientTotals) {
-  const best = NUTRIENTS.map(({ key, label }) => ({ label, share: shareOf(totals, targets, key) }))
-    .sort((a, b) => b.share - a.share)
-    .slice(0, 2)
-    .map(({ label, share }) => `${formatPercent(share)} ${label}`);
-  return `Deckt ${formatList(best)}.`;
-}
-
 export function MealScreen({ id }: { id: string }) {
   const { targets } = usePerson();
   const [editing, setEditing] = useState<number | null>(null);
+  const [showPhoto, setShowPhoto] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const data = useLiveQuery(async () => {
     const meal = await db.meals.get(id);
@@ -156,25 +148,28 @@ export function MealScreen({ id }: { id: string }) {
       </header>
 
       <h1 className="visually-hidden">{meal.title}</h1>
-      <div className="meal-plate">
+      <div className="meal-plate" data-empty={isEmptyPlate || undefined}>
         <svg viewBox="0 0 390 372" aria-hidden="true">
           <g transform="translate(195 186)">
             <Bloom
               shares={mapValues((key) => shareOf(totals, targets, key) / FULL_PETAL_SHARE)}
               radius={166}
-              innerRadius={isEmptyPlate ? 96 : 110}
-              widthFactor={0.27}
+              innerRadius={isEmptyPlate ? 110 : 72}
+              widthFactor={isEmptyPlate ? 0.27 : 0.31}
               animate
-              labels={
-                isEmptyPlate
-                  ? undefined
-                  : { size: 13, distance: (length) => Math.max(LABEL_DISTANCE, length + 11) }
-              }
+              labels={isEmptyPlate ? undefined : { distance: (length) => length + 13 }}
             />
           </g>
         </svg>
         {photo ? (
-          <PhotoImage photo={photo} alt={meal.title} />
+          <button
+            type="button"
+            className="meal-photo"
+            aria-label="Foto gross zeigen"
+            onClick={() => setShowPhoto(true)}
+          >
+            <PhotoImage photo={photo} alt="" />
+          </button>
         ) : (
           <span className="meal-initial">{meal.title.slice(0, 1).toUpperCase()}</span>
         )}
@@ -198,7 +193,8 @@ export function MealScreen({ id }: { id: string }) {
       </div>
       {!isEmptyPlate && (
         <p className="meal-summary">
-          {describeShares(totals, targets)} {Math.round(totals.protein)}&nbsp;g Eiweiss.
+          {Math.round(totals.protein)}&nbsp;g Eiweiss, {Math.round(totals.carbs)}&nbsp;g
+          Kohlenhydrate, {Math.round(totals.fat)}&nbsp;g Fett
         </p>
       )}
 
@@ -207,6 +203,7 @@ export function MealScreen({ id }: { id: string }) {
 
       {!isEmptyPlate && (
         <>
+          <NutrientList totals={totals} targets={targets} />
           <ul className="ingredients">
             {items.map((item, index) => (
               <li key={`${item.foodId}-${index}`}>
@@ -240,6 +237,17 @@ export function MealScreen({ id }: { id: string }) {
         <Icon name="plus" size={20} />
         Zutat ergänzen
       </a>
+
+      {showPhoto && photo && (
+        <Sheet label={meal.title} onClose={() => setShowPhoto(false)}>
+          <div className="photo-large">
+            <PhotoImage photo={photo} alt={meal.title} />
+          </div>
+          <button type="button" className="button" onClick={() => setShowPhoto(false)}>
+            Schliessen
+          </button>
+        </Sheet>
+      )}
 
       {editedItem && (
         <ItemSheet

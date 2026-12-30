@@ -11,8 +11,12 @@ auf dem Handy.
 - **Essen** ist das Tagebuch, mit eigenen Rezepten (auch aus einem Screenshot) und Einkaufsliste.
 - **Garten** zeigt die vergangenen Tage und darunter den Wochenrückblick. Im Zyklus-Kalender lassen sich Periode, spontane Tage und
   Beschwerden eintragen.
-- **Körper** zeigt als Blüte, wie gut das Essen Hormone und Körper versorgt. Dazu Blutbild,
+- **Körper** zeigt als Blüte, wie gut das Essen Hormone und Körper versorgt, und welche Lebensmittel den
+  Rest auffüllen. Dazu Blutbild,
   Gewichtsverlauf und Besonderheiten wie Sichelzellkrankheit oder Unverträglichkeiten.
+
+Unter «Dein Bedarf», «Sichern und umziehen» lässt sich alles samt Fotos in eine Datei sichern und auf
+einem neuen Handy einspielen.
 
 Die App ist eine Web-App (PWA): Sie wird im Browser geöffnet und auf den Startbildschirm gelegt.
 

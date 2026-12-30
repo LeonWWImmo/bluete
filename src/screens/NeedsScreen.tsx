@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { saveProfile } from '../data/repository';
+import { changeProfile } from '../data/repository';
 import type { Diet } from '../domain/foodGroups';
 import { ADULT_AGE, type Profile } from '../domain/needs';
 import { useAverage } from '../hooks/useAverage';
@@ -7,7 +7,6 @@ import { usePerson } from '../hooks/usePerson';
 import { hrefFor } from '../router';
 import { BackButton, Segments } from '../ui/controls';
 import { SupplementSection } from './body/SupplementSection';
-import { BackupSection } from './settings/BackupSection';
 import { OfflineSection } from './settings/OfflineSection';
 import { ProfileForm } from './ProfileForm';
 
@@ -17,14 +16,20 @@ const DIETS: readonly (readonly [Diet, string])[] = [
   ['vegan', 'Vegan'],
 ];
 
+const changesOf = (before: Profile, after: Profile): Partial<Profile> =>
+  Object.fromEntries(
+    Object.entries(after).filter(([key, value]) => before[key as keyof Profile] !== value),
+  );
+
 export function NeedsScreen() {
   const { profile: saved, person, targets } = usePerson();
   const [profile, setProfile] = useState(saved);
   const average = useAverage(targets);
-  const hiddenCount = profile.hiddenIdeas?.length ?? 0;
-  const change = (next: Profile) => {
-    setProfile(next);
-    void saveProfile(next);
+  const hiddenCount = saved.hiddenIdeas?.length ?? 0;
+  // Nur das Geänderte speichern: Der Rest kann inzwischen anderswo neu eingetragen sein.
+  const change = (changes: Partial<Profile>) => {
+    setProfile((current) => ({ ...current, ...changes }));
+    void changeProfile(changes);
   };
   return (
     <main className="screen needs detail">
@@ -32,25 +37,21 @@ export function NeedsScreen() {
         <BackButton />
       </header>
       <h1>Dein Bedarf</h1>
-      <ProfileForm profile={profile} onChange={change} />
+      <ProfileForm profile={profile} onChange={(next) => change(changesOf(profile, next))} />
       <section className="settings">
         <h2>Vorschläge</h2>
         <Segments
           label="Ernährung"
           options={DIETS}
           value={profile.diet ?? 'alles'}
-          onChange={(diet) => change({ ...profile, diet })}
+          onChange={(diet) => change({ diet })}
         />
         {hiddenCount > 0 && (
           <p>
             {hiddenCount === 1
               ? 'Eine Idee kommt nicht mehr.'
               : `${hiddenCount} Ideen kommen nicht mehr.`}{' '}
-            <button
-              type="button"
-              className="link"
-              onClick={() => change({ ...profile, hiddenIdeas: [] })}
-            >
+            <button type="button" className="link" onClick={() => change({ hiddenIdeas: [] })}>
               Wieder zeigen
             </button>
           </p>
@@ -78,7 +79,13 @@ export function NeedsScreen() {
         </a>
       </section>
       <OfflineSection />
-      <BackupSection />
+      <section className="settings">
+        <h2>Deine Daten</h2>
+        <p>Sichern, wiederherstellen und auf ein neues Handy mitnehmen.</p>
+        <a className="button quiet" href={hrefFor('sicherung')}>
+          Sichern und umziehen
+        </a>
+      </section>
       <section className="settings">
         <h2>Woher die Zahlen kommen</h2>
         <p>

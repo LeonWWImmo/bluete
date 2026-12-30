@@ -51,7 +51,7 @@ test('Ohne Netz: App startet, Foto bleibt und lässt sich von Hand ausfüllen', 
   await page.locator('.results button').first().click();
   await page.getByRole('button', { name: 'Ergänzen' }).click();
   await expect(mealName(page)).toHaveValue('Apfel');
-  await expect(page.locator('.meal-plate img')).toBeVisible();
+  await expect(page.locator('.meal-photo img')).toBeVisible();
 });
 
 test('Foto wird auf dem Gerät erkannt und lässt sich korrigieren', async ({ page }) => {
@@ -145,16 +145,119 @@ test('Ergänzungsmittel zählt mit und warnt über der Obergrenze', async ({ pag
   await expect(page.getByRole('button', { name: /Vitamin D, 100/ })).toBeVisible();
 });
 
+test('Am Abend: Znacht, Abendsnack und Frühstück für morgen zur Auswahl', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 30, 18, 0));
+  await start(page);
+  await expect(page.locator('.occasion h2')).toHaveText([
+    'Zum Znacht',
+    'Als Abendsnack',
+    'Morgen zum Frühstück',
+  ]);
+  const tomorrow = page.locator('.occasion').last();
+  await expect(tomorrow.locator('.round-button')).toHaveCount(0);
+  await tomorrow.locator('.suggestion-open').click();
+  await page.getByRole('button', { name: 'Auf die Einkaufsliste' }).click();
+  await expect(page.getByText(/auf der Einkaufsliste$/)).toBeVisible();
+  await page.goto('/#/einkauf');
+  await expect(page.locator('.shopping input[type="checkbox"]').first()).toBeVisible();
+});
+
+test('Vorschläge gehen mit der Zeit mit, auch wenn die App offen bleibt', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 30, 8, 0));
+  await start(page);
+  const headings = page.locator('.occasion h2');
+  await expect(headings).toHaveText(['Zum Frühstück', 'Zum Znüni']);
+  await page.clock.setFixedTime(new Date(2026, 11, 30, 22, 0));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(headings).toHaveText(['Als Abendsnack', 'Morgen zum Frühstück']);
+});
+
+test('Sichern über den Teilen-Dialog: abbrechen, neu tippen, fertig', async ({ page }) => {
+  await start(page);
+  await page.goto('/#/sicherung');
+  await page.evaluate(() => {
+    const answers = ['NotAllowedError', 'AbortError', ''];
+    const share = () => {
+      const name = answers.shift();
+      return name ? Promise.reject(new DOMException('', name)) : Promise.resolve();
+    };
+    Object.defineProperty(navigator, 'canShare', { value: () => true });
+    Object.defineProperty(navigator, 'share', { value: share });
+  });
+  await page.getByRole('button', { name: 'Jetzt sichern' }).click();
+  await expect(page.getByText(/^Die Datei ist bereit/)).toBeVisible();
+  await page.getByRole('button', { name: 'Datei speichern' }).click();
+  await expect(page.getByText('Noch nicht gesichert.')).toBeVisible();
+  await expect(page.getByText('Noch nie gesichert.')).toBeVisible();
+  await page.getByRole('button', { name: 'Datei speichern' }).click();
+  await expect(page.getByText(/^Zuletzt gesichert am/)).toBeVisible();
+});
+
+test('Körper schlägt vor, womit es sich auffüllt', async ({ page }) => {
+  await start(page);
+  await page.goto('/#/koerper');
+  const fill = page.locator('.fill-up');
+  await expect(fill.getByText(/Alles zusammen: von \d+/)).toBeVisible();
+  await fill.locator('.round-button').first().click();
+  await expect(page.getByRole('heading', { name: /^Hormone zu \d+/ })).toBeVisible();
+  await page.getByRole('button', { name: /^Schilddrüse/ }).click();
+  await expect(fill.locator('li').first()).toContainText('%');
+  await page.getByRole('button', { name: 'Körper', exact: true }).click();
+  await expect(fill).toBeVisible();
+});
+
+test('Umzug: Sicherung mit Foto auf ein leeres Gerät', async ({ page, browser }, info) => {
+  await start(page);
+  await page.goto('/#/aufnehmen');
+  await pickPhoto(page, PHOTO);
+  await expect(page.locator('.meal-photo img')).toBeVisible();
+  // Ein Foto allein zählt noch nicht als Mahlzeit, eine Zutat gehört dazu.
+  await page.getByRole('link', { name: 'Zutat ergänzen' }).click();
+  await page.getByRole('searchbox').fill('apfel');
+  await page.locator('.results button').first().click();
+  await page.getByRole('button', { name: 'Ergänzen' }).click();
+  await expect(page.getByRole('heading', { name: 'Mineralstoffe' })).toBeVisible();
+
+  await page.goto('/#/sicherung');
+  await expect(page.getByText('Noch nie gesichert.')).toBeVisible();
+  // Ohne den Teilen-Dialog des Handys lädt der Browser die Datei herunter.
+  await page.evaluate(() => Object.defineProperty(navigator, 'canShare', { value: () => false }));
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Jetzt sichern' }).click();
+  const path = info.outputPath('umzug.bluete');
+  await (await download).saveAs(path);
+  await expect(page.getByText(/^Zuletzt gesichert am/)).toBeVisible();
+
+  const context = await browser.newContext({ ...info.project.use });
+  const phone = await context.newPage();
+  await phone.goto('/');
+  const chooser = phone.waitForEvent('filechooser');
+  await phone.getByRole('button', { name: 'Sicherung einspielen' }).click();
+  await (await chooser).setFiles(path);
+  await expect(phone.getByRole('heading', { name: 'Heute' })).toBeVisible();
+  await phone.goto('/#/essen');
+  await phone.locator('a[href*="mahlzeit"]').first().click();
+  await expect(phone.locator('.meal-photo img')).toBeVisible();
+  expect(
+    await phone
+      .locator('.meal-photo img')
+      .evaluate((image: HTMLImageElement) => image.naturalWidth),
+  ).toBeGreaterThan(0);
+  await context.close();
+});
+
 test('Vorschlag eintragen, zurücknehmen und ausblenden', async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 11, 30, 18, 0));
   await start(page);
   await expect(page.getByRole('heading', { name: 'Zum Znacht' })).toBeVisible();
+  const before = await page.locator('.suggestion-open b').first().innerText();
   await page.locator('.suggestions .round-button').first().click();
   await expect(page.getByRole('heading', { name: 'Noch nichts eingetragen' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Rückgängig' }).click();
   await expect(page.getByRole('heading', { name: 'Noch nichts eingetragen' })).toBeVisible();
 
   const first = page.locator('.suggestion-open b').first();
+  await expect(first).toHaveText(before);
   const title = await first.innerText();
   await first.click();
   await page.getByRole('button', { name: 'Nicht mehr vorschlagen' }).click();

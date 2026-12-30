@@ -52,13 +52,27 @@ braucht es weder viel Rechenzeit noch einen bezahlten Dienst. Ablauf und Messwer
 
 ## Vorschläge
 
-`suggestions.ts` bestimmt aus Uhrzeit und Eingetragenem die nächste Gelegenheit und bewertet Ideen
+`suggestions.ts` bestimmt aus Uhrzeit und Eingetragenem die nächsten zwei Gelegenheiten, am Abend auch
+das Frühstück für morgen, und bewertet Ideen
 (`ideas.ts`) und eigene frühere Mahlzeiten danach, wie gut sie Lücken schliessen:
 
 - was heute noch offen ist, im Verhältnis zu den offenen Kalorien
 - was gestern zu wenig war, sofern gestern ein vollständiger Tag ist
 - der gewählte Fokus unter «Körper» und die Zyklusphase
 - Abzug für alles, was es gerade erst gab, und für zu viel Salz oder gesättigtes Fett
+
+## Daten sichern
+
+Alles liegt in der IndexedDB des Geräts. `keepStorage()` bittet den Browser bei jedem Start, sie nie
+von sich aus zu löschen, und «Deine Daten» zeigt, ob er zugesagt hat.
+
+`backup.ts` schreibt eine einzige Datei: `BLUETE2 <Länge>`, dann JSON, dann die Bytes aller Fotos mit
+ihren Erkennungsvektoren. Beim Einspielen wird zuerst die ganze Datei geprüft, dann kommen die Fotos,
+dann in einer Transaktion der Rest. Vorhandenes bleibt, nochmals einspielen schadet nicht. Die früheren
+JSON-Sicherungen gehen weiterhin. Zwei Wochen nach der letzten Sicherung erinnert «Heute» daran.
+
+Das iPhone öffnet dafür den Teilen-Dialog. Chrome auf Android teilt diese Dateiart nicht und legt sie zu
+den Downloads. Die Datei ist nicht verschlüsselt.
 
 ## Zyklus
 
