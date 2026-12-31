@@ -2,6 +2,13 @@
 
 Die App aktualisiert sich von selbst. Die eigene Version steht unter «Dein Bedarf», «App».
 
+## 1.4.0 (31. Dezember 2026)
+
+- Behoben: Grösse, Gewicht, Allergien und andere Angaben gingen verloren, wenn die App kurz danach zuging
+- Jede Angabe zum Profil liegt sofort doppelt auf dem Handy, Offenes holt der nächste Start nach
+- Mahlzeiten: Der Name speichert schon beim Tippen, und bei der Menge zählt jeder Tipp
+- Klappt das Speichern einmal nicht, sagt es die App
+
 ## 1.3.0 (31. Dezember 2026)
 
 - Behoben: Nach einem Update blieb der Bildschirm grün. Betroffene Handys richten sich beim nächsten Öffnen mit Netz selbst wieder ein, die Einträge bleiben

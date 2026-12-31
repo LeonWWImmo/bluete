@@ -1,12 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
-import {
-  allWeights,
-  changeProfile,
-  deleteWeight,
-  mealsBetween,
-  saveWeight,
-} from '../../data/repository';
+import { changeProfile } from '../../data/profileStore';
+import { allWeights, deleteWeight, mealsBetween, saveWeight } from '../../data/repository';
 import { hasSickleCellDisease } from '../../domain/conditions';
 import { dayKey, formatLongDate, isDayKey, parseDay, shiftDay } from '../../domain/days';
 import { ADULT_AGE, maintenanceKcal } from '../../domain/needs';

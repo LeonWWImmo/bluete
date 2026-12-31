@@ -48,6 +48,67 @@ test('Unverträglichkeiten: schnelles Tippen verliert nichts', async ({ page }) 
   await expect(group.locator('[aria-pressed="true"]')).toHaveCount(5);
 });
 
+test('Werte bleiben, auch wenn die App sofort danach zugeht', async ({ page, context }) => {
+  await start(page);
+  await page.goto('/#/bedarf');
+  const height = page.getByRole('slider', { name: 'Grösse' });
+  await height.focus();
+  for (let step = 0; step < 15; step += 1) await page.keyboard.press('ArrowRight');
+  await page.getByRole('button', { name: 'Vegetarisch' }).click();
+  await page.goto('/#/besonderheiten');
+  await page.getByRole('button', { name: 'Laktose' }).click();
+  await page.getByRole('switch', { name: /Nierenkrankheit/ }).click();
+  await page.close();
+
+  const reopened = await context.newPage();
+  await reopened.goto('/#/besonderheiten');
+  await expect(reopened.getByRole('button', { name: 'Laktose' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(reopened.getByRole('switch', { name: /Nierenkrankheit/ })).toBeChecked();
+  await reopened.goto('/#/bedarf');
+  await expect(reopened.getByRole('slider', { name: 'Grösse' })).toHaveValue('190');
+  await expect(reopened.getByRole('button', { name: 'Vegetarisch' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('Beim Einrichten bleiben die Werte, wenn die App dazwischen zugeht', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('slider', { name: 'Grösse' }).fill('162');
+  await page.reload();
+  await expect(page.getByRole('slider', { name: 'Grösse' })).toHaveValue('162');
+});
+
+test('Mahlzeit: Name und schnelles Tippen auf Plus gehen nicht verloren', async ({
+  page,
+  context,
+}) => {
+  await start(page);
+  await page.goto('/#/suchen');
+  await page.getByRole('searchbox').fill('mandel');
+  await page.getByRole('button', { name: /^Mandel \d+/ }).click();
+  await page.getByRole('spinbutton').fill('100');
+  await page.getByRole('button', { name: 'Eintragen' }).click();
+  await page.locator('.ingredients button').click();
+  for (let tap = 0; tap < 6; tap += 1) await page.getByRole('button', { name: 'Mehr' }).tap();
+  await expect(page.getByRole('spinbutton')).toHaveValue('130');
+  await page.getByRole('button', { name: 'Fertig' }).click();
+  await expect(page.locator('.ingredients')).toContainText('130 g');
+  // Mitten im Tippen, ohne das Feld zu verlassen
+  await page.getByRole('textbox', { name: 'Name der Mahlzeit' }).fill('Mein Znüni');
+  await page.waitForTimeout(500);
+  const address = page.url();
+  await page.close();
+  const reopened = await context.newPage();
+  await reopened.goto(address);
+  await expect(reopened.getByRole('textbox', { name: 'Name der Mahlzeit' })).toHaveValue(
+    'Mein Znüni',
+  );
+});
+
 test.describe('Ohne eigenes Zutun', () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 

@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { changeProfile } from '../data/repository';
+import { changeProfile } from '../data/profileStore';
 import type { Diet } from '../domain/foodGroups';
 import { ADULT_AGE, type Profile } from '../domain/needs';
 import { useAverage } from '../hooks/useAverage';
@@ -52,15 +51,11 @@ const ABOUT: readonly Note[] = [
 ];
 
 export function NeedsScreen() {
-  const { profile: saved, person, targets } = usePerson();
-  const [profile, setProfile] = useState(saved);
+  const { profile, person, targets } = usePerson();
   const fromFood = useAverage(targets, { onlyFood: true });
-  const hiddenCount = saved.hiddenIdeas?.length ?? 0;
+  const hiddenCount = profile.hiddenIdeas?.length ?? 0;
   // Nur das Geänderte speichern: Der Rest kann inzwischen anderswo neu eingetragen sein.
-  const change = (changes: Partial<Profile>) => {
-    setProfile((current) => ({ ...current, ...changes }));
-    void changeProfile(changes);
-  };
+  const change = (changes: Partial<Profile>) => void changeProfile(changes);
   return (
     <main className="screen needs detail">
       <header className="toolbar">

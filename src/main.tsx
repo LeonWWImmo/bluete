@@ -11,12 +11,12 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { watchBars } from './services/barColor';
 import { watchInstall } from './services/install';
-import { watchFullStorage } from './services/fullStorage';
+import { watchSaveErrors } from './services/saveErrors';
 import { startUpdates } from './services/updates';
 import { ErrorBoundary } from './ui/ErrorBoundary';
 
 watchInstall();
-watchFullStorage();
+watchSaveErrors();
 startUpdates();
 
 const root = document.getElementById('root');

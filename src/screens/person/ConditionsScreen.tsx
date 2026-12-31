@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { changeConditions, changeProfile } from '../../data/repository';
+import { changeConditions, changeProfile } from '../../data/profileStore';
 import { AVOIDABLE, type AvoidId } from '../../domain/avoid';
 import {
   hasSickleCellDisease,
@@ -21,9 +21,7 @@ interface SwitchProps {
   onChange: (checked: boolean) => void;
 }
 
-/** Zeigt den neuen Stand sofort und nicht erst, wenn er gespeichert ist. */
 function Switch({ label, hint, checked, onChange }: SwitchProps) {
-  const [isOn, setIsOn] = useState(checked);
   return (
     <label className="switch">
       <span>
@@ -33,31 +31,21 @@ function Switch({ label, hint, checked, onChange }: SwitchProps) {
       <input
         type="checkbox"
         role="switch"
-        checked={isOn}
-        onChange={(event) => {
-          setIsOn(event.target.checked);
-          onChange(event.target.checked);
-        }}
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
       />
     </label>
   );
 }
 
 function AvoidSection() {
-  const { profile } = usePerson();
-  // Eigener Stand: Die Auswahl reagiert sofort, auch wenn das Speichern einen Moment dauert.
-  const [avoid, setAvoid] = useState(profile.avoid ?? []);
-  const [dislikes, setDislikes] = useState(profile.dislikes ?? []);
+  const { avoid = [], dislikes = [] } = usePerson().profile;
   const [text, setText] = useState('');
-  const toggle = (id: AvoidId) => {
-    const next = avoid.includes(id) ? avoid.filter((entry) => entry !== id) : [...avoid, id];
-    setAvoid(next);
-    void changeProfile({ avoid: next });
-  };
-  const saveDislikes = (next: string[]) => {
-    setDislikes(next);
-    void changeProfile({ dislikes: next });
-  };
+  const toggle = (id: AvoidId) =>
+    void changeProfile(({ avoid: now = [] }) => ({
+      avoid: now.includes(id) ? now.filter((entry) => entry !== id) : [...now, id],
+    }));
+  const saveDislikes = (next: string[]) => void changeProfile({ dislikes: next });
   const add = (event: FormEvent) => {
     event.preventDefault();
     const word = text.trim();

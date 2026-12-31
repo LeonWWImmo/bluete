@@ -1,9 +1,9 @@
 import type { BloodValue, MarkerId } from '../domain/bloodMarkers';
-import type { Conditions } from '../domain/conditions';
+
 import type { CycleDay } from '../domain/cycle';
 import { dayKey, shiftDay } from '../domain/days';
 import type { FoodId, Meal, MealItem } from '../domain/meals';
-import type { Profile } from '../domain/needs';
+
 import type { Recipe } from '../domain/recipes';
 import type { ShoppingItem } from '../domain/shopping';
 import type { Supplement } from '../domain/supplements';
@@ -11,28 +11,6 @@ import { db, type Photo } from './db';
 
 export type MealDraft = Pick<Meal, 'title' | 'items' | 'status'> &
   Partial<Pick<Meal, 'eatenAt' | 'pendingCode'>>;
-
-export async function loadProfile(): Promise<Profile | null> {
-  return (await db.profile.get('me')) ?? null;
-}
-
-export async function saveProfile(profile: Profile): Promise<void> {
-  await db.profile.put({ ...profile, id: 'me' });
-}
-
-export async function changeProfile(changes: Partial<Profile>): Promise<void> {
-  await db.profile.update('me', changes);
-}
-
-/** Ergänzt statt ersetzt, damit zwei schnelle Änderungen einander nicht überschreiben. */
-export async function changeConditions(changes: Partial<Conditions>): Promise<void> {
-  await db.profile
-    .where('id')
-    .equals('me')
-    .modify((profile) => {
-      profile.conditions = { ...profile.conditions, ...changes };
-    });
-}
 
 export async function createMeal(draft: MealDraft, photo?: Omit<Photo, 'id'>): Promise<Meal> {
   const eatenAt = draft.eatenAt ?? Date.now();

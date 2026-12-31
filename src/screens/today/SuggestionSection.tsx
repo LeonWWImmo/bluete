@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { addToShopping, changeProfile } from '../../data/repository';
+import { changeProfile } from '../../data/profileStore';
+import { addToShopping } from '../../data/repository';
 import { cycleStatus, focusOfCycle, PHASE_FOOD } from '../../domain/cycle';
 import { shiftDay } from '../../domain/days';
 import { splitName } from '../../domain/foods';
@@ -218,7 +219,7 @@ type Opened = { label: string; id: string } | 'andere' | null;
 /** Was jetzt und als Nächstes guttäte: nach Uhrzeit, offenen Nährstoffen und dem gestrigen Tag. */
 export function SuggestionSection() {
   const info = usePerson();
-  const { hiddenIdeas = [] } = info.profile;
+
   const groups = suggestForNow(useHistory(), info);
   const [opened, setOpened] = useState<Opened>(null);
   if (groups.length === 0) return null;
@@ -226,7 +227,7 @@ export function SuggestionSection() {
   const close = () => setOpened(null);
   const hide = async (id: string) => {
     close();
-    await changeProfile({ hiddenIdeas: [...hiddenIdeas, id] });
+    await changeProfile(({ hiddenIdeas = [] }) => ({ hiddenIdeas: [...hiddenIdeas, id] }));
   };
   const detail = opened !== null && opened !== 'andere' ? opened : null;
   const group = groups.find(({ occasion }) => occasion.label === detail?.label);

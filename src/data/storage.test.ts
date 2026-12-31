@@ -12,6 +12,7 @@ import {
   markBackup,
 } from './backup';
 import { db } from './db';
+import { saveProfile } from './profileStore';
 import {
   addDrink,
   addSupplement,
@@ -30,7 +31,6 @@ import {
   deleteMeal,
   recentMeals,
   saveBloodValue,
-  saveProfile,
   stopSupplement,
   updateMeal,
 } from './repository';

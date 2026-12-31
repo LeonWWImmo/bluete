@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from '../data/db';
-import { deleteMeal, updateMeal } from '../data/repository';
+import { changeMeal, deleteMeal, updateMeal } from '../data/repository';
 import { scaleItems, shareOf, sumItems, type Meal, type MealItem } from '../domain/meals';
 import { dayKey } from '../domain/days';
 import { mapValues } from '../domain/nutrients';
@@ -54,6 +54,23 @@ function ProductState({ meal }: { meal: Meal }) {
   );
 }
 
+function TitleInput({ meal: { id, title } }: { meal: Meal }) {
+  // Speichert bei jedem Zeichen, sonst fehlt der Name, wenn die App mitten im Tippen zugeht.
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <input
+      aria-label="Name der Mahlzeit"
+      value={draft ?? title}
+      onChange={(event) => {
+        const next = event.target.value;
+        setDraft(next);
+        if (next.trim()) void updateMeal(id, { title: next.trim() });
+      }}
+      onBlur={() => setDraft(null)}
+    />
+  );
+}
+
 interface ItemSheetProps {
   item: MealItem;
   onChange: (grams: number) => void;
@@ -61,12 +78,19 @@ interface ItemSheetProps {
   onClose: () => void;
 }
 
-function ItemSheet({ item, onChange, onRemove, onClose }: ItemSheetProps) {
+function ItemSheet({ item: saved, onChange, onRemove, onClose }: ItemSheetProps) {
+  // Eigener Stand: Beim schnellen Tippen auf Plus zählt sonst nicht jeder Tipp.
+  const [grams, setGrams] = useState(saved.grams);
+  const item = { ...saved, grams };
+  const change = (next: number) => {
+    setGrams(next);
+    onChange(next);
+  };
   return (
     <Sheet label={item.name} onClose={onClose}>
       <h2>{item.name}</h2>
-      <GramsInput grams={item.grams} onChange={onChange} />
-      <HandPortions item={item} onChange={onChange} />
+      <GramsInput grams={grams} onChange={change} />
+      <HandPortions item={item} onChange={change} />
       <p className="hint">{formatNumber(sumItems([item]).kcal)} kcal</p>
       <button type="button" className="button" onClick={onClose}>
         Fertig
@@ -114,7 +138,8 @@ export function MealScreen({ id }: { id: string }) {
   const { items } = meal;
   const today = dayKey(new Date());
   const totals = sumItems(items);
-  const setItems = (next: MealItem[]) => void updateMeal(id, { items: next });
+  const changeItems = (change: (items: MealItem[]) => MealItem[]) =>
+    void changeMeal(id, (current) => ({ items: change(current.items) }));
   const editedItem = editing === null ? undefined : items[editing];
   const isEmptyPlate = items.length === 0;
   const isOpen = meal.status !== 'ready';
@@ -179,15 +204,7 @@ export function MealScreen({ id }: { id: string }) {
       </div>
 
       <div className="meal-title">
-        <input
-          key={meal.title}
-          aria-label="Name der Mahlzeit"
-          defaultValue={meal.title}
-          onBlur={(event) => {
-            const title = event.target.value.trim();
-            if (title && title !== meal.title) void updateMeal(id, { title });
-          }}
-        />
+        <TitleInput meal={meal} />
         {!isEmptyPlate && (
           <span>
             <b>{formatNumber(totals.kcal)}</b> kcal
@@ -222,14 +239,14 @@ export function MealScreen({ id }: { id: string }) {
             <button
               type="button"
               aria-label="Ganze Portion kleiner"
-              onClick={() => setItems(scaleItems(items, 1 / PORTION_STEP))}
+              onClick={() => changeItems((now) => scaleItems(now, 1 / PORTION_STEP))}
             >
               <Icon name="minus" size={20} />
             </button>
             <button
               type="button"
               aria-label="Ganze Portion grösser"
-              onClick={() => setItems(scaleItems(items, PORTION_STEP))}
+              onClick={() => changeItems((now) => scaleItems(now, PORTION_STEP))}
             >
               <Icon name="plus" size={20} />
             </button>
@@ -256,10 +273,12 @@ export function MealScreen({ id }: { id: string }) {
         <ItemSheet
           item={editedItem}
           onChange={(grams) =>
-            setItems(items.map((item) => (item === editedItem ? { ...item, grams } : item)))
+            changeItems((now) =>
+              now.map((item, index) => (index === editing ? { ...item, grams } : item)),
+            )
           }
           onRemove={() => {
-            setItems(items.filter((item) => item !== editedItem));
+            changeItems((now) => now.filter((_, index) => index !== editing));
             setEditing(null);
           }}
           onClose={() => setEditing(null)}

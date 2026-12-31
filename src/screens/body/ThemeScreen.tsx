@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { allBloodValues, changeProfile } from '../../data/repository';
+import { changeProfile } from '../../data/profileStore';
+import { allBloodValues } from '../../data/repository';
 import { findMarker } from '../../domain/bloodMarkers';
 import { checkValue } from '../../domain/health';
 import { labelsOf, markersOf, type Theme } from '../../domain/themes';

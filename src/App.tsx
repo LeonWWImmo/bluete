@@ -1,12 +1,12 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo } from 'react';
-import { loadProfile } from './data/repository';
+import { watchProfile } from './data/profileStore';
 import { findMarker } from './domain/bloodMarkers';
 import { dayKey, isDayKey } from './domain/days';
 import type { Profile } from './domain/needs';
 import { findTheme } from './domain/themes';
 import { useClock } from './hooks/useClock';
 import { personFrom, PersonContext } from './hooks/usePerson';
+import { useProfile } from './hooks/useProfile';
 import { useRoute, type Route } from './router';
 import { BodyScreen } from './screens/body/BodyScreen';
 import { LabReportScreen } from './screens/body/LabReportScreen';
@@ -101,7 +101,8 @@ function PersonalApp({ profile }: { profile: Profile }) {
 }
 
 export function App() {
-  const profile = useLiveQuery(loadProfile);
+  const profile = useProfile();
+  useEffect(watchProfile, []);
   useEffect(watchQueue, []);
   const hasProfile = Boolean(profile);
   useEffect(() => {
