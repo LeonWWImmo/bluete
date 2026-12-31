@@ -878,8 +878,15 @@ main > .bake-picture {
   display: grid;
   gap: 10px;
 }
+.widget .steps {
+  counter-reset: step;
+}
 .widget .steps h2 {
   font-size: 23px;
+  counter-increment: step;
+}
+.widget .steps h2::before {
+  content: counter(step) '. ';
 }
 button.notice {
   width: 100%;

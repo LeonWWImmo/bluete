@@ -31,11 +31,19 @@ Gratis, ohne Konto, ohne Werbung. Alles bleibt auf deinem Handy.
 3. Die App über das neue Symbol öffnen und **erst dort** eintragen. Safari und die installierte App
    speichern getrennt.
 
-Danach liegt Blüte wie jede andere App auf dem Startbildschirm. Es braucht keinen App Store und keine
-APK-Datei.
+Danach liegt Blüte wie jede andere App auf dem Startbildschirm. Es braucht keinen App Store.
 
 **Updates** kommen von selbst: Eine neue Version lädt im Hintergrund und ist beim nächsten Öffnen da.
 Die Einträge bleiben erhalten. Was sich geändert hat, steht in der [Änderungsliste](CHANGELOG.md).
+
+## Widget für den Startbildschirm
+
+In der App unter «Dein Bedarf», «Widget einrichten». Die Seite führt Schritt für Schritt durch.
+
+- **Android und Samsung:** eine kleine [Zusatz-App](https://github.com/LeonWWImmo/bluete/releases/tag/widget-1.0)
+  installieren und verbinden. Danach erneuert sich die Blüte nach jedem Eintrag. Ein Tipp öffnet die App.
+- **iPhone:** über die Gratis-App [Scriptable](https://apps.apple.com/ch/app/scriptable/id1405459188). Nach
+  neuen Einträgen steht auf «Heute» der Knopf «Widget erneuern», denn von selbst lässt es das iPhone nicht zu.
 
 ## So benutzt du sie
 
@@ -72,7 +80,8 @@ Die Einträge bleiben erhalten. Was sich geändert hat, steht in der [Änderungs
   Texterkennung laufen auf dem Gerät.
 - **Was ins Netz geht:** die App selbst, die Fotoerkennung und Updates kommen von GitHub. Scannst du einen
   Strichcode oder suchst eine Marke, geht die Nummer oder das Suchwort an
-  [Open Food Facts](https://world.openfoodfacts.org). Tippst du bei einer Backidee auf Pinterest, öffnet sich dort die Suche.
+  [Open Food Facts](https://world.openfoodfacts.org). Tippst du bei einer Backidee auf Pinterest, öffnet sich dort die Suche. Das Widget
+  bekommt seine Werte direkt auf dem Handy.
 - **Neues Handy:** Auf dem alten Handy sichern, die Datei übertragen, auf dem neuen «Sicherung einspielen».
   Die Datei enthält alles samt Fotos und ist nicht verschlüsselt.
 - **Wichtig:** Wer die App oder die Browserdaten löscht, löscht auch die Einträge. Dann hilft nur eine
@@ -140,7 +149,7 @@ Jeder Push auf `main` wird geprüft, getestet und danach veröffentlicht. Für e
 Für die Abläufe in WebKit einmalig `npx playwright install webkit` ausführen.
 
 Mehr dazu: [Aufbau](docs/architektur.md), [Gesundheit und Rezepte](docs/gesundheit.md),
-[Fotoerkennung](docs/erkennung.md) und [Scanner](docs/scanner.md)
+[Fotoerkennung](docs/erkennung.md), [Scanner](docs/scanner.md) und [Widget](docs/widget.md)
 
 ## Quellen
 

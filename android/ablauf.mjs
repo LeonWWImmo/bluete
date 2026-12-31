@@ -16,6 +16,9 @@ const widget = () => {
 };
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
+/** Nach dem Tipp verschwindet Chrome vielleicht kurz, darum nicht auf die Seite warten. */
+const tap = (target) => Promise.race([target.click().catch(() => undefined), wait(2500)]);
+
 const browser = await chromium.connectOverCDP('http://localhost:9222');
 const page = browser
   .contexts()[0]
@@ -23,8 +26,8 @@ const page = browser
   .find((entry) => entry.url().includes('4180'));
 await page.getByRole('button', { name: 'Loslegen' }).click();
 await page.goto('http://localhost:4180/#/widget');
-await page.getByRole('button', { name: 'Verbinden' }).click();
-await wait(3000);
+await tap(page.getByRole('button', { name: 'Verbinden' }));
+await wait(1500);
 shot('6-aus-chrome-verbunden');
 console.log('Nach dem Verbinden vorne:', front());
 expect(front()).toBe('io.github.leonwwimmo.bluete.widget');
@@ -37,7 +40,7 @@ adb(
 await wait(1500);
 await page.goto('http://localhost:4180/#/backen');
 await page.getByRole('link', { name: /Bananenbrot/ }).click();
-await page.getByRole('button', { name: 'Gegessen, eintragen' }).click();
+await tap(page.getByRole('button', { name: 'Gegessen, eintragen' }));
 const eaten = Date.now();
 await wait(4000);
 shot('7-nach-dem-eintragen');

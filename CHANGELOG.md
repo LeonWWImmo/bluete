@@ -2,6 +2,10 @@
 
 Die App aktualisiert sich von selbst. Die eigene Version steht unter «Dein Bedarf», «App».
 
+## 1.6.0 (31. Dezember 2026)
+
+- Neu: Die Tagesblüte als Widget auf dem Startbildschirm, für Android, Samsung und iPhone. Einrichten unter «Dein Bedarf», «Widget einrichten»
+
 ## 1.5.0 (31. Dezember 2026)
 
 - Neu: Backideen unter «Essen», geordnet nach dem, was dir zuletzt gefehlt hat. Mit Bild, Zutaten, Zubereitung, Einkaufsliste und der passenden Suche auf Pinterest

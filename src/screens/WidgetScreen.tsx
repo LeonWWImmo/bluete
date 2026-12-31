@@ -93,6 +93,11 @@ function IphoneSteps({ onConnect }: { onConnect: () => void }) {
   );
 }
 
+const INSTALL_NOTE = {
+  title: 'Warnung beim Installieren',
+  text: 'Android warnt bei jeder App, die nicht aus dem Play Store kommt. Die Widget-App braucht keine Berechtigungen und geht nicht ins Internet.',
+};
+
 /** Führt durch das Einrichten. Der Weg hängt vom Handy ab. */
 export function WidgetScreen({ hint }: { hint?: string }) {
   const phone = phoneOf();
@@ -127,6 +132,7 @@ export function WidgetScreen({ hint }: { hint?: string }) {
       )}
       <MoreInfo
         notes={[
+          ...(phone === 'android' ? [INSTALL_NOTE] : []),
           {
             title: 'Wann es sich erneuert',
             text:
