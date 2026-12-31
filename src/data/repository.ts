@@ -223,6 +223,20 @@ export const tickShopping = (id: string, done: boolean) => db.shopping.update(id
 
 export const removeShopping = (ids: readonly string[]) => db.shopping.bulkDelete([...ids]);
 
+/** Legt entfernte Einträge zurück auf die Liste. */
+export const restoreShopping = (items: readonly ShoppingItem[]) => db.shopping.bulkPut([...items]);
+
+/** Gemerkte Backideen, die neueste zuerst. */
+export const allSavedBakes = async () =>
+  (await db.savedBakes.orderBy('at').reverse().toArray()).map(({ id }) => id);
+
+export async function toggleSavedBake(id: string): Promise<void> {
+  await db.transaction('rw', db.savedBakes, async () => {
+    if (await db.savedBakes.get(id)) await db.savedBakes.delete(id);
+    else await db.savedBakes.add({ id, at: Date.now() });
+  });
+}
+
 export const allWeights = () => db.weights.orderBy('day').toArray();
 
 const syncProfileWeight = async () => {

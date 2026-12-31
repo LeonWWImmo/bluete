@@ -32,7 +32,7 @@ function bloomSvg(shares, energy) {
   const outline = COLORS.map(
     (_, index) =>
       `<path transform="rotate(${index * 30})" d="${petalPath(radius, widthOf(index) * radius)}" ` +
-      'fill="none" stroke="#c9d8cc" stroke-opacity=".5" stroke-width="1.4" stroke-dasharray="4 5"/>',
+      'fill="none" stroke="#9fb3a5" stroke-width="1.6" stroke-dasharray="4 5"/>',
   );
   const petals = shares
     .map((percent, index) => ({ share: percent / 100, index }))
@@ -91,7 +91,6 @@ const dayKey = (date) =>
   [date.getFullYear(), date.getMonth() + 1, date.getDate()]
     .map((part) => String(part).padStart(2, '0'))
     .join('-');
-const thousands = (value) => String(value).replace(/\B(?=(\d{3})+$)/g, '’');
 
 const files = FileManager.local();
 const pathOf = (name) => files.joinPath(files.documentsDirectory(), `bluete-${name}`);
@@ -132,40 +131,17 @@ function buildWidget(family) {
     widget.addText(`Blüte ${energy} %`);
     return widget;
   }
-  widget.backgroundColor = new Color('#12382c');
-  widget.setPadding(8, 8, 8, 8);
+  // Durchsichtig ab iOS 27.2. Ältere iPhones können das nicht und zeigen Weiss oder Schwarz.
+  widget.backgroundColor = Color.dynamic(new Color('#ffffff'), new Color('#000000'));
+  widget.backgroundStyle = 'transparent';
+  widget.setPadding(0, 0, 0, 0);
   if (!saved) {
     const hint = widget.addText('Tippe in Blüte auf «Verbinden»');
-    hint.textColor = new Color('#fdf1ea');
+    hint.textColor = Color.dynamic(new Color('#12382c'), new Color('#fdf1ea'));
     return widget;
   }
   const picture = files.readImage(pathOf(day ? 'heute.png' : 'leer.png'));
-  if (family !== 'medium') {
-    widget.addImage(picture).centerAlignImage();
-    return widget;
-  }
-  const row = widget.addStack();
-  row.centerAlignContent();
-  row.addImage(picture).imageSize = new Size(138, 138);
-  row.addSpacer(12);
-  const column = row.addStack();
-  column.layoutVertically();
-  const line = (text, font, color) => {
-    const element = column.addText(text);
-    element.font = font;
-    element.textColor = new Color(color);
-  };
-  const headline = !day
-    ? 'Noch nichts eingetragen'
-    : day.open >= 0
-      ? `Noch ${thousands(day.open)} kcal offen`
-      : `${thousands(-day.open)} kcal über dem Ziel`;
-  line(headline, new Font('Georgia', 20), '#fdf1ea');
-  if (day && day.target > 0) {
-    column.addSpacer(6);
-    line(`Eiweiss ${day.protein} von ${day.target} g`, Font.systemFont(14), '#c9d8cc');
-  }
-  row.addSpacer();
+  widget.addImage(picture).centerAlignImage();
   return widget;
 }
 

@@ -1,23 +1,29 @@
 import { useState } from 'react';
-import { suggestBakes, type BakeOffer } from '../../domain/baking';
+import type { BakeOffer } from '../../domain/baking';
+import { useBakeOffers } from '../../hooks/useBakeOffers';
 import { usePerson } from '../../hooks/usePerson';
+import { useSavedBakes } from '../../hooks/useSavedBakes';
+import { useScrollMemory } from '../../hooks/useScrollMemory';
 import { useShortages } from '../../hooks/useShortages';
-import { hrefFor } from '../../router';
+import { hrefFor, navigate } from '../../router';
 import { BackButton } from '../../ui/controls';
-import { describeDelivers } from '../../ui/delivers';
-import { formatList, formatNumber } from '../../ui/format';
+import { formatList } from '../../ui/format';
+import { Icon } from '../../ui/Icon';
 import { MoreInfo } from '../../ui/MoreInfo';
 import { NEW_RECIPE } from '../recipes/RecipeScreen';
-import { BakePicture } from './BakePicture';
+import { BakeBoard } from './BakeBoard';
 
 const PROTEIN_G = 8;
+const QUICK_MINUTES = 45;
 const proteinOf = ({ delivers }: BakeOffer, target: number) =>
   (delivers.find(({ key }) => key === 'protein')?.share ?? 0) * target;
 
 const FILTERS = [
   ['alle', 'Alle'],
+  ['gemerkt', 'Gemerkt'],
   ['suess', 'Süss'],
   ['salzig', 'Salzig'],
+  ['schnell', 'Schnell'],
   ['eiweiss', 'Viel Eiweiss'],
 ] as const;
 type Filter = (typeof FILTERS)[number][0];
@@ -25,35 +31,53 @@ type Filter = (typeof FILTERS)[number][0];
 /** Nach einem Rezept steht die Auswahl wieder so da wie vorher. */
 const remembered: { filter: Filter } = { filter: 'alle' };
 
-/** Backideen, geordnet nach dem, was zuletzt gefehlt hat. */
+/** Backideen als Pinnwand, geordnet nach dem, was zuletzt gefehlt hat. */
 export function BakingScreen() {
-  const { profile, targets, rules } = usePerson();
+  const { targets } = usePerson();
   const [filter, setFilter] = useState(remembered.filter);
+  const scroll = useScrollMemory('backen');
   const short = useShortages();
-  const offers = suggestBakes(
-    short.map(({ key }) => key),
-    targets,
-    { diet: profile.diet, avoided: profile, neutral: rules.neutral },
-  ).filter((offer) =>
-    filter === 'alle'
-      ? true
-      : filter === 'eiweiss'
-        ? proteinOf(offer, targets.protein) >= PROTEIN_G
-        : offer.bake.kind === filter,
-  );
+  const saved = useSavedBakes();
+
+  const isShown = (offer: BakeOffer) => {
+    switch (filter) {
+      case 'alle':
+        return true;
+      case 'gemerkt':
+        return saved.includes(offer.bake.id);
+      case 'schnell':
+        return offer.bake.minutes <= QUICK_MINUTES;
+      case 'eiweiss':
+        return proteinOf(offer, targets.protein) >= PROTEIN_G;
+      default:
+        return offer.bake.kind === filter;
+    }
+  };
+  const offers = useBakeOffers().filter(isShown);
+  const surprise = () => {
+    const { bake } = offers[Math.floor(Math.random() * offers.length)];
+    navigate('backen', bake.id);
+  };
 
   return (
-    <main className="screen baking detail">
+    <main className="screen baking detail" ref={scroll}>
       <header className="toolbar">
         <BackButton />
+        <button
+          type="button"
+          className="surprise"
+          disabled={offers.length === 0}
+          onClick={surprise}
+        >
+          <Icon name="shuffle" size={20} />
+          Überrasch mich
+        </button>
       </header>
       <h1>Backideen</h1>
-      <p>
-        {short.length > 0
-          ? `Zuletzt oft zu kurz: ${formatList(short.map(({ label }) => label))}.`
-          : 'Sobald ein ganzer Tag eingetragen ist, steht zuoberst, was deine Lücken füllt.'}
-      </p>
-      <div className="chips" role="group" aria-label="Auswahl">
+      {short.length > 0 && (
+        <p>Zuoberst, was füllt: {formatList(short.map(({ label }) => label))}.</p>
+      )}
+      <div className="chips filter-row" role="group" aria-label="Auswahl">
         {FILTERS.map(([id, label]) => (
           <button
             key={id}
@@ -69,23 +93,15 @@ export function BakingScreen() {
         ))}
       </div>
       {offers.length === 0 && (
-        <p className="empty">Dazu passt nichts, was du verträgst. Versuch eine andere Auswahl.</p>
+        <p className="empty">
+          {filter === 'gemerkt'
+            ? 'Tippe bei einem Rezept auf das Herz, dann findest du es hier wieder.'
+            : 'Dazu passt nichts, was du verträgst. Versuch eine andere Auswahl.'}
+        </p>
       )}
-      <ul className="bakes">
-        {offers.map(({ bake, kcal, delivers }) => (
-          <li key={bake.id}>
-            <a href={hrefFor('backen', bake.id)}>
-              <BakePicture bake={bake} />
-              <b>{bake.title}</b>
-              <span>
-                1 {bake.piece}: {formatNumber(kcal)} kcal, {describeDelivers(delivers)}
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      <BakeBoard label="Rezepte" offers={offers} />
       <a className="button quiet" href={hrefFor('rezept', NEW_RECIPE)}>
-        Eigenes Rezept von Pinterest speichern
+        Rezept von Pinterest speichern
       </a>
       <MoreInfo
         notes={[

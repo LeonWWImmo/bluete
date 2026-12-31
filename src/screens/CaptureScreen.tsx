@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState, type ChangeEvent, type PointerEvent } from 'react';
-import type { Product } from '../data/db';
+import type { Product } from '../domain/products';
 import { isStorageFull } from '../data/errors';
 import { grabFrame, useCamera } from '../hooks/useCamera';
 import { useCodeScanner } from '../hooks/useCodeScanner';
@@ -12,6 +12,7 @@ import { Segments } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
 import { CodeForm } from './capture/CodeForm';
+import { ProductForm, type ProductStart } from './capture/ProductForm';
 import { ProductSheet } from './capture/ProductSheet';
 
 /** Nur in der Entwicklung: Testbilder zum Antippen, im fertigen Build nicht enthalten. */
@@ -22,7 +23,7 @@ type Scan =
   | { state: 'scanning' }
   | { state: 'searching' }
   | { state: 'found'; product: Product }
-  | { state: 'unknown' }
+  | { state: 'editing'; start: ProductStart }
   | { state: 'offline'; code: string }
   | { state: 'other' };
 
@@ -65,7 +66,11 @@ export function CaptureScreen() {
     setScan({ state: 'searching' });
     const lookup = await lookupProduct(code);
     if (lookup.state === 'found') setScan({ state: 'found', product: lookup.product });
-    else setScan(lookup.state === 'offline' ? { state: 'offline', code } : { state: 'unknown' });
+    else if (lookup.state === 'offline') setScan({ state: 'offline', code });
+    else {
+      const start = lookup.state === 'incomplete' ? lookup.draft : { code };
+      setScan({ state: 'editing', start });
+    }
   };
 
   const handleResult = (result: CodeResult) => {
@@ -283,20 +288,19 @@ export function CaptureScreen() {
         )}
       </div>
 
-      {scan.state === 'found' && <ProductSheet product={scan.product} onClose={resumeScan} />}
-      {scan.state === 'unknown' && (
-        <Sheet label="Produkt nicht gefunden" onClose={resumeScan}>
-          <h2>Produkt nicht gefunden</h2>
-          <p className="hint">
-            Such ein ähnliches Lebensmittel, die Nährwerte sind oft fast gleich.
-          </p>
-          <a className="button" href={hrefFor('suchen')}>
-            Ähnliches suchen
-          </a>
-          <button type="button" className="text-button" onClick={resumeScan}>
-            Nochmals scannen
-          </button>
-        </Sheet>
+      {scan.state === 'found' && (
+        <ProductSheet
+          product={scan.product}
+          onEdit={() => setScan({ state: 'editing', start: scan.product })}
+          onClose={resumeScan}
+        />
+      )}
+      {scan.state === 'editing' && (
+        <ProductForm
+          start={scan.start}
+          onSaved={(product) => setScan({ state: 'found', product })}
+          onClose={resumeScan}
+        />
       )}
       {scan.state === 'other' && (
         <Sheet label="Keine Produktnummer" onClose={resumeScan}>
@@ -316,6 +320,13 @@ export function CaptureScreen() {
           <p className="hint">Ich merke mir den Code und schlage das Produkt später nach.</p>
           <button type="button" className="button" onClick={() => void keepCode(scan.code)}>
             Code merken
+          </button>
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => setScan({ state: 'editing', start: { code: scan.code } })}
+          >
+            Selbst erfassen
           </button>
           <button type="button" className="text-button" onClick={resumeScan}>
             Abbrechen

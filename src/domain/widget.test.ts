@@ -75,7 +75,7 @@ function runScript(files: Map<string, string>, values: object, family: string | 
   const scope = {
     args: { queryParameters: values },
     config: { runsInApp: family === null, widgetFamily: family },
-    Color: function Color() {},
+    Color: Object.assign(function Color() {}, { dynamic: () => ({}) }),
     Font: Object.assign(function Font() {}, { systemFont: () => ({}) }),
     Size: function Size() {},
     ListWidget: function ListWidget() {
@@ -124,8 +124,9 @@ describe('Skript für das iPhone', () => {
     const small = await runScript(files, {}, 'small');
     expect(small.images).toEqual(['bild 1']);
     const medium = await runScript(files, {}, 'medium');
-    expect(medium.texts[0]).toMatch(/^Noch [\d’]+ kcal offen$/);
-    expect(medium.texts[1]).toMatch(/^Eiweiss 0 von \d+ g$/);
+    // Nur die Blüte, in jeder Grösse.
+    expect(medium.images).toEqual(['bild 1']);
+    expect(medium.texts).toEqual([]);
   });
 
   it('beginnt am nächsten Tag von vorne', async () => {
@@ -133,7 +134,7 @@ describe('Skript für das iPhone', () => {
     await runScript(files, valuesOf('2026-01-01'), null);
     const { images, texts } = await runScript(files, {}, 'medium');
     expect(images).toEqual(['bild 2']);
-    expect(texts).toEqual(['Noch nichts eingetragen']);
+    expect(texts).toEqual([]);
   });
 
   it('nimmt keine fremden Werte an', async () => {

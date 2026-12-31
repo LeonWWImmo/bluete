@@ -13,7 +13,7 @@ import { MoreInfo } from '../ui/MoreInfo';
 import { showToast } from '../ui/toastStore';
 import script from '../widget/bluete.js?raw';
 
-const APK = 'https://github.com/LeonWWImmo/bluete/releases/download/widget-1.0/bluete-widget.apk';
+const APK = 'https://github.com/LeonWWImmo/bluete/releases/download/widget-1.1/bluete-widget.apk';
 const SCRIPTABLE = 'https://apps.apple.com/ch/app/scriptable/id1405459188';
 
 function AndroidSteps({ onConnect }: { onConnect: () => void }) {
@@ -93,6 +93,17 @@ function IphoneSteps({ onConnect }: { onConnect: () => void }) {
   );
 }
 
+/** Scriptable kann den Hintergrund erst ab dieser Version weglassen. */
+const IOS_NOTE = {
+  title: 'Durchsichtiger Hintergrund',
+  text: 'Ab iOS 27.2 steht nur die Blume auf dem Startbildschirm. Ältere iPhones zeigen dahinter Weiss oder Schwarz.',
+};
+
+const UPDATE_NOTE = {
+  title: 'Du hast das Widget schon?',
+  text: 'Seit Blüte 1.7.0 steht nur noch die Blume da. Android: Widget-App nochmals laden und darüber installieren. iPhone: Skript kopieren und den alten Text in Scriptable damit ersetzen.',
+};
+
 const INSTALL_NOTE = {
   title: 'Warnung beim Installieren',
   text: 'Android warnt bei jeder App, die nicht aus dem Play Store kommt. Die Widget-App braucht keine Berechtigungen und geht nicht ins Internet.',
@@ -132,7 +143,9 @@ export function WidgetScreen({ hint }: { hint?: string }) {
       )}
       <MoreInfo
         notes={[
+          UPDATE_NOTE,
           ...(phone === 'android' ? [INSTALL_NOTE] : []),
+          ...(phone === 'iphone' ? [IOS_NOTE] : []),
           {
             title: 'Wann es sich erneuert',
             text:

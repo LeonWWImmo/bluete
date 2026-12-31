@@ -3,6 +3,19 @@
 Liest Strichcodes (EAN, UPC) und QR-Codes mit Produktnummer. Die Nummer wird bei Open Food Facts
 nachgeschlagen. Ohne Netz merkt sich die App den Code und holt das Produkt später.
 
+## Produkte
+
+1. Eigene und schon gescannte Produkte aus der Datenbank des Handys.
+2. Das Paket in `public/produkte`: 396'517 Produkte aus der Schweiz, Deutschland und Österreich, auf 128
+   Dateien verteilt nach den Ziffern der Nummer. Es lädt im Hintergrund (rund 18 MB) und geht dann ohne Netz.
+3. Open Food Facts im Netz, für alles andere.
+4. «Selbst erfassen»: Name eingeben, Nährwerttabelle fotografieren, fertig.
+
+Viele Einträge sind unvollständig. `products.ts` nimmt darum der Reihe nach Kalorien, Kilojoule, Werte des
+zubereiteten Getränks oder rechnet aus den Nährstoffen. Fehlt alles, gelten übliche Werte der Sorte
+(`productKinds.ts`), und die App sagt, dass sie geschätzt sind. `npm run data:produkte` baut das Paket neu,
+die Daten stehen unter der Open Database License.
+
 ## Scharf stellen
 
 Nahe am Objekt stellen viele Handys im Browser nicht scharf. Darum:

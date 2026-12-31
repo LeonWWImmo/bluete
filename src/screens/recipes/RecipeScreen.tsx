@@ -2,6 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from '../../data/db';
 import { addToShopping, deleteRecipe, findRecipe, saveRecipe } from '../../data/repository';
+import { shopName } from '../../domain/baking';
+import { splitSteps } from '../../domain/cooking';
 import { shareOf, sumItems } from '../../domain/meals';
 import { NUTRIENTS } from '../../domain/nutrients';
 import { itemsForServings, type Recipe } from '../../domain/recipes';
@@ -10,6 +12,8 @@ import { goBack, navigate } from '../../router';
 import { logMeal } from '../../services/logMeal';
 import { Loading } from '../../ui/Loading';
 import { BackButton } from '../../ui/controls';
+import { CookMode } from '../../ui/CookMode';
+import { IngredientList } from '../../ui/IngredientList';
 import { formatNumber, formatPercent } from '../../ui/format';
 import { Icon } from '../../ui/Icon';
 import { PhotoImage } from '../../ui/PhotoImage';
@@ -36,6 +40,8 @@ function RecipeView({ recipe, onEdit }: { recipe: Recipe; onEdit: () => void }) 
   const { targets } = usePerson();
   const [eaten, setEaten] = useState(1);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [isCooking, setIsCooking] = useState(false);
+  const steps = splitSteps(recipe.steps ?? '');
   const photo = useLiveQuery(
     async () => (recipe.photoId ? await db.photos.get(recipe.photoId) : undefined),
     [recipe.photoId],
@@ -54,13 +60,13 @@ function RecipeView({ recipe, onEdit }: { recipe: Recipe; onEdit: () => void }) 
     await logMeal(recipe.title, portion);
     navigate('heute');
   };
-  const shop = async () => {
+  const shop = async (missing: ReadonlySet<string>) => {
     const count = await addToShopping(
-      recipe.items.map(({ name, grams }) => ({
-        // "Karotte, roh" steht so in der Datenbank, im Laden reicht "Karotte".
-        label: name.split(',')[0],
-        note: `${grams} g, ${recipe.title}`,
-      })),
+      recipe.items.flatMap(({ name, grams, drink }, index) =>
+        missing.has(`z${index}`)
+          ? [{ label: shopName(name), note: `${grams} ${drink ? 'ml' : 'g'}, ${recipe.title}` }]
+          : [],
+      ),
     );
     showToast({
       text: count > 0 ? `${count} auf der Einkaufsliste` : 'Steht alles schon auf der Liste',
@@ -71,6 +77,11 @@ function RecipeView({ recipe, onEdit }: { recipe: Recipe; onEdit: () => void }) 
   return (
     <>
       <h1>{recipe.title}</h1>
+      {steps.length > 0 && (
+        <button type="button" className="button" onClick={() => setIsCooking(true)}>
+          Los geht’s
+        </button>
+      )}
       <section className="portion-card">
         <div className="stepper">
           <span>
@@ -109,24 +120,25 @@ function RecipeView({ recipe, onEdit }: { recipe: Recipe; onEdit: () => void }) 
       <h2>
         Zutaten für {recipe.servings} {recipe.servings === 1 ? 'Portion' : 'Portionen'}
       </h2>
-      <ul className="sheet-items">
-        {recipe.items.map(({ foodId, name, grams }, index) => (
-          <li key={`${foodId}-${index}`}>
-            {name}
-            <span>{grams} g</span>
-          </li>
-        ))}
-        {recipe.extras?.map((text) => (
-          <li key={text}>{text}</li>
-        ))}
-      </ul>
-      <button type="button" className="button quiet" onClick={() => void shop()}>
-        Auf die Einkaufsliste
-      </button>
-      {recipe.steps && (
+      <IngredientList
+        lines={[
+          ...recipe.items.map(({ name, grams, drink }, index) => ({
+            key: `z${index}`,
+            name,
+            amount: `${grams} ${drink ? 'ml' : 'g'}`,
+          })),
+          ...(recipe.extras ?? []).map((text) => ({ key: text, name: text })),
+        ]}
+        onShop={(missing) => void shop(missing)}
+      />
+      {steps.length > 0 && (
         <>
           <h2>Zubereitung</h2>
-          <p className="recipe-steps">{recipe.steps}</p>
+          <ol className="bake-steps">
+            {steps.map((step, index) => (
+              <li key={index}>{step}</li>
+            ))}
+          </ol>
         </>
       )}
       {photo && (
@@ -144,6 +156,14 @@ function RecipeView({ recipe, onEdit }: { recipe: Recipe; onEdit: () => void }) 
           Löschen
         </button>
       </div>
+      {isCooking && (
+        <CookMode
+          title={recipe.title}
+          steps={steps}
+          onEat={() => void eat()}
+          onClose={() => setIsCooking(false)}
+        />
+      )}
       {confirmDelete && (
         <Sheet label="Rezept löschen" onClose={() => setConfirmDelete(false)}>
           <h2>{recipe.title} löschen?</h2>

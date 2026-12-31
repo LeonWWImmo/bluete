@@ -1,6 +1,6 @@
 {
   "name": "bluete",
-  "version": "1.6.0",
+  "version": "1.7.0",
   "private": true,
   "type": "module",
   "license": "UNLICENSED",
@@ -17,6 +17,7 @@
     "build": "tsc -b && vite build",
     "start": "vite preview",
     "data:foods": "node scripts/build-foods.mjs",
+    "data:produkte": "tsx scripts/build-products.ts",
     "data:bls": "node scripts/build-bls.mjs",
     "data:rezepte": "node scripts/build-recipes.mjs",
     "erkennung:vektoren": "bash scripts/erkennung/alle.sh",

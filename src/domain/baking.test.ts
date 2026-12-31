@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { BAKES } from '../data/bakes';
 import credits from '../data/bakeCredits.json';
-import { bakedItems, ingredientsOf, pinterestUrl, shoppingOf, suggestBakes } from './baking';
+import {
+  bakedItems,
+  ingredientsOf,
+  pinterestUrl,
+  shoppingOf,
+  similarBakes,
+  suggestBakes,
+} from './baking';
 import { reasonToAvoid } from './avoid';
 import { sumItems } from './meals';
 import { dailyNeeds, type Profile } from './needs';
@@ -78,6 +85,24 @@ describe('Backideen', () => {
       'Rapsöl',
     ]);
     expect(shoppingOf(bakeOf('bananenbrot')).map(({ label }) => label)).toContain('Backpulver');
+  });
+
+  it('kommen mit genug Auswahl und verschiedenen Bildern', () => {
+    expect(BAKES.length).toBeGreaterThanOrEqual(60);
+    expect(new Set(BAKES.map(({ id }) => id)).size).toBe(BAKES.length);
+  });
+
+  it('schlagen Ähnliches vor, nie dasselbe', () => {
+    const offers = suggestBakes([], targets);
+    const similar = similarBakes(bakeOf('zimtsterne'), offers, 6);
+    expect(similar).toHaveLength(6);
+    expect(similar.every(({ bake }) => bake.id !== 'zimtsterne')).toBe(true);
+    expect(similar[0].bake.items.some(([id]) => id === 273)).toBe(true);
+  });
+
+  it('schreiben nur auf die Liste, was noch fehlt', () => {
+    const labels = shoppingOf(bakeOf('bananenbrot'), new Set(['381']));
+    expect(labels.map(({ label }) => label)).toEqual(['Banane']);
   });
 
   it('öffnen die passende Suche auf Pinterest', () => {

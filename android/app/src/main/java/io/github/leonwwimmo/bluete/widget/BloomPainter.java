@@ -9,8 +9,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Shader;
 import android.graphics.Typeface;
-import android.text.Layout;
-import android.text.StaticLayout;
 import android.text.TextPaint;
 
 /** Zeichnet dieselbe Blüte wie src/ui/bloomGeometry.ts. Änderungen dort gehören auch hierher. */
@@ -32,33 +30,21 @@ final class BloomPainter {
     };
 
     private static final int GREEN = 0xFF12382C;
-    private static final int CREAM = 0xFFFDF1EA;
-    private static final int MUTED = 0xFFC9D8CC;
     private static final int BUTTER = 0xFFF5D98B;
-    private static final int OUTLINE = 0x80C9D8CC;
+    private static final int OUTLINE = 0xB3FFFFFF;
+    private static final int SHADOW = 0x59000000;
     private static final int STAMENS = 36;
     private static final float WIDTH_FACTOR = 0.31f;
     private static final float MINERAL_WIDTH = 1.06f;
 
     private BloomPainter() {}
 
-    /** Ab diesem Seitenverhältnis hat neben der Blüte Text Platz. */
-    static boolean hasText(int width, int height) {
-        return width >= height * 1.7f;
-    }
-
-    static Bitmap paint(Day day, int width, int height, float density) {
+    /** Nur die Blüte, der Hintergrund bleibt durchsichtig. */
+    static Bitmap paint(Day day, int width, int height) {
         Bitmap bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
-        boolean wide = hasText(width, height);
-        float side = Math.min(width, height);
-        float radius = side * 0.455f;
-        float centerX = wide ? side / 2f : width / 2f;
-        canvas.save();
-        canvas.translate(centerX, height / 2f);
-        paintBloom(canvas, day, radius);
-        canvas.restore();
-        if (wide) paintText(canvas, day, side, width, height, density);
+        canvas.translate(width / 2f, height / 2f);
+        paintBloom(canvas, day, Math.min(width, height) * 0.48f);
         return bitmap;
     }
 
@@ -66,7 +52,9 @@ final class BloomPainter {
         Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         paint.setStyle(Paint.Style.STROKE);
         paint.setColor(OUTLINE);
-        paint.setStrokeWidth(radius * 0.008f);
+        paint.setStrokeWidth(radius * 0.01f);
+        // Der Schatten hält die Linien auch auf hellen Hintergründen sichtbar.
+        paint.setShadowLayer(radius * 0.012f, 0, 0, SHADOW);
         paint.setPathEffect(new DashPathEffect(new float[] {radius * 0.025f, radius * 0.03f}, 0));
         for (int i = 0; i < Day.PETALS; i++) {
             canvas.save();
@@ -75,6 +63,7 @@ final class BloomPainter {
             canvas.restore();
         }
         paint.setPathEffect(null);
+        paint.clearShadowLayer();
         // Mineralstoffe liegen hinten, Vitamine vorne.
         for (int layer = 1; layer >= 0; layer--) {
             for (int i = 0; i < Day.PETALS; i++) {
@@ -91,7 +80,9 @@ final class BloomPainter {
                         new LinearGradient(
                                 0, -length * 0.2f, 0, -length,
                                 COLORS[i][1], COLORS[i][0], Shader.TileMode.CLAMP));
+                paint.setShadowLayer(radius * 0.03f, 0, radius * 0.012f, SHADOW);
                 canvas.drawPath(petal(length, width), paint);
+                paint.clearShadowLayer();
                 paint.setShader(null);
                 paint.setColor(COLORS[i][1]);
                 paint.setAlpha(71);
@@ -135,34 +126,6 @@ final class BloomPainter {
         text.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         text.setTextSize(radius * 0.26f);
         canvas.drawText("Energie", 0, radius * 0.47f, text);
-    }
-
-    private static void paintText(
-            Canvas canvas, Day day, float side, int width, int height, float density) {
-        float left = side + side * 0.04f;
-        int space = (int) (width - left - 14 * density);
-        TextPaint title = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        title.setColor(CREAM);
-        title.setTypeface(Typeface.create(Typeface.SERIF, Typeface.NORMAL));
-        title.setTextSize(Math.min(side * 0.17f, 24 * density));
-        StaticLayout headline = layout(day.headline(), title, space);
-        TextPaint small = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-        small.setColor(MUTED);
-        small.setTextSize(Math.min(side * 0.105f, 14 * density));
-        StaticLayout detail = layout(day.detail(), small, space);
-        canvas.save();
-        canvas.translate(left, height * 0.12f);
-        headline.draw(canvas);
-        canvas.translate(0, headline.getHeight() + side * 0.03f);
-        detail.draw(canvas);
-        canvas.restore();
-    }
-
-    private static StaticLayout layout(String text, TextPaint paint, int width) {
-        return StaticLayout.Builder.obtain(text, 0, text.length(), paint, Math.max(1, width))
-                .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                .setMaxLines(3)
-                .build();
     }
 
     private static Path petal(float r, float w) {

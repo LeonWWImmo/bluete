@@ -2,6 +2,18 @@
 
 Die App aktualisiert sich von selbst. Die eigene Version steht unter «Dein Bedarf», «App».
 
+## 1.7.0 (31. Dezember 2026)
+
+- Neu: Rund 396'000 Produkte liegen zum Scannen auf dem Handy, darunter Tausende Getränke. Das geht auch ohne Netz
+- Neu: Fehlt ein Produkt, erfasst du es selbst: Name eingeben, Nährwerttabelle fotografieren, fertig
+- Neu: Backideen als Pinnwand mit 60 Rezepten, Herz zum Merken, «Überrasch mich» und «Mehr wie das»
+- Neu: Kochen Schritt für Schritt in grosser Schrift, mit Wecker
+- Neu: Einkaufsliste mit Kacheln, geordnet wie im Laden. Antippen legt in den Korb
+- Bei Rezepten hakst du ab, was du schon hast. Nur der Rest kommt auf die Einkaufsliste
+- «Heute»: Eiweiss, Kohlenhydrate, Fett und Ballaststoffe stehen direkt unter den Kalorien
+- Widget: nur noch die Blume, ohne grünen Hintergrund. Dafür die Widget-App neu laden oder das iPhone-Skript neu kopieren
+- Gescannte Getränke zählen zur Trinkmenge
+
 ## 1.6.0 (31. Dezember 2026)
 
 - Neu: Die Tagesblüte als Widget auf dem Startbildschirm, für Android, Samsung und iPhone. Einrichten unter «Dein Bedarf», «Widget einrichten»

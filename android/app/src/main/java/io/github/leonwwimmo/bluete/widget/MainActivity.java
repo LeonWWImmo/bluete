@@ -17,7 +17,7 @@ public class MainActivity extends Activity {
         setContentView(R.layout.main);
         findViewById(R.id.pin).setOnClickListener(view -> pin());
         findViewById(R.id.open)
-                .setOnClickListener(view -> startActivity(WebApp.intent(this, WebApp.TODAY)));
+                .setOnClickListener(view -> startActivity(WebApp.intent(this)));
     }
 
     @Override
@@ -26,7 +26,7 @@ public class MainActivity extends Activity {
         float density = getResources().getDisplayMetrics().density;
         int size = Math.round(PREVIEW_DP * density);
         ImageView preview = findViewById(R.id.preview);
-        preview.setImageBitmap(BloomPainter.paint(Day.today(this), size, size, density));
+        preview.setImageBitmap(BloomPainter.paint(Day.today(this), size, size));
         TextView status = findViewById(R.id.status);
         status.setText(
                 Day.isConnected(this) ? R.string.status_connected : R.string.status_waiting);

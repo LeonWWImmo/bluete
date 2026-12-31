@@ -17,7 +17,9 @@ export const DRINK_SIZES: readonly (readonly [ml: number, label: string])[] = [
 export const drinksInMeals = (meals: readonly Meal[]) =>
   meals
     .flatMap(({ items }) => items)
-    .filter(({ foodId }) => categoryOf(foodId).startsWith('Alkoholfreie Getränke'))
+    .filter(({ foodId, drink, per100 }) =>
+      drink ? !per100.alcohol : categoryOf(foodId).startsWith('Alkoholfreie Getränke'),
+    )
     .reduce((sum, { grams }) => sum + grams, 0);
 
 export const formatLitres = (ml: number) =>

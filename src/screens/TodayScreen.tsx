@@ -50,12 +50,30 @@ interface DayProps {
   targets: NutrientTotals;
 }
 
+/** Eiweiss, Kohlenhydrate, Fett und Ballaststoffe in vier schmalen Spalten. */
+function MacroBars({ totals, targets }: Pick<DayProps, 'totals' | 'targets'>) {
+  return (
+    <ul className="macros">
+      {MACROS.map(([key, label]) => (
+        <li key={key}>
+          <span>{label}</span>
+          <progress value={Math.min(1, shareOf(totals, targets, key))} aria-label={label} />
+          <span>
+            <b>{Math.round(totals[key])}</b> / {targets[key]} g
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function DaySummary({ meals, totals, targets }: DayProps) {
   const { neutral } = usePerson().rules;
   if (meals.length === 0) {
     return (
       <>
         <h2>Noch nichts eingetragen</h2>
+        <MacroBars totals={totals} targets={targets} />
         <p>Fotografiere dein Essen, dann geht die Blüte auf.</p>
       </>
     );
@@ -79,6 +97,7 @@ function DaySummary({ meals, totals, targets }: DayProps) {
           ? `Noch ${formatNumber(open)} kcal offen`
           : `${formatNumber(-open)} kcal über dem Ziel`}
       </h2>
+      <MacroBars totals={totals} targets={targets} />
       <p>
         {lowest.length > 0
           ? `Am weitesten offen: ${formatList(lowest)}`
@@ -207,13 +226,16 @@ export function TodayScreen({ day }: { day: string }) {
       </svg>
       <section className="today-text" aria-live="polite">
         {selected ? (
-          <NutrientDetail
-            nutrient={selected}
-            meals={meals}
-            totals={totals}
-            targets={targets}
-            fromSupplements={supplemented[selected]}
-          />
+          <>
+            <NutrientDetail
+              nutrient={selected}
+              meals={meals}
+              totals={totals}
+              targets={targets}
+              fromSupplements={supplemented[selected]}
+            />
+            <MacroBars totals={totals} targets={targets} />
+          </>
         ) : (
           <DaySummary meals={meals} totals={totals} targets={targets} />
         )}
@@ -223,17 +245,6 @@ export function TodayScreen({ day }: { day: string }) {
       {isToday && <WidgetSync />}
       {isToday && !selected && <ProteinSection meals={meals} eaten={totals.protein} />}
       <DrinkSection day={day} meals={meals} />
-      <ul className="macros">
-        {MACROS.map(([key, label]) => (
-          <li key={key}>
-            <span>{label}</span>
-            <span>
-              <b>{Math.round(totals[key])}</b> / {targets[key]} g
-            </span>
-            <progress value={Math.min(1, shares[key])} aria-label={label} />
-          </li>
-        ))}
-      </ul>
       {isToday && <BackupReminder />}
     </main>
   );

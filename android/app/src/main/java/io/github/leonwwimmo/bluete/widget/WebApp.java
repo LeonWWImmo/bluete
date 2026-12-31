@@ -10,14 +10,12 @@ import android.net.Uri;
 
 /** Findet die installierte Web-App. Fehlt sie, öffnet der Browser dieselbe Seite. */
 final class WebApp {
-    static final String TODAY = "#/heute";
-    static final String CAMERA = "#/aufnehmen";
-    private static final String URL = "https://leonwwimmo.github.io/bluete/";
+    private static final String URL = "https://leonwwimmo.github.io/bluete/#/heute";
 
     private WebApp() {}
 
-    static Intent intent(Context context, String page) {
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(URL + page));
+    static Intent intent(Context context) {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(URL));
         intent.addCategory(Intent.CATEGORY_BROWSABLE);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         for (ResolveInfo found :

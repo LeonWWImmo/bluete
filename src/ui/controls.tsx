@@ -94,10 +94,11 @@ const stepFor = (grams: number) => (grams < 20 ? 1 : grams < 200 ? 5 : 10);
 
 interface GramsInputProps {
   grams: number;
+  unit?: 'g' | 'ml';
   onChange: (grams: number) => void;
 }
 
-export function GramsInput({ grams, onChange }: GramsInputProps) {
+export function GramsInput({ grams, unit = 'g', onChange }: GramsInputProps) {
   // Beim Tippen darf das Feld kurz leer sein, die letzte gültige Menge bleibt solange stehen.
   const [draft, setDraft] = useState<string | null>(null);
   const set = (value: number) => onChange(Math.max(1, Math.min(MAX_GRAMS, Math.round(value))));
@@ -114,7 +115,7 @@ export function GramsInput({ grams, onChange }: GramsInputProps) {
         <input
           type="number"
           inputMode="numeric"
-          aria-label="Menge in Gramm"
+          aria-label={unit === 'g' ? 'Menge in Gramm' : 'Menge in Milliliter'}
           value={draft ?? grams}
           onClick={(event) => event.currentTarget.select()}
           onChange={(event) => {
@@ -124,7 +125,7 @@ export function GramsInput({ grams, onChange }: GramsInputProps) {
           }}
           onBlur={() => setDraft(null)}
         />
-        g
+        {unit}
       </label>
       <button type="button" aria-label="Mehr" onClick={() => step(grams + stepFor(grams))}>
         <Icon name="plus" />

@@ -35,6 +35,7 @@ import { WelcomeScreen } from './screens/WelcomeScreen';
 import { WidgetScreen } from './screens/WidgetScreen';
 import { keepStorage } from './services/backupFile';
 import { watchOfflineModel } from './services/offlineModel';
+import { watchProductPack } from './services/productPack';
 import { watchQueue } from './services/queue';
 import { Loading } from './ui/Loading';
 import { Nav } from './ui/Nav';
@@ -122,7 +123,8 @@ export function App() {
   useEffect(() => {
     if (!hasProfile) return;
     void keepStorage();
-    return watchOfflineModel();
+    const stops = [watchOfflineModel(), watchProductPack()];
+    return () => stops.forEach((stop) => stop());
   }, [hasProfile]);
   return (
     <div className="device">

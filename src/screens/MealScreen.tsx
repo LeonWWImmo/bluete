@@ -15,6 +15,8 @@ import { formatNumber } from '../ui/format';
 import { HandPortions } from '../ui/HandPortions';
 import { Icon } from '../ui/Icon';
 import { Sheet } from '../ui/Sheet';
+import { productToItem } from '../domain/products';
+import { ProductForm } from './capture/ProductForm';
 import { NutrientList } from './meal/NutrientList';
 import { PhotoPanel } from './meal/PhotoPanel';
 
@@ -24,6 +26,7 @@ const PORTION_STEP = 1.1;
 
 /** Ein Produkt vom Strichcode, das noch nachgeschlagen oder geprüft werden muss. */
 function ProductState({ meal }: { meal: Meal }) {
+  const [isAdding, setIsAdding] = useState(false);
   if (meal.status === 'waiting') {
     return (
       <section className="open-state">
@@ -36,7 +39,25 @@ function ProductState({ meal }: { meal: Meal }) {
     return (
       <section className="open-state">
         <b>Produkt nicht gefunden</b>
-        <p>Ergänze ein ähnliches Lebensmittel, die Nährwerte sind oft fast gleich.</p>
+        <p>Erfass es einmal selbst, danach kennt es die App.</p>
+        {meal.pendingCode && (
+          <button type="button" className="button" onClick={() => setIsAdding(true)}>
+            Selbst erfassen
+          </button>
+        )}
+        {isAdding && meal.pendingCode && (
+          <ProductForm
+            start={{ code: meal.pendingCode }}
+            onSaved={(product) =>
+              void updateMeal(meal.id, {
+                title: product.name,
+                items: [productToItem(product)],
+                status: 'ready',
+              })
+            }
+            onClose={() => setIsAdding(false)}
+          />
+        )}
       </section>
     );
   }
@@ -90,7 +111,7 @@ function ItemSheet({ item: saved, onChange, onRemove, onClose }: ItemSheetProps)
   return (
     <Sheet label={item.name} onClose={onClose}>
       <h2>{item.name}</h2>
-      <GramsInput grams={grams} onChange={change} />
+      <GramsInput grams={grams} unit={item.drink ? 'ml' : 'g'} onChange={change} />
       <HandPortions item={item} onChange={change} />
       <p className="hint">{formatNumber(sumItems([item]).kcal)} kcal</p>
       <button type="button" className="button" onClick={onClose}>
@@ -230,7 +251,9 @@ export function MealScreen({ id }: { id: string }) {
               <li key={`${item.foodId}-${index}`}>
                 <button type="button" onClick={() => setEditing(index)}>
                   {item.name}
-                  <span>{item.grams} g</span>
+                  <span>
+                    {item.grams} {item.drink ? 'ml' : 'g'}
+                  </span>
                 </button>
               </li>
             ))}

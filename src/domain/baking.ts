@@ -63,14 +63,23 @@ export const kitchenAmount = ({ foodId, grams }: Pick<MealItem, 'foodId' | 'gram
 
 const SALT = 762;
 /** Bei Mehl, Quark und Linsen zählt die Sorte, sonst reicht das erste Wort. */
-const shopName = (name: string) =>
+export const shopName = (name: string) =>
   /mehl|quark|linse/i.test(name) ? splitName(name).name : name.split(',')[0];
 /** Zimt, Pfeffer und Wasser sind im Haus, Backpulver und Zitronen oft nicht. */
-const EXTRA_TO_BUY = /Backpulver|Zitrone|Vanillezucker/;
+const EXTRA_TO_BUY = /Backpulver|Zitrone|Vanillezucker|Natron|Rosmarin|Lebkuchengewürz/;
 
-export function shoppingOf(bake: Bake): Pick<ShoppingItem, 'label' | 'note'>[] {
-  const weighed = ingredientsOf(bake).filter(({ foodId }) => foodId !== SALT);
-  const extras = bake.extras.flatMap((text) => EXTRA_TO_BUY.exec(text)?.[0] ?? []);
+/** Was auf die Einkaufsliste kommt. Mit `missing` nur diese Zutaten: Nummern oder Zusatztexte. */
+export function shoppingOf(
+  bake: Bake,
+  missing?: ReadonlySet<string>,
+): Pick<ShoppingItem, 'label' | 'note'>[] {
+  const isMissing = (key: string) => !missing || missing.has(key);
+  const weighed = ingredientsOf(bake).filter(
+    ({ foodId }) => foodId !== SALT && isMissing(String(foodId)),
+  );
+  const extras = bake.extras
+    .filter(isMissing)
+    .flatMap((text) => EXTRA_TO_BUY.exec(text)?.[0] ?? []);
   return [
     ...weighed.map((item) => ({
       label: shopName(item.name),
@@ -148,3 +157,31 @@ export function suggestBakes(
 }
 
 export const findBake = (id: string | undefined) => BAKES.find((bake) => bake.id === id);
+
+/** Kommt fast überall vor und sagt nichts darüber, wie ein Rezept schmeckt. */
+const COMMON_IDS = new Set([EGG, SALT, 763, 600, 591, 60, 59, 470, 471, 472]);
+const isFlour = (foodId: number) => /mehl/i.test(ingredientName(foodId));
+const ingredientName = (foodId: number) => itemsFromIds([{ foodId, grams: 1 }])[0]?.name ?? '';
+
+/** Was einem Rezept den Geschmack gibt. */
+const flavours = ({ items }: Bake) =>
+  items.map(([foodId]) => foodId).filter((id) => !COMMON_IDS.has(id) && !isFlour(id));
+
+/** Ähnliche Ideen zum Weiterstöbern: gleiche Geschmacksrichtung, gemeinsame Zutaten. */
+export function similarBakes(bake: Bake, offers: readonly BakeOffer[], limit: number): BakeOffer[] {
+  const own = new Set(flavours(bake));
+  return offers
+    .filter((offer) => offer.bake.id !== bake.id)
+    .map((offer, index) => {
+      const shared = flavours(offer.bake).filter((id) => own.has(id)).length;
+      const score =
+        shared * 3 +
+        (offer.bake.kind === bake.kind ? 2 : 0) +
+        (offer.bake.piece === bake.piece ? 1 : 0) -
+        index / offers.length;
+      return { offer, score };
+    })
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map(({ offer }) => offer);
+}

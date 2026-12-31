@@ -47,7 +47,8 @@ braucht es weder viel Rechenzeit noch einen bezahlten Dienst. Ablauf und Messwer
 
 - Die Schweizer Datenbank geht vor. Tagesbedarf, Vorschläge und Körperthemen nutzen nur sie.
 - `foodSearch.ts` verzeiht Tippfehler, kennt andere Namen (Möhre, Rüebli) und ordnet Übliches zuerst.
-- Markenprodukte sucht die App bei Open Food Facts, aber nur auf Knopfdruck. Der Bildschirm sagt, dass
+- Bekannte Marken liegen auf dem Handy ([scanner.md](scanner.md)). Weitere sucht die App bei Open Food
+  Facts, aber nur auf Knopfdruck. Der Bildschirm sagt, dass
   das Suchwort dafür das Handy verlässt.
 
 ## Vorschläge
@@ -60,6 +61,13 @@ das Frühstück für morgen, und bewertet Ideen
 - was gestern zu wenig war, sofern gestern ein vollständiger Tag ist
 - der gewählte Fokus unter «Körper» und die Zyklusphase
 - Abzug für alles, was es gerade erst gab, und für zu viel Salz oder gesättigtes Fett
+
+## Backideen, Kochen und Einkaufen
+
+- `Board.tsx` verteilt die Karten auf zwei Spalten, die Reihenfolge bleibt. `bakePictures.ts` gibt die Höhe vor,
+  damit beim Laden nichts springt.
+- `CookMode.tsx` zeigt einen Schritt nach dem anderen. Zeiten liest `cooking.ts` aus dem Text.
+- `aisles.ts` ordnet Einträge der Einkaufsliste nach ihrem Namen einer Abteilung zu.
 
 ## Daten sichern
 

@@ -5,9 +5,7 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
 import android.os.Bundle;
-import android.view.View;
 import android.widget.RemoteViews;
 
 public class BloomWidget extends AppWidgetProvider {
@@ -47,22 +45,18 @@ public class BloomWidget extends AppWidgetProvider {
 
         Day day = Day.today(context);
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget);
-        views.setImageViewBitmap(R.id.picture, BloomPainter.paint(day, width, height, scale));
+        views.setImageViewBitmap(R.id.picture, BloomPainter.paint(day, width, height));
         views.setContentDescription(
                 R.id.picture, day.energy + " % Energie. " + day.headline() + ". " + day.detail());
-        views.setOnClickPendingIntent(android.R.id.background, open(context, 0, WebApp.TODAY));
-        views.setOnClickPendingIntent(R.id.add, open(context, 1, WebApp.CAMERA));
-        views.setViewVisibility(
-                R.id.add, BloomPainter.hasText(width, height) ? View.VISIBLE : View.GONE);
+        views.setOnClickPendingIntent(android.R.id.background, open(context));
         manager.updateAppWidget(id, views);
     }
 
-    private static PendingIntent open(Context context, int code, String page) {
-        Intent intent = WebApp.intent(context, page);
+    private static PendingIntent open(Context context) {
         return PendingIntent.getActivity(
                 context,
-                code,
-                intent,
+                0,
+                WebApp.intent(context),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 }

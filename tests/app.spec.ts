@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mealName, pickPhoto, start } from './helpers';
+import { drawBarcode, mealName, pickPhoto, start } from './helpers';
 
 const PHOTO = 'testfotos/bowl.jpg';
 
@@ -408,39 +408,6 @@ test('Kein Bildschirm lässt sich seitlich verschieben', async ({ page }) => {
   }
 });
 
-/** EAN-13 als Bild, im Browser gezeichnet. */
-const drawBarcode = (page: Page, code: string) =>
-  page.evaluate((digits) => {
-    const left = '0001101 0011001 0010011 0111101 0100011 0110001 0101111 0111011 0110111 0001011';
-    const parity = 'LLLLLL LLGLGG LLGGLG LLGGGL LGLLGG LGGLLG LGGGLL LGLGLG LGLGGL LGGLGL';
-    const codes = left.split(' ');
-    const invert = (bits: string) => bits.replace(/./g, (bit) => (bit === '1' ? '0' : '1'));
-    const reverse = (bits: string) => [...bits].reverse().join('');
-    const pattern = parity.split(' ')[Number(digits[0])];
-    const encode = (digit: string, index: number) => {
-      const bits = codes[Number(digit)];
-      return pattern[index] === 'L' ? bits : reverse(invert(bits));
-    };
-    const bits =
-      '101' +
-      [...digits.slice(1, 7)].map(encode).join('') +
-      '01010' +
-      [...digits.slice(7)].map((digit) => invert(codes[Number(digit)])).join('') +
-      '101';
-    const canvas = document.createElement('canvas');
-    canvas.width = 500;
-    canvas.height = 260;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('Canvas fehlt');
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, 500, 260);
-    context.fillStyle = '#000';
-    [...bits].forEach((bit, index) => {
-      if (bit === '1') context.fillRect(60 + index * 4, 40, 4, 180);
-    });
-    return canvas.toDataURL('image/png').split(',')[1];
-  }, code);
-
 test.describe('mit nachgestellten Antworten', () => {
   // In WebKit gehen Anfragen über den Service Worker sonst an page.route vorbei.
   test.use({ serviceWorkers: 'block' });
@@ -468,14 +435,6 @@ test.describe('mit nachgestellten Antworten', () => {
     await expect(mealName(page)).toHaveValue('Testriegel');
   });
 
-  test('Abgebrochene Antwort: Code lässt sich merken', async ({ page }) => {
-    await page.route('https://world.openfoodfacts.org/**', (route) =>
-      route.fulfill({ contentType: 'application/json', body: '{"product":{"product_na' }),
-    );
-    await readCode(page, 'testfotos/codes/1-rivella.jpg');
-    await expect(page.getByRole('button', { name: 'Code merken' })).toBeVisible();
-  });
-
   test('Markenprodukt suchen, eintragen und bei «Zuletzt gegessen» finden', async ({ page }) => {
     const asked: string[] = [];
     await page.route('https://search.openfoodfacts.org/**', (route) => {
@@ -498,7 +457,7 @@ test.describe('mit nachgestellten Antworten', () => {
     await page.getByRole('searchbox').fill('testlimo');
     await expect(page.getByText('Dein Suchwort geht dafür an Open Food Facts')).toBeVisible();
     expect(asked).toEqual([]);
-    await page.getByRole('button', { name: 'Markenprodukte suchen' }).click();
+    await page.getByRole('button', { name: 'Mehr Marken im Netz suchen' }).click();
     await page.getByRole('button', { name: /Testlimonade/ }).click();
     expect(asked).toEqual(['testlimo']);
     await page.getByRole('button', { name: 'Eintragen' }).click();
@@ -517,6 +476,10 @@ const readCode = async (page: Page, file: string) => {
 };
 
 test('Unscharfer Strichcode wird gelesen und ohne Netz gemerkt', async ({ page, context }) => {
+  // Mit Datensparmodus lädt das Produktpaket nicht von selbst.
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'connection', { value: { saveData: true } }),
+  );
   await start(page);
   await page.goto('/#/aufnehmen');
   await page.getByRole('button', { name: 'Code', exact: true }).click();

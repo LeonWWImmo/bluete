@@ -6,9 +6,10 @@ import type { Weight } from '../domain/weight';
 import type { BloodValue } from '../domain/bloodMarkers';
 import type { CycleDay } from '../domain/cycle';
 import { findFood } from '../domain/foods';
-import type { FoodId, Meal, MealItem } from '../domain/meals';
+import type { Meal, MealItem } from '../domain/meals';
 import type { Profile } from '../domain/needs';
-import { completeValues, type NutrientValues } from '../domain/nutrients';
+import type { Product } from '../domain/products';
+import { completeValues } from '../domain/nutrients';
 import type { Supplement } from '../domain/supplements';
 
 export interface Photo {
@@ -21,17 +22,14 @@ export interface Photo {
 
 export const photoBlob = ({ jpeg }: Photo) => new Blob([jpeg], { type: 'image/jpeg' });
 
-/** Gescanntes Produkt, damit es beim nächsten Mal ohne Netz bekannt ist. */
-export interface Product {
-  code: string;
-  foodId: FoodId;
-  name: string;
-  grams: number;
-  per100: NutrientValues;
-}
-
 interface StoredProfile extends Profile {
   id: 'me';
+}
+
+/** Backidee mit Herz. */
+export interface SavedBake {
+  id: string;
+  at: number;
 }
 
 /** Was die App sich über sich selbst merkt. Gehört nicht in die Sicherung. */
@@ -53,6 +51,7 @@ export const db = new Dexie('bluete', { chromeTransactionDurability: 'strict' })
   shopping: EntityTable<ShoppingItem, 'id'>;
   weights: EntityTable<Weight, 'day'>;
   drinks: EntityTable<DrinkDay, 'day'>;
+  savedBakes: EntityTable<SavedBake, 'id'>;
   state: EntityTable<AppState, 'id'>;
 };
 
@@ -111,3 +110,5 @@ db.version(5)
         if (conditions) conditions.sickleCell = hadSickleCellDisease(conditions.sickleCell);
       }),
   );
+
+db.version(6).stores({ savedBakes: 'id, at' });

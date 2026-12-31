@@ -117,7 +117,11 @@ export function SearchScreen({ mealId, day }: SearchScreenProps) {
       {chosen && (
         <Sheet label={chosen.name} onClose={() => setChosen(null)}>
           <h2>{chosen.name}</h2>
-          <GramsInput grams={chosen.grams} onChange={(grams) => setChosen({ ...chosen, grams })} />
+          <GramsInput
+            grams={chosen.grams}
+            unit={chosen.drink ? 'ml' : 'g'}
+            onChange={(grams) => setChosen({ ...chosen, grams })}
+          />
           <HandPortions item={chosen} onChange={(grams) => setChosen({ ...chosen, grams })} />
           <p className="hint">{formatNumber(sumItems([chosen]).kcal)} kcal</p>
           <button type="button" className="button" onClick={() => void save(chosen)}>

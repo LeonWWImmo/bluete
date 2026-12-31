@@ -88,5 +88,257 @@
     "author": "Quasipodo",
     "licence": "CC BY-SA 3.0",
     "page": "https://commons.wikimedia.org/wiki/File:Apple_cake.JPG"
+  },
+  "apfelstrudel": {
+    "author": "Schwäbin",
+    "licence": "CC BY-SA 3.0 de",
+    "page": "https://commons.wikimedia.org/wiki/File:Apfelstrudel02.jpg",
+    "height": 640
+  },
+  "applecrumble": {
+    "author": "Jonathan Harker",
+    "licence": "CC BY 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:British_apple_crumble_01.jpg",
+    "height": 640
+  },
+  "aprikosenwaehe": {
+    "author": "Joel Bez from Zurich, Switzerland",
+    "licence": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Tarte_aux_abricots_et_bi%C3%A8re_alsaciennes.jpg",
+    "height": 430
+  },
+  "bagels": {
+    "author": "Politikaner",
+    "licence": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:20090424_Bagels_005.JPG",
+    "height": 640
+  },
+  "chiapudding": {
+    "author": "Ewelina Podrez-Siama",
+    "licence": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Chia_pudding_with_coconut_milk_and_berries_(KETO,_LCHF,_Low_Carb,_Gluten_free,_FIT)_-_52774529156.jpg",
+    "height": 914
+  },
+  "empanadas": {
+    "author": "Pelaine",
+    "licence": "CC BY 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Empanada_Pastil.jpg",
+    "height": 640
+  },
+  "energyballs": {
+    "author": "BenFrantzDale",
+    "licence": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Rum_ball_cookies.jpg",
+    "height": 481
+  },
+  "erdbeertarte": {
+    "author": "fugzu",
+    "licence": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Crostata_con_crema_e_fragole.jpg",
+    "height": 481
+  },
+  "erdnusskekse": {
+    "author": "Janet Hudson",
+    "licence": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Peanut_butter_cookies,_September_2009.jpg",
+    "height": 640
+  },
+  "falafel": {
+    "author": "Miansari66",
+    "licence": "CC0",
+    "page": "https://commons.wikimedia.org/wiki/File:Falafel_1.JPG",
+    "height": 640
+  },
+  "flammkuchen": {
+    "author": "Jessica from Hove, United Kingdom",
+    "licence": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Flammekueche_from_Berlin.jpg",
+    "height": 640
+  },
+  "focaccia": {
+    "author": "Rollopack",
+    "licence": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Focaccia_o_schiacciata_di_patate.jpg",
+    "height": 481
+  },
+  "kirschclafoutis": {
+    "author": "Rafael Garcia-Suarez",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Clafoutis_in_brown_and_cream_bakeware.jpg",
+    "height": 481
+  },
+  "kokosmakronen": {
+    "author": "Apuch",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Macaroons_on_a_plate,_April_2010.jpg",
+    "height": 582
+  },
+  "zwiebelwaehe": {
+    "author": "R. Logie",
+    "licence": "Public domain",
+    "page": "https://commons.wikimedia.org/wiki/File:Zwiebelkuchen.JPG",
+    "height": 640
+  },
+  "laugenbrezel": {
+    "author": "Arnaud 25",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Bretzel_02.JPG",
+    "height": 800
+  },
+  "lebkuchen": {
+    "author": "Andy One",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Coffee_Time_(6641734289).jpg",
+    "height": 481
+  },
+  "madeleines": {
+    "author": "Bernard Leprêtre",
+    "licence": "CC BY-SA 2.5",
+    "page": "https://commons.wikimedia.org/wiki/File:Madeleines_de_Commercy.jpg",
+    "height": 640
+  },
+  "maisbrot": {
+    "author": "RightCowLeftCoast",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Coop%27s_West_Texas_BBQ_cornbread.jpg",
+    "height": 481
+  },
+  "naan": {
+    "author": "snowpea&bokchoi",
+    "licence": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Annapurna_Naan.jpg",
+    "height": 481
+  },
+  "peperoni": {
+    "author": "sindandune (Flickr)",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Pimientos_del_piquillo_rellenos.jpg",
+    "height": 640
+  },
+  "pizza": {
+    "author": "Mario56",
+    "licence": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Margherita_Originale.JPG",
+    "height": 640
+  },
+  "randenkuchen": {
+    "author": "Ralph Daily",
+    "licence": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:00_Chocolate_Cake.jpg",
+    "height": 800
+  },
+  "rhabarberkuchen": {
+    "author": "antoine",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Cut_rhubarb_pie,_June_2008.jpg",
+    "height": 481
+  },
+  "schokomuffins": {
+    "author": "Aurora Gallan",
+    "licence": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Muffin_americani_al_cioccolato.jpg",
+    "height": 640
+  },
+  "scones": {
+    "author": "James Petts from London, England",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Baking_(9677274995).jpg",
+    "height": 640
+  },
+  "spinatboerek": {
+    "author": "Alpha",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Spanakopita.jpg",
+    "height": 481
+  },
+  "waffeln": {
+    "author": "Acabashi",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Banana,_ice_cream_and_toffee_sauce_on_waffle_at_The_Queen%27s_Head,_Boreham,_Essex,_England.jpg",
+    "height": 640
+  },
+  "zimtschnecken": {
+    "author": "Kimberly Vardeman",
+    "licence": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Chet%27s_Cinnamon_Rolls_(2),_September_2008.jpg",
+    "height": 800
+  },
+  "zitronencake": {
+    "author": "Stacy",
+    "licence": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Lemon_bundt_cake,_January_2010.jpg",
+    "height": 914
+  },
+  "zopf": {
+    "author": "Armineaghayan",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Swiss_Sunday_Bread.jpg",
+    "height": 914
+  },
+  "zwetschgenkuchen": {
+    "author": "Frank Vincentz",
+    "licence": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Plum_cake_05_ies.jpg",
+    "height": 640
+  },
+  "shakshuka": {
+    "author": "Luca Nebuloni from Milan, Italy",
+    "licence": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Shakshuka_(28310896066).jpg",
+    "height": 481
+  },
+  "zimtsterne": {
+    "author": "Matthias Rhomberg from Dornbirn, Österreich",
+    "licence": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Zimtstern_(EXPLORED)_-_Flickr_-_Matthias_Rhomberg.jpg",
+    "height": 640
+  },
+  "bratapfel": {
+    "author": "Brücke-Osteuropa",
+    "licence": "CC BY-SA 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Brat%C3%A4pfel_2.JPG",
+    "height": 481
+  },
+  "granola": {
+    "author": "VirtualSteve",
+    "licence": "CC BY-SA 2.5",
+    "page": "https://commons.wikimedia.org/wiki/File:Muesli.jpg",
+    "height": 711
+  },
+  "birnentarte": {
+    "author": "jules",
+    "licence": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:The_model_child_chocolate_and_pear_tart,_2007.jpg",
+    "height": 914
+  },
+  "nusstorte": {
+    "author": "Alexander Klink",
+    "licence": "CC BY 3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Engadiner_Nusstorte2.jpg",
+    "height": 481
+  },
+  "baklava": {
+    "author": "Leslie Seaton from Seattle, WA, USA",
+    "licence": "CC BY 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Baklava_(6138972841).jpg",
+    "height": 800
+  },
+  "grissini": {
+    "author": "Sander van der Wel from Netherlands",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Soepstengels_(3871017999).jpg",
+    "height": 800
+  },
+  "ofenkartoffel": {
+    "author": "BocaDorada",
+    "licence": "CC BY-SA 2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Ajoblanco.jpg",
+    "height": 533
+  },
+  "lasagne": {
+    "author": "Schellenberg",
+    "licence": "CC BY-SA 4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Lasagna_al_forno.jpg",
+    "height": 481
   }
 }

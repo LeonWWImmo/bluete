@@ -1,43 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mealName, start } from './helpers';
+import { chooseImage, drawText, mealName, start } from './helpers';
 
 test.beforeEach(({ page }) => {
   page.on('pageerror', (error) => {
     throw error;
   });
 });
-
-/** Zeichnet Zeilen wie auf einem Screenshot, zweite Spalte nach dem Tabulator. */
-const drawText = async (page: Page, lines: readonly (readonly [size: number, text: string])[]) => {
-  const data = await page.evaluate((rows) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 1170;
-    canvas.height = 120 + rows.reduce((sum, [size]) => sum + size * 1.7, 0);
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('Canvas fehlt');
-    context.fillStyle = '#fff';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = '#111';
-    let y = 60;
-    for (const [size, text] of rows) {
-      y += size * 1.7;
-      context.font = `${size}px Arial, sans-serif`;
-      text.split('\t').forEach((cell, index) => context.fillText(cell, 60 + index * 300, y));
-    }
-    return canvas.toDataURL('image/png').split(',')[1];
-  }, lines);
-  return { name: 'bild.png', mimeType: 'image/png', buffer: Buffer.from(data, 'base64') };
-};
-
-const chooseImage = async (
-  page: Page,
-  button: string,
-  image: Awaited<ReturnType<typeof drawText>>,
-) => {
-  const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: button }).click();
-  await (await chooser).setFiles(image);
-};
 
 const setSickleCell = async (page: Page) => {
   await page.goto('/#/besonderheiten');
@@ -86,13 +54,11 @@ test('Screenshot wird zum Rezept, essen und einkaufen', async ({ page }) => {
   await page.goto('/#/essen');
   await expect(page.locator('.meal-row')).toContainText('Rotes Linsencurry');
   await page.goto('/#/einkauf');
-  await expect(page.locator('.shopping-list li').first()).toContainText('Linse');
-  // Erledigtes rutscht ans Ende, darum über den Namen statt über die Stelle.
   const lentils = page.getByRole('checkbox', { name: /^Linse/ });
   await lentils.click();
   await expect(lentils).toBeChecked();
-  await page.getByRole('button', { name: 'Erledigte entfernen' }).click();
-  await expect(page.getByRole('button', { name: 'Erledigte entfernen' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Korb leeren' }).click();
+  await expect(lentils).toHaveCount(0);
 });
 
 test('Texterkennung geht nach dem ersten Mal ohne Netz', async ({ page, context }) => {

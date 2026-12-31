@@ -40,10 +40,12 @@ Die Einträge bleiben erhalten. Was sich geändert hat, steht in der [Änderungs
 
 In der App unter «Dein Bedarf», «Widget einrichten». Die Seite führt Schritt für Schritt durch.
 
-- **Android und Samsung:** eine kleine [Zusatz-App](https://github.com/LeonWWImmo/bluete/releases/tag/widget-1.0)
+- **Android und Samsung:** eine kleine [Zusatz-App](https://github.com/LeonWWImmo/bluete/releases/tag/widget-1.1)
   installieren und verbinden. Danach erneuert sich die Blüte nach jedem Eintrag. Ein Tipp öffnet die App.
 - **iPhone:** über die Gratis-App [Scriptable](https://apps.apple.com/ch/app/scriptable/id1405459188). Nach
   neuen Einträgen steht auf «Heute» der Knopf «Widget erneuern», denn von selbst lässt es das iPhone nicht zu.
+
+Zu sehen ist nur die Blume, ohne Hintergrund. Auf dem iPhone braucht das iOS 27.2 oder neuer.
 
 ## So benutzt du sie
 
@@ -78,9 +80,8 @@ In der App unter «Dein Bedarf», «Widget einrichten». Die Seite führt Schrit
 
 - **Nur auf deinem Handy.** Es gibt keinen Server, kein Konto und keine Auswertung. Foto- und
   Texterkennung laufen auf dem Gerät.
-- **Was ins Netz geht:** die App selbst, die Fotoerkennung und Updates kommen von GitHub. Scannst du einen
-  Strichcode oder suchst eine Marke, geht die Nummer oder das Suchwort an
-  [Open Food Facts](https://world.openfoodfacts.org). Tippst du bei einer Backidee auf Pinterest, öffnet sich dort die Suche. Das Widget
+- **Was ins Netz geht:** die App selbst, die Fotoerkennung und Updates kommen von GitHub. Rund 396'000 Produkte liegen zum Scannen auf dem Handy.
+  Fehlt eines, geht seine Nummer an [Open Food Facts](https://world.openfoodfacts.org), dein Suchwort nur auf Knopfdruck. Tippst du bei einer Backidee auf Pinterest, öffnet sich dort die Suche. Das Widget
   bekommt seine Werte direkt auf dem Handy.
 - **Neues Handy:** Auf dem alten Handy sichern, die Datei übertragen, auf dem neuen «Sicherung einspielen».
   Die Datei enthält alles samt Fotos und ist nicht verschlüsselt.
@@ -106,6 +107,11 @@ erlauben und die App neu öffnen. Ein Foto aus der Galerie geht immer.
 
 Langsam näher und weiter weg gehen, bis das Bild scharf ist, und für gutes Licht sorgen. Sonst die Nummer
 unter dem Code eintippen.
+
+</details>
+<details><summary><b>Ein Produkt fehlt</b></summary>
+
+Auf «Selbst erfassen» tippen, Name eingeben und die Nährwerttabelle fotografieren. Beim nächsten Scannen ist es da.
 
 </details>
 <details><summary><b>Ich habe noch die alte Version</b></summary>
@@ -139,6 +145,7 @@ Jeder Push auf `main` wird geprüft, getestet und danach veröffentlicht. Für e
 | `npm run data:foods`           | Schweizer Nährwertdatenbank neu einlesen                        |
 | `npm run data:bls`             | Bundeslebensmittelschlüssel neu einlesen                        |
 | `npm run data:rezepte`         | Gerichte aus `data/rezepte.txt` neu berechnen                   |
+| `npm run data:produkte`        | Produkte zum Scannen aus Open Food Facts neu auswählen          |
 | `npm run doku:bilder`          | Bilder für diese Seite aufnehmen, braucht `npm run dev`         |
 | `npm run dev:handy`            | Entwicklungsansicht im eigenen WLAN über HTTPS                  |
 | `npm run data:icons`           | App-Symbole neu zeichnen                                        |
@@ -158,6 +165,8 @@ Mehr dazu: [Aufbau](docs/architektur.md), [Gesundheit und Rezepte](docs/gesundhe
 - Ergänzend: Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0 - Deutsche
   Nährstoffdatenbank. Karlsruhe. DOI 10.25826/Data20251217-134202-0, [blsdb.de](https://blsdb.de)
   (CC BY 4.0, Auswahl, Namen an die Schweiz angepasst)
+- Markenprodukte: © Mitwirkende von [Open Food Facts](https://world.openfoodfacts.org), Auswahl in
+  `public/produkte` unter der [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/)
 - Verpackte Produkte: [Open Food Facts](https://world.openfoodfacts.org) (ODbL)
 - Tagesbedarf: Referenzwerte der DGE/ÖGE, Kalorien nach Mifflin-St Jeor
 - Wochenziele: Schweizer Ernährungsempfehlungen 2024, BLV/SGE

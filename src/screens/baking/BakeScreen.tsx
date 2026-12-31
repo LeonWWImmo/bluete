@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import credits from '../../data/bakeCredits.json';
+import { creditOf } from '../../data/bakePictures';
 import { addToShopping } from '../../data/repository';
 import {
   bakedItems,
@@ -7,20 +7,26 @@ import {
   kitchenAmount,
   pinterestUrl,
   shoppingOf,
+  similarBakes,
   type Bake,
 } from '../../domain/baking';
 import { splitName } from '../../domain/foods';
 import { shareOf, sumItems } from '../../domain/meals';
 import { NUTRIENTS } from '../../domain/nutrients';
+import { useBakeOffers } from '../../hooks/useBakeOffers';
 import { usePerson } from '../../hooks/usePerson';
+import { useSavedBakes } from '../../hooks/useSavedBakes';
 import { navigate } from '../../router';
 import { logMeal } from '../../services/logMeal';
 import { BackButton } from '../../ui/controls';
+import { CookMode } from '../../ui/CookMode';
 import { describeDelivers } from '../../ui/delivers';
 import { formatNumber } from '../../ui/format';
 import { Icon } from '../../ui/Icon';
+import { IngredientList } from '../../ui/IngredientList';
 import { MoreInfo } from '../../ui/MoreInfo';
 import { showToast } from '../../ui/toastStore';
+import { BakeBoard, HeartButton } from './BakeBoard';
 import { BakePicture } from './BakePicture';
 
 const PLURAL: Record<Bake['piece'], string> = {
@@ -30,12 +36,7 @@ const PLURAL: Record<Bake['piece'], string> = {
   Portion: 'Portionen',
 };
 const TOP_NUTRIENTS = 4;
-
-interface Credit {
-  author: string;
-  licence: string;
-  page: string;
-}
+const SIMILAR = 8;
 
 const formatMinutes = (minutes: number) =>
   minutes < 100 ? `${minutes} Minuten` : `rund ${Math.round(minutes / 30) / 2} Stunden`;
@@ -43,20 +44,23 @@ const formatMinutes = (minutes: number) =>
 export function BakeScreen({ bake }: { bake: Bake }) {
   const { targets, rules } = usePerson();
   const [eaten, setEaten] = useState(1);
+  const [isCooking, setIsCooking] = useState(false);
   const portion = bakedItems(bake, eaten);
   const totals = sumItems(portion);
   const best = NUTRIENTS.filter(({ key }) => !rules.neutral.includes(key))
     .map(({ key }) => ({ key, share: shareOf(totals, targets, key) }))
     .sort((a, b) => b.share - a.share);
-  const credit = (credits as Record<string, Credit | undefined>)[bake.id];
+  const credit = creditOf(bake.id);
+  const isSaved = useSavedBakes().includes(bake.id);
+  const similar = similarBakes(bake, useBakeOffers(), SIMILAR);
   const name = (count: number) => (count === 1 ? bake.piece : PLURAL[bake.piece]);
 
   const eat = async () => {
     await logMeal(bake.title, portion);
     navigate('heute');
   };
-  const shop = async () => {
-    const count = await addToShopping(shoppingOf(bake));
+  const shop = async (missing: ReadonlySet<string>) => {
+    const count = await addToShopping(shoppingOf(bake, missing));
     showToast({
       text: count > 0 ? `${count} auf der Einkaufsliste` : 'Steht alles schon auf der Liste',
       action: { label: 'Ansehen', run: () => navigate('einkauf') },
@@ -67,35 +71,28 @@ export function BakeScreen({ bake }: { bake: Bake }) {
     <main className="screen baking detail">
       <header className="toolbar">
         <BackButton />
+        <HeartButton bake={bake} isSaved={isSaved} />
       </header>
       <BakePicture bake={bake} />
       <h1>{bake.title}</h1>
       <p>
         {bake.pieces} {name(bake.pieces)}, {formatMinutes(bake.minutes)}
       </p>
-      <h2>Zutaten</h2>
-      <ul className="sheet-items">
-        {ingredientsOf(bake).map((item) => (
-          <li key={item.foodId}>
-            {splitName(item.name).name}
-            <span>{kitchenAmount(item)}</span>
-          </li>
-        ))}
-        {bake.extras.map((text) => (
-          <li key={text}>{text}</li>
-        ))}
-      </ul>
-      <button type="button" className="button" onClick={() => void shop()}>
-        Auf die Einkaufsliste
+      <button type="button" className="button" onClick={() => setIsCooking(true)}>
+        Los geht’s
       </button>
-      <a
-        className="button quiet"
-        href={pinterestUrl(bake)}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Mehr davon auf Pinterest
-      </a>
+      <h2>Zutaten</h2>
+      <IngredientList
+        lines={[
+          ...ingredientsOf(bake).map((item) => ({
+            key: String(item.foodId),
+            name: splitName(item.name).name,
+            amount: kitchenAmount(item),
+          })),
+          ...bake.extras.map((text) => ({ key: text, name: text })),
+        ]}
+        onShop={(missing) => void shop(missing)}
+      />
       <h2>Zubereitung</h2>
       <ol className="bake-steps">
         {bake.steps.map((step) => (
@@ -133,6 +130,20 @@ export function BakeScreen({ bake }: { bake: Bake }) {
           Gegessen, eintragen
         </button>
       </section>
+      {similar.length > 0 && (
+        <>
+          <h2>Mehr wie das</h2>
+          <BakeBoard label="Ähnliche Rezepte" offers={similar} />
+        </>
+      )}
+      <a
+        className="button quiet"
+        href={pinterestUrl(bake)}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Mehr davon auf Pinterest
+      </a>
       <MoreInfo
         notes={[
           {
@@ -155,6 +166,14 @@ export function BakeScreen({ bake }: { bake: Bake }) {
           </p>
         )}
       </MoreInfo>
+      {isCooking && (
+        <CookMode
+          title={bake.title}
+          steps={bake.steps}
+          onEat={() => void eat()}
+          onClose={() => setIsCooking(false)}
+        />
+      )}
     </main>
   );
 }

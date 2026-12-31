@@ -3,7 +3,6 @@
     <string name="app_name">Blüte Widget</string>
     <string name="title">Deine Tagesblüte</string>
     <string name="widget_description">Zeigt, wie gut dein Tag gedeckt ist.</string>
-    <string name="add_meal">Essen fotografieren</string>
     <string name="pin">Auf den Startbildschirm</string>
     <string name="open_app">Blüte öffnen</string>
     <string name="status_connected">Verbunden. Das Widget erneuert sich, wenn du in Blüte etwas einträgst.</string>

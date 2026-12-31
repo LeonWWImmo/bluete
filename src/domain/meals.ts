@@ -15,6 +15,8 @@ export interface MealItem {
   name: string;
   grams: number;
   per100: NutrientValues;
+  /** Gescanntes Getränk, zählt beim Trinken mit. */
+  drink?: boolean;
 }
 
 /** `waiting`: Strichcode gemerkt, das Produkt wird bei Empfang nachgeschlagen. */

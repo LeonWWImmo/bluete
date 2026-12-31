@@ -10,10 +10,11 @@ import { FLOWS, SYMPTOMS, type CycleDay, type Flow, type Symptom } from '../doma
 import type { Meal } from '../domain/meals';
 import { MARKERS, type BloodValue, type MarkerId } from '../domain/bloodMarkers';
 import type { Profile } from '../domain/needs';
+import type { Product } from '../domain/products';
 import { THEMES, type ThemeId } from '../domain/themes';
 import { VALUE_KEYS } from '../domain/nutrients';
 import { SUPPLEMENT_KEYS, type Supplement } from '../domain/supplements';
-import { db, hadSickleCellDisease, upgradeItem, type Product } from './db';
+import { db, hadSickleCellDisease, upgradeItem, type SavedBake } from './db';
 
 const valuesSchema = z.partialRecord(z.enum(VALUE_KEYS), z.number().nullable());
 const daySchema = z.string().refine(isDayKey);
@@ -29,6 +30,7 @@ const itemsSchema = z.array(
     name: z.string(),
     grams: z.number().positive(),
     per100: valuesSchema,
+    drink: z.boolean().optional(),
   }),
 );
 
@@ -139,6 +141,7 @@ const backupSchema = z.object({
     .default([]),
   weights: z.array(z.object({ day: daySchema, kg: z.number().positive() })).default([]),
   drinks: z.array(z.object({ day: daySchema, ml: z.number().positive() })).default([]),
+  savedBakes: z.array(z.object({ id: z.string(), at: z.number() })).default([]),
   products: z
     .array(
       z.object({
@@ -147,6 +150,9 @@ const backupSchema = z.object({
         name: z.string(),
         grams: z.number().positive(),
         per100: valuesSchema,
+        drink: z.boolean().optional(),
+        own: z.boolean().optional(),
+        estimated: z.boolean().optional(),
       }),
     )
     .default([]),
@@ -164,6 +170,7 @@ const PLAIN_TABLES = [
   'shopping',
   'weights',
   'drinks',
+  'savedBakes',
 ] as const;
 
 /**
@@ -291,6 +298,7 @@ export async function importBackup(file: Blob): Promise<number> {
         await addMissing<ShoppingItem, 'id'>(db.shopping, 'id', data.shopping as ShoppingItem[]),
         await addMissing<Weight, 'day'>(db.weights, 'day', data.weights),
         await addMissing<DrinkDay, 'day'>(db.drinks, 'day', data.drinks),
+        await addMissing<SavedBake, 'id'>(db.savedBakes, 'id', data.savedBakes),
       ];
       return counts.reduce((sum, count) => sum + count, 0);
     },

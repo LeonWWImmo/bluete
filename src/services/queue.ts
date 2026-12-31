@@ -1,11 +1,13 @@
 import { resolveWaiting, waitingMeals } from '../data/repository';
-import { lookupProduct, productToItem } from './products';
+import { productToItem } from '../domain/products';
+import { lookupProduct } from './products';
 
 async function resolveCode(id: string, code: string): Promise<void> {
   const lookup = await lookupProduct(code);
   if (lookup.state === 'offline') return;
-  if (lookup.state === 'unknown') {
-    await resolveWaiting(id, { title: 'Unbekanntes Produkt', status: 'review' });
+  if (lookup.state !== 'found') {
+    const title = lookup.state === 'incomplete' ? lookup.draft.name : 'Unbekanntes Produkt';
+    await resolveWaiting(id, { title, status: 'review' });
     return;
   }
   const { product } = lookup;

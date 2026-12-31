@@ -13,6 +13,9 @@ und beim Training das Eiweiss. `src/ui/WidgetSync.tsx` ruft sie auf «Heute» au
 | Android | `intent://widget/?…`         | `ReceiveActivity` in `android/`, unsichtbar | von selbst nach einem Tipp |
 | iPhone  | `scriptable:///run/Bluete?…` | `src/widget/bluete.js` in Scriptable        | mit «Widget erneuern»      |
 
+Beide zeigen nur die Blume auf durchsichtigem Grund. Auf dem iPhone geht das ab iOS 27.2
+(`backgroundStyle` in Scriptable), ältere zeigen dahinter Weiss oder Schwarz.
+
 Beide Empfänger prüfen jeden Wert, weil auch fremde Websites diese Adressen aufrufen können. Ist der Tag
 vorbei, zeigen sie eine leere Blüte.
 
