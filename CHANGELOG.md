@@ -2,6 +2,10 @@
 
 Die App aktualisiert sich von selbst. Die eigene Version steht unter «Dein Bedarf», «App».
 
+## 1.7.1 (31. Dezember 2026)
+
+- Behoben: Fiel beim Laden der Produkte eine einzelne Datei aus, blieb der Rest liegen. Jetzt lädt die App weiter und holt das Fehlende nach
+
 ## 1.7.0 (31. Dezember 2026)
 
 - Neu: Rund 396'000 Produkte liegen zum Scannen auf dem Handy, darunter Tausende Getränke. Das geht auch ohne Netz

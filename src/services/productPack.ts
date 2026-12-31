@@ -14,14 +14,16 @@ const SEARCH_FILE = 'suche';
 const START_DELAY_MS = 8_000;
 const PAUSE_MS = 150;
 const AT_ONCE = 4;
+/** GitHub setzt manchmal für eine einzelne Datei aus. */
+const RETRY_MS = 60_000;
 
 const urlOf = (name: string | number) => assetUrl(`produkte/${name}.txt?v=${pack.version}`);
 const hasCache = () => 'caches' in globalThis;
 
 async function download(cache: Cache, name: string | number): Promise<boolean> {
-  const response = await fetch(urlOf(name));
+  const response = await fetch(urlOf(name)).catch(() => null);
   // Vite und viele Hoster antworten bei fehlenden Dateien mit der Startseite statt mit 404.
-  if (!response.ok || response.headers.get('content-type')?.includes('html')) return false;
+  if (!response?.ok || response.headers.get('content-type')?.includes('html')) return false;
   await cache.put(urlOf(name), response);
   return true;
 }
@@ -111,24 +113,33 @@ async function removeOldPacks(): Promise<void> {
 
 let running = false;
 
+/** Unsichtbar oder ohne Netz lohnt sich kein Versuch, dafür gibt es die Ereignisse unten. */
+const mayDownload = () => {
+  const { connection } = navigator as { connection?: { saveData?: boolean } };
+  return navigator.onLine && document.visibilityState === 'visible' && !connection?.saveData;
+};
+const isReady = () => state === 'ready';
+
 /** Holt, was noch fehlt. Bricht es ab, geht es beim nächsten Mal dort weiter. */
 async function install(): Promise<void> {
-  if (running || state === 'ready' || !hasCache()) return;
   running = true;
   try {
     const missing = await missingFiles();
     if (missing.length > 0) {
-      const { connection } = navigator as { connection?: { saveData?: boolean } };
-      if (!navigator.onLine || connection?.saveData) return;
+      if (!mayDownload()) return;
       publish('loading');
       const cache = await caches.open(CACHE_NAME);
+      let failed = 0;
       for (let i = 0; i < missing.length; i += AT_ONCE) {
         if (document.visibilityState === 'hidden') return publish('missing');
         const next = missing.slice(i, i + AT_ONCE).map((name) => download(cache, name));
-        if ((await Promise.all(next)).includes(false)) return publish('missing');
+        failed += (await Promise.all(next)).filter((isSaved) => !isSaved).length;
+        // Ein Ausfall hält den Rest nicht auf. Fehlt alles, ist das Netz weg.
+        if (failed > AT_ONCE) return publish('missing');
         await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
       }
     }
+    if ((await missingFiles()).length > 0) return publish('missing');
     publish('ready');
     await removeOldPacks();
   } catch {
@@ -141,16 +152,24 @@ async function install(): Promise<void> {
 /** Lädt das Paket von selbst, nach der Fotoerkennung. */
 export function watchProductPack(): () => void {
   let timer = 0;
-  const plan = () => {
-    window.clearTimeout(timer);
-    timer = window.setTimeout(() => void install(), START_DELAY_MS);
+  let isActive = true;
+  const run = async () => {
+    if (running || isReady() || !hasCache()) return;
+    await install();
+    if (isActive && !isReady() && mayDownload()) plan(RETRY_MS);
   };
-  plan();
-  window.addEventListener('online', plan);
-  document.addEventListener('visibilitychange', plan);
-  return () => {
+  const plan = (delay = START_DELAY_MS) => {
     window.clearTimeout(timer);
-    window.removeEventListener('online', plan);
-    document.removeEventListener('visibilitychange', plan);
+    timer = window.setTimeout(() => void run(), delay);
+  };
+  const planSoon = () => plan();
+  plan();
+  window.addEventListener('online', planSoon);
+  document.addEventListener('visibilitychange', planSoon);
+  return () => {
+    isActive = false;
+    window.clearTimeout(timer);
+    window.removeEventListener('online', planSoon);
+    document.removeEventListener('visibilitychange', planSoon);
   };
 }

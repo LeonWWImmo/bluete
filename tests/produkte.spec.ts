@@ -48,6 +48,28 @@ test.describe('mit nachgestellten Antworten', () => {
   // In WebKit gehen Anfragen über den Service Worker sonst an page.route vorbei.
   test.use({ serviceWorkers: 'block' });
 
+  test('Fällt beim Laden des Pakets eine Datei aus, kommt sie später nach', async ({ page }) => {
+    test.slow();
+    let failures = 0;
+    await page.route('**/produkte/7.txt*', (route) => {
+      failures += 1;
+      return failures === 1 ? route.fulfill({ status: 503, body: '' }) : route.continue();
+    });
+    await page.clock.install();
+    await start(page);
+    await page.goto('/#/bedarf');
+    await page.clock.fastForward(8_000);
+    const saved = () =>
+      page.evaluate(async () => {
+        const names = (await caches.keys()).filter((name) => name.startsWith('produkte-'));
+        return names.length === 0 ? 0 : (await (await caches.open(names[0])).keys()).length;
+      });
+    await expect.poll(saved, { timeout: 60_000 }).toBe(128);
+    await page.clock.fastForward(61_000);
+    await expect(page.getByText(/396.517 Produkte sind auf dem Handy/)).toBeVisible();
+    expect(failures).toBe(2);
+  });
+
   test('Fällt die Datenbank aus, hilft das Paket', async ({ page }) => {
     await page.route('https://world.openfoodfacts.org/**', (route) => route.abort());
     await start(page);
