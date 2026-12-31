@@ -28,6 +28,7 @@ import { Loading } from '../ui/Loading';
 import { Bloom, Heart } from '../ui/Bloom';
 import { formatList, formatNumber, formatPercent } from '../ui/format';
 import { Icon } from '../ui/Icon';
+import { WidgetSync } from '../ui/WidgetSync';
 import { DrinkSection } from './today/DrinkSection';
 import { ProteinSection } from './today/ProteinSection';
 import { SuggestionSection } from './today/SuggestionSection';
@@ -219,6 +220,7 @@ export function TodayScreen({ day }: { day: string }) {
       </section>
       <OpenMeals meals={meals} />
       {isToday && !selected && <SuggestionSection />}
+      {isToday && <WidgetSync />}
       {isToday && !selected && <ProteinSection meals={meals} eaten={totals.protein} />}
       <DrinkSection day={day} meals={meals} />
       <ul className="macros">

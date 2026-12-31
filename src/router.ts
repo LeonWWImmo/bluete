@@ -20,6 +20,7 @@ const SCREENS = [
   'besonderheiten',
   'bedarf',
   'sicherung',
+  'widget',
 ] as const;
 
 export type Screen = (typeof SCREENS)[number];

@@ -47,4 +47,13 @@ send "bluete://widget/?v=1&d=$today&s=1,2&e=zwei"
 send "bluete://widget/"
 sleep 2
 screen | grep -q '93 % Energie' || { echo 'Kaputte Adresse hat etwas verändert'; exit 1; }
+
+# Dasselbe mit der echten Web-App in Chrome.
+adb shell "echo 'chrome --disable-fre --no-first-run --no-default-browser-check' > /data/local/tmp/chrome-command-line"
+adb shell am set-debug-app --persistent com.android.chrome
+adb reverse tcp:4180 tcp:4180
+adb shell "am start -a android.intent.action.VIEW -d 'http://localhost:4180/' com.android.chrome" > /dev/null
+sleep 8
+adb forward tcp:9222 localabstract:chrome_devtools_remote
+node android/ablauf.mjs "$out" || { shot fehler-chrome 0; exit 1; }
 echo 'Alles in Ordnung'

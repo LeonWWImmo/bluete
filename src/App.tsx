@@ -32,6 +32,7 @@ import { ShoppingScreen } from './screens/ShoppingScreen';
 import { TrainingScreen } from './screens/TrainingScreen';
 import { TodayScreen } from './screens/TodayScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
+import { WidgetScreen } from './screens/WidgetScreen';
 import { keepStorage } from './services/backupFile';
 import { watchOfflineModel } from './services/offlineModel';
 import { watchQueue } from './services/queue';
@@ -90,6 +91,8 @@ function CurrentScreen({ screen, param }: Route) {
       return <NeedsScreen />;
     case 'sicherung':
       return <BackupScreen />;
+    case 'widget':
+      return <WidgetScreen hint={param} />;
   }
 }
 

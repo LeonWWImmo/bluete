@@ -1,6 +1,7 @@
 package io.github.leonwwimmo.bluete.widget;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.widget.Toast;
@@ -17,7 +18,10 @@ public class ReceiveActivity extends Activity {
             // Nur beim ersten Verbinden, sonst stört es bei jeder Mahlzeit.
             if ("1".equals(uri.getQueryParameter("neu"))) {
                 Toast.makeText(this, R.string.received, Toast.LENGTH_SHORT).show();
-                startActivity(new android.content.Intent(this, MainActivity.class));
+                // Eigener Stapel, sonst käme diese Ansicht bei jeder Übergabe wieder nach vorne.
+                startActivity(
+                        new Intent(this, MainActivity.class)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
             }
         }
         finish();

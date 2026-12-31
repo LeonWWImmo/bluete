@@ -102,6 +102,12 @@ export function NeedsScreen() {
       <OfflineSection />
       <AppSection />
       <section className="settings">
+        <h2>Startbildschirm</h2>
+        <a className="button quiet" href={hrefFor('widget')}>
+          Widget einrichten
+        </a>
+      </section>
+      <section className="settings">
         <h2>Deine Daten</h2>
         <a className="button quiet" href={hrefFor('sicherung')}>
           Sichern und umziehen
