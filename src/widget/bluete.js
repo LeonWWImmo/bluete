@@ -169,7 +169,7 @@ function buildWidget(family) {
   return widget;
 }
 
-const query = args.queryParameters;
+const query = args.queryParameters || {};
 if (config.runsInApp && query.d) {
   const day = readDay(query);
   await draw(bloomSvg(day.shares, day.energy), 'heute.png');
