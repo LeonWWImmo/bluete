@@ -53,14 +53,14 @@ Die Einträge bleiben erhalten. Was sich geändert hat, steht in der [Änderungs
 
 ## Was sie kann
 
-| Bereich    | Inhalt                                                                                                          |
-| ---------- | --------------------------------------------------------------------------------------------------------------- |
-| **Heute**  | Tagesblüte, offene Kalorien, Vorschläge nach Uhrzeit (abends auch fürs Frühstück), Trinken                      |
-| **Essen**  | Tagebuch, frühere Mahlzeiten mit einem Tipp nochmals, eigene Rezepte auch aus einem Screenshot, Einkaufsliste   |
-| **Kamera** | Foto, Galerie, Strichcode und QR-Code, Suche in rund 7400 Lebensmitteln                                         |
-| **Garten** | Kalender mit einer Blüte pro Tag, Wochenrückblick, Zyklus mit Vorhersage und spontanen Tagen                    |
-| **Körper** | Wie gut das Essen Hormone und Körper versorgt und was den Rest auffüllt, Blutwerte auch vom Foto, Gewicht       |
-| **Profil** | Ernährungsweise, Präparate, Unverträglichkeiten, Sichelzellkrankheit, zu viel Eisen, Nierenkrankheit, Sicherung |
+| Bereich    | Inhalt                                                                                                                                              |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Heute**  | Tagesblüte, offene Kalorien, Vorschläge nach Uhrzeit (abends auch fürs Frühstück), Trinken                                                          |
+| **Essen**  | Tagebuch, frühere Mahlzeiten mit einem Tipp nochmals, eigene Rezepte auch aus einem Screenshot, Backideen nach fehlenden Nährstoffen, Einkaufsliste |
+| **Kamera** | Foto, Galerie, Strichcode und QR-Code, Suche in rund 7400 Lebensmitteln                                                                             |
+| **Garten** | Kalender mit einer Blüte pro Tag, Wochenrückblick, Zyklus mit Vorhersage und spontanen Tagen                                                        |
+| **Körper** | Wie gut das Essen Hormone und Körper versorgt und was den Rest auffüllt, Blutwerte auch vom Foto, Gewicht, Eiweiss beim Krafttraining               |
+| **Profil** | Ernährungsweise, Präparate, Unverträglichkeiten, Sichelzellkrankheit, zu viel Eisen, Nierenkrankheit, Sicherung                                     |
 
 <div align="center">
 <img src="public/bilder/essen.png" width="30%" alt="Tagebuch"> <img src="public/bilder/garten.png" width="30%" alt="Kalender mit einer Blüte pro Tag"> <img src="public/bilder/zyklus.png" width="30%" alt="Zykluskalender">
@@ -72,7 +72,7 @@ Die Einträge bleiben erhalten. Was sich geändert hat, steht in der [Änderungs
   Texterkennung laufen auf dem Gerät.
 - **Was ins Netz geht:** die App selbst, die Fotoerkennung und Updates kommen von GitHub. Scannst du einen
   Strichcode oder suchst eine Marke, geht die Nummer oder das Suchwort an
-  [Open Food Facts](https://world.openfoodfacts.org).
+  [Open Food Facts](https://world.openfoodfacts.org). Tippst du bei einer Backidee auf Pinterest, öffnet sich dort die Suche.
 - **Neues Handy:** Auf dem alten Handy sichern, die Datei übertragen, auf dem neuen «Sicherung einspielen».
   Die Datei enthält alles samt Fotos und ist nicht verschlüsselt.
 - **Wichtig:** Wer die App oder die Browserdaten löscht, löscht auch die Einträge. Dann hilft nur eine

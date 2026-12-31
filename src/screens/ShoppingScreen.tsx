@@ -2,11 +2,10 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
 import { addToShopping, allShopping, removeShopping, tickShopping } from '../data/repository';
 import { bestFoods } from '../domain/foodGroups';
-import { isComplete, sharesByDay, shortages } from '../domain/garden';
 import { VALUE_INFO } from '../domain/nutrients';
 import { sortShopping, type ShoppingItem } from '../domain/shopping';
-import { useHistory } from '../hooks/useHistory';
 import { usePerson } from '../hooks/usePerson';
+import { useShortages } from '../hooks/useShortages';
 import { Loading } from '../ui/Loading';
 import { BackButton } from '../ui/controls';
 import { formatList } from '../ui/format';
@@ -14,8 +13,6 @@ import { Icon } from '../ui/Icon';
 import { MoreInfo } from '../ui/MoreInfo';
 
 const MAX_IDEAS = 6;
-/** Vitamin D kommt vor allem von der Sonne, dafür lohnt sich kein Einkauf. */
-const NOT_FROM_FOOD = 'D';
 
 interface Idea {
   label: string;
@@ -25,12 +22,7 @@ interface Idea {
 /** Lebensmittel, die füllen, was in den letzten Wochen oft gefehlt hat. */
 function useIdeas(): { missing: string[]; ideas: Idea[] } {
   const { profile, targets, rules } = usePerson();
-  const history = useHistory();
-  if (!history) return { missing: [], ideas: [] };
-  const days = [...sharesByDay(history.meals, targets, history.supplements)]
-    .filter(([day, shares]) => day < history.today && isComplete(shares))
-    .map(([, shares]) => shares);
-  const short = shortages(days, [...rules.neutral, NOT_FROM_FOOD]);
+  const short = useShortages();
   if (short.length === 0) return { missing: [], ideas: [] };
   const offers = bestFoods(
     short.map(({ key }) => key),

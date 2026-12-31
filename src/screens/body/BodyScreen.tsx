@@ -336,6 +336,15 @@ export function BodyScreen() {
           }
         />
         <LinkRow
+          screen="training"
+          label="Training und Eiweiss"
+          text={
+            profile.training
+              ? `${targets.protein} g Eiweiss pro Tag`
+              : 'Für alle, die Kraft trainieren'
+          }
+        />
+        <LinkRow
           screen="besonderheiten"
           label="Besonderheiten"
           text={describeConditions(profile.conditions)}

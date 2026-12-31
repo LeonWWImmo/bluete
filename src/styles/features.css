@@ -779,3 +779,89 @@
 .body-row[data-empty] {
   min-height: 52px;
 }
+
+/* Backideen */
+.baking {
+  background: var(--apricot-ground);
+}
+.baking h1 + p,
+.baking h1 {
+  margin-bottom: 8px;
+}
+.baking h2 {
+  margin: 26px 0 8px;
+  font-size: 23px;
+}
+.baking .chips button[aria-pressed='false'] {
+  background: #fff8;
+}
+.bake-picture {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 26px;
+  overflow: hidden;
+  background: var(--butter);
+  font-family: var(--serif);
+  font-size: 64px;
+}
+.bake-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+main > .bake-picture {
+  margin: 8px 0 18px;
+}
+.bakes {
+  display: grid;
+  gap: 26px;
+  margin: 20px 0 26px;
+}
+.bakes a {
+  display: grid;
+  gap: 2px;
+  color: var(--muted-on-light);
+  font-size: 15px;
+}
+.bakes b {
+  margin-top: 10px;
+  color: var(--green);
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.bake-steps {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 22px;
+  padding-left: 22px;
+}
+.bake-steps li::marker {
+  font-weight: 700;
+}
+.baking .sheet-items + .button,
+.baking .button + .button {
+  margin-top: 12px;
+}
+
+/* Training */
+.training h2 {
+  margin: 26px 0 8px;
+  font-size: 23px;
+}
+.weekdays button {
+  flex: 1;
+  padding: 6px 0;
+  text-align: center;
+}
+.weekdays button[aria-pressed='false'] {
+  background: #fff8;
+}
+.training-limit {
+  margin-top: 16px;
+  padding: 16px 20px;
+  border-radius: 24px;
+  background: var(--butter);
+}

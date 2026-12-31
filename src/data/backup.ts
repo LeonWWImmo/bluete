@@ -55,6 +55,12 @@ const backupSchema = z.object({
           drinkMl: z.number().positive().optional(),
         })
         .optional(),
+      training: z
+        .object({
+          goal: z.enum(['halten', 'aufbau', 'abnehmen']),
+          days: z.array(z.number().int().min(0).max(6)),
+        })
+        .optional(),
       kcalAdjust: z.number().optional(),
       avoid: z.array(z.enum(AVOIDABLE.map(([id]) => id) as [AvoidId, ...AvoidId[]])).optional(),
       dislikes: z.array(z.string()).optional(),

@@ -110,6 +110,15 @@ export function MealsScreen({ day }: { day: string }) {
         <Icon name="forward" size={18} />
       </a>
 
+      <a className="notice recipes-link" href={hrefFor('backen')}>
+        <Icon name="oven" size={24} />
+        <span>
+          <b>Backideen</b>
+          Passend zu dem, was dir fehlt
+        </span>
+        <Icon name="forward" size={18} />
+      </a>
+
       {recent && recent.length > 0 && (
         <section>
           <h2>{isToday ? 'Nochmals essen' : 'Nachtragen'}</h2>

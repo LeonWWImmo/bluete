@@ -88,6 +88,11 @@ export default defineConfig(({ mode, command }) => ({
         // Die Texterkennung lädt beim ersten Rezept und geht danach ohne Netz.
         runtimeCaching: [
           {
+            urlPattern: ({ url }) => url.pathname.includes('/backen/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'backbilder-v1' },
+          },
+          {
             urlPattern: ({ url }) => url.pathname.includes('/ocr/'),
             handler: 'CacheFirst',
             options: { cacheName: 'texterkennung-v1' },

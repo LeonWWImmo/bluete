@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { watchProfile } from './data/profileStore';
+import { findBake } from './domain/baking';
 import { findMarker } from './domain/bloodMarkers';
 import { dayKey, isDayKey } from './domain/days';
 import type { Profile } from './domain/needs';
@@ -8,6 +9,8 @@ import { useClock } from './hooks/useClock';
 import { personFrom, PersonContext } from './hooks/usePerson';
 import { useProfile } from './hooks/useProfile';
 import { useRoute, type Route } from './router';
+import { BakeScreen } from './screens/baking/BakeScreen';
+import { BakingScreen } from './screens/baking/BakingScreen';
 import { BodyScreen } from './screens/body/BodyScreen';
 import { LabReportScreen } from './screens/body/LabReportScreen';
 import { MarkerScreen } from './screens/body/MarkerScreen';
@@ -26,6 +29,7 @@ import { RecipesScreen } from './screens/recipes/RecipesScreen';
 import { BackupScreen } from './screens/settings/BackupScreen';
 import { SearchScreen } from './screens/SearchScreen';
 import { ShoppingScreen } from './screens/ShoppingScreen';
+import { TrainingScreen } from './screens/TrainingScreen';
 import { TodayScreen } from './screens/TodayScreen';
 import { WelcomeScreen } from './screens/WelcomeScreen';
 import { keepStorage } from './services/backupFile';
@@ -58,6 +62,12 @@ function CurrentScreen({ screen, param }: Route) {
       );
     case 'einkauf':
       return <ShoppingScreen />;
+    case 'backen': {
+      const bake = findBake(param);
+      return bake ? <BakeScreen key={bake.id} bake={bake} /> : <BakingScreen />;
+    }
+    case 'training':
+      return <TrainingScreen />;
     case 'garten':
       return <GardenScreen view={param} />;
     case 'koerper': {

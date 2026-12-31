@@ -9,6 +9,8 @@ const SCREENS = [
   'rezepte',
   'rezept',
   'einkauf',
+  'backen',
+  'training',
   'garten',
   'koerper',
   'blutwerte',

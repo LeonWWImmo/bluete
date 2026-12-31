@@ -2,6 +2,7 @@ import type { Avoided } from './avoid';
 import { rulesFor, type Conditions } from './conditions';
 import type { Diet } from './foodGroups';
 import type { ThemeId } from './themes';
+import { proteinPerKg, type Training } from './training';
 import type { BodyKey, NutrientKey, NutrientTotals } from './nutrients';
 
 export type Sex = 'm' | 'w';
@@ -27,6 +28,8 @@ export interface Profile extends Avoided {
   hiddenIdeas?: string[];
   /** Erkrankungen und Anlagen, die Bedarf und Bewertung verändern. */
   conditions?: Conditions;
+  /** Krafttraining: bestimmt das Eiweissziel. */
+  training?: Training;
   /** Ausgleich in kcal, wenn der Gewichtsverlauf einen anderen Verbrauch zeigt. */
   kcalAdjust?: number;
 }
@@ -133,7 +136,7 @@ export function dailyNeeds(profile: Profile, today = new Date()): DailyNeeds {
 
   // Bei höherem Gewicht zählt für Eiweiss das Gewicht bei BMI 25.
   const referenceKg = Math.min(profile.weightKg, MAX_REFERENCE_BMI * (profile.heightCm / 100) ** 2);
-  const protein = Math.round(referenceKg * rules.proteinPerKg);
+  const protein = Math.round(referenceKg * proteinPerKg(profile, rules, age));
   const fat = Math.round((kcal * FAT_SHARE) / KCAL_PER_G.fat);
   const carbs = roundTo(
     (kcal - protein * KCAL_PER_G.protein - fat * KCAL_PER_G.fat) / KCAL_PER_G.carbs,

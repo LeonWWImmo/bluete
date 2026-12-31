@@ -13,30 +13,7 @@ import { BackButton, Slider } from '../../ui/controls';
 import { formatNumber } from '../../ui/format';
 import { Icon } from '../../ui/Icon';
 import { MoreInfo } from '../../ui/MoreInfo';
-
-interface SwitchProps {
-  label: string;
-  hint: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}
-
-function Switch({ label, hint, checked, onChange }: SwitchProps) {
-  return (
-    <label className="switch">
-      <span>
-        <b>{label}</b>
-        {hint}
-      </span>
-      <input
-        type="checkbox"
-        role="switch"
-        checked={checked}
-        onChange={(event) => onChange(event.target.checked)}
-      />
-    </label>
-  );
-}
+import { Switch } from '../../ui/Switch';
 
 function AvoidSection() {
   const { avoid = [], dislikes = [] } = usePerson().profile;

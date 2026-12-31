@@ -29,6 +29,7 @@ import { Bloom, Heart } from '../ui/Bloom';
 import { formatList, formatNumber, formatPercent } from '../ui/format';
 import { Icon } from '../ui/Icon';
 import { DrinkSection } from './today/DrinkSection';
+import { ProteinSection } from './today/ProteinSection';
 import { SuggestionSection } from './today/SuggestionSection';
 
 const MACROS: readonly [key: MacroKey, label: string][] = [
@@ -218,6 +219,7 @@ export function TodayScreen({ day }: { day: string }) {
       </section>
       <OpenMeals meals={meals} />
       {isToday && !selected && <SuggestionSection />}
+      {isToday && !selected && <ProteinSection meals={meals} eaten={totals.protein} />}
       <DrinkSection day={day} meals={meals} />
       <ul className="macros">
         {MACROS.map(([key, label]) => (

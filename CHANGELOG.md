@@ -2,6 +2,12 @@
 
 Die App aktualisiert sich von selbst. Die eigene Version steht unter «Dein Bedarf», «App».
 
+## 1.5.0 (31. Dezember 2026)
+
+- Neu: Backideen unter «Essen», geordnet nach dem, was dir zuletzt gefehlt hat. Mit Bild, Zutaten, Zubereitung, Einkaufsliste und der passenden Suche auf Pinterest
+- Neu: «Training und Eiweiss» unter «Körper» für alle, die Kraft trainieren: Eiweissziel, Verteilung auf die Mahlzeiten, Trainingstage und was viel Eiweiss bringt
+- Bei Nieren- oder Sichelzellkrankheit und unter 18 bleibt das Eiweissziel, wie es ist
+
 ## 1.4.1 (31. Dezember 2026)
 
 - Behoben: Manchmal blieb nur die Farbe stehen, ohne Einträge. Antwortet der Handyspeicher nicht, verbindet sich die App jetzt von selbst neu
