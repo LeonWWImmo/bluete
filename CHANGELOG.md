@@ -2,6 +2,13 @@
 
 Die App aktualisiert sich von selbst. Die eigene Version steht unter «Dein Bedarf», «App».
 
+## 1.4.1 (31. Dezember 2026)
+
+- Behoben: Manchmal blieb nur die Farbe stehen, ohne Einträge. Antwortet der Handyspeicher nicht, verbindet sich die App jetzt von selbst neu
+- Startet auf langsamen Handys fast dreimal so schnell, und beim Wechseln der Seiten steht der Inhalt sofort da
+- Die Fotoerkennung lädt erst, wenn die App ruhig läuft, und lässt den Einträgen Vortritt
+- Neues Symbol ohne den Streifen am oberen Rand
+
 ## 1.4.0 (31. Dezember 2026)
 
 - Behoben: Grösse, Gewicht, Allergien und andere Angaben gingen verloren, wenn die App kurz danach zuging

@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
-import { backupStatus } from '../data/backup';
+import { backupStatus } from '../data/backupStatus';
 import { allSupplements, mealsOfDay } from '../data/repository';
 import { neutralNote } from '../domain/conditions';
 import { dayKey, formatDate, formatWeekday, parseDay } from '../domain/days';
@@ -22,7 +22,9 @@ import {
 } from '../domain/nutrients';
 import { supplementTotals } from '../domain/supplements';
 import { usePerson } from '../hooks/usePerson';
+import { useRemembered } from '../hooks/useRemembered';
 import { hrefFor } from '../router';
+import { Loading } from '../ui/Loading';
 import { Bloom, Heart } from '../ui/Bloom';
 import { formatList, formatNumber, formatPercent } from '../ui/format';
 import { Icon } from '../ui/Icon';
@@ -162,9 +164,9 @@ function BackupReminder() {
 export function TodayScreen({ day }: { day: string }) {
   const { targets } = usePerson();
   const [selected, setSelected] = useState<NutrientKey | null>(null);
-  const meals = useLiveQuery(() => mealsOfDay(day), [day]);
-  const supplements = useLiveQuery(allSupplements);
-  if (!meals || !supplements) return <main className="screen today" />;
+  const meals = useRemembered(`tag ${day}`, () => mealsOfDay(day));
+  const supplements = useRemembered('präparate', allSupplements);
+  if (!meals || !supplements) return <Loading className="screen today" />;
 
   const supplemented = supplementTotals(supplements, day);
   const totals = addTotals(sumMeals(meals), supplemented);

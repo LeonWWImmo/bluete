@@ -13,6 +13,7 @@ import { dayKey, isDayKey } from '../../domain/days';
 import { parseLabReport } from '../../domain/labReport';
 import { usePerson } from '../../hooks/usePerson';
 import { goBack } from '../../router';
+import { Loading } from '../../ui/Loading';
 import { BackButton } from '../../ui/controls';
 import { parseDecimal } from '../../ui/format';
 import { TextScan } from '../../ui/TextScan';
@@ -96,7 +97,7 @@ export function LabReportScreen() {
   const [day, setDay] = useState(today);
   const [message, setMessage] = useState('');
   const [wrong, setWrong] = useState<readonly MarkerId[]>([]);
-  if (!values) return <main className="screen body detail" />;
+  if (!values) return <Loading className="screen body detail" />;
   const latest = latestByMarker(values);
 
   const emptyDraft = (marker: Marker): Draft => {

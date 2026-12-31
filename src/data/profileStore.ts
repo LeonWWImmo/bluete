@@ -110,21 +110,39 @@ async function saveOrRetry(isCopied: boolean): Promise<void> {
 
 /** Lädt das Profil und holt nach, was beim letzten Mal nicht mehr fertig wurde. */
 async function load(): Promise<void> {
+  let isRestoring = false;
+  if (!stored) {
+    // Die Kopie ist sofort da, so muss der Start nicht auf die Datenbank warten.
+    const copy = readCopy();
+    if (copy) {
+      stored = copy.profile;
+      isRestoring = !copy.isSaved;
+      if (isRestoring) {
+        open = { ...copy.profile };
+        isOwnCopy = true;
+      }
+      refresh();
+    }
+  }
   const row = withoutId(await db.profile.get('me'));
-  if (stored !== undefined) return;
-  const copy = readCopy();
-  if (copy && (!row || !copy.isSaved)) {
-    stored = copy.profile;
-    // Was in der Kopie fehlt, wurde entfernt und soll auch aus der Datenbank verschwinden.
-    const removed = Object.keys(row ?? {}).map((key) => [key, undefined]);
-    open = { ...Object.fromEntries(removed), ...copy.profile };
-    isOwnCopy = true;
-    refresh();
-    await saveOrRetry(true);
-  } else {
+  if (!stored || (row && !hasOpen())) {
     stored = row;
     refresh();
+    return;
   }
+  if (!row) open = { ...stored, ...open };
+  else if (isRestoring) {
+    // Was in der Kopie fehlt, wurde entfernt und soll auch aus der Datenbank verschwinden.
+    const removed = Object.keys(row).map((key) => [key, undefined]);
+    open = { ...Object.fromEntries(removed), ...open };
+  }
+  await saveOrRetry(true);
+}
+
+/** Nach einer neuen Verbindung zur Datenbank: Hängengebliebenes nochmals schreiben. */
+export function resumeSaving(): void {
+  saving = undefined;
+  if (hasOpen()) void saveOrRetry(true);
 }
 
 export async function saveProfile(profile: Profile): Promise<void> {
@@ -151,6 +169,7 @@ let failure: unknown;
 
 /** Lädt das Profil und folgt Änderungen von anderswo, etwa einer eingespielten Sicherung. */
 export function watchProfile(): () => void {
+  failure = undefined;
   const follow = liveQuery(() => db.profile.get('me')).subscribe({
     next: (row) => {
       // Vor dem ersten Laden und solange etwas offen ist, gilt der eigene Stand.

@@ -7,6 +7,7 @@ import { VALUE_INFO } from '../domain/nutrients';
 import { sortShopping, type ShoppingItem } from '../domain/shopping';
 import { useHistory } from '../hooks/useHistory';
 import { usePerson } from '../hooks/usePerson';
+import { Loading } from '../ui/Loading';
 import { BackButton } from '../ui/controls';
 import { formatList } from '../ui/format';
 import { Icon } from '../ui/Icon';
@@ -75,7 +76,7 @@ export function ShoppingScreen() {
   const [text, setText] = useState('');
   const items = useLiveQuery(allShopping);
   const { missing, ideas } = useIdeas();
-  if (!items) return <main className="screen shopping detail" />;
+  if (!items) return <Loading className="screen shopping detail" />;
 
   const labels = new Set(items.filter(({ done }) => !done).map(({ label }) => label));
   const open = ideas.filter(({ label }) => !labels.has(label));

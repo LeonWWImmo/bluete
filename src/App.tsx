@@ -31,6 +31,7 @@ import { WelcomeScreen } from './screens/WelcomeScreen';
 import { keepStorage } from './services/backupFile';
 import { watchOfflineModel } from './services/offlineModel';
 import { watchQueue } from './services/queue';
+import { Loading } from './ui/Loading';
 import { Nav } from './ui/Nav';
 import { Toast } from './ui/Toast';
 
@@ -112,6 +113,7 @@ export function App() {
   }, [hasProfile]);
   return (
     <div className="device">
+      {profile === undefined && <Loading className="screen today" />}
       {profile === null && <WelcomeScreen />}
       {profile && <PersonalApp profile={profile} />}
     </div>

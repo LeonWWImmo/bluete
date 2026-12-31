@@ -7,6 +7,7 @@ import { dayKey, formatLongDate, isDayKey, parseDay, shiftDay } from '../../doma
 import { ADULT_AGE, maintenanceKcal } from '../../domain/needs';
 import { calibrate, notableLoss } from '../../domain/weight';
 import { usePerson } from '../../hooks/usePerson';
+import { Loading } from '../../ui/Loading';
 import { BackButton, DecimalInput } from '../../ui/controls';
 import { formatMeasured, formatNumber, formatPercent, parseDecimal } from '../../ui/format';
 import { Icon } from '../../ui/Icon';
@@ -64,7 +65,7 @@ export function WeightScreen() {
   const today = dayKey(new Date());
   const weights = useLiveQuery(allWeights);
   const meals = useLiveQuery(() => mealsBetween(shiftDay(today, -LOOKBACK_DAYS), today), [today]);
-  if (!weights || !meals) return <main className="screen body detail" />;
+  if (!weights || !meals) return <Loading className="screen body detail" />;
 
   const loss = notableLoss(weights, today);
   const isSick = hasSickleCellDisease(profile.conditions ?? {});

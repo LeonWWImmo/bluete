@@ -4,6 +4,7 @@ import { findMarker, groupsFor } from '../../domain/bloodMarkers';
 import { hasSickleCellDisease } from '../../domain/conditions';
 import { usePerson } from '../../hooks/usePerson';
 import { hrefFor } from '../../router';
+import { Loading } from '../../ui/Loading';
 import { BackButton } from '../../ui/controls';
 import { DropAlert } from './DropAlert';
 import { MarkerRow } from './MarkerRow';
@@ -13,7 +14,7 @@ import { MoreInfo } from '../../ui/MoreInfo';
 export function MarkersScreen() {
   const { person } = usePerson();
   const values = useLiveQuery(allBloodValues);
-  if (!values) return <main className="screen body detail" />;
+  if (!values) return <Loading className="screen body detail" />;
   return (
     <main className="screen body detail">
       <header className="toolbar">

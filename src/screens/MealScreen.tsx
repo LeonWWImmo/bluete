@@ -7,6 +7,7 @@ import { dayKey } from '../domain/days';
 import { mapValues } from '../domain/nutrients';
 import { usePerson } from '../hooks/usePerson';
 import { goBack, hrefFor } from '../router';
+import { Loading } from '../ui/Loading';
 import { PhotoImage } from '../ui/PhotoImage';
 import { Bloom } from '../ui/Bloom';
 import { BackButton, GramsInput } from '../ui/controls';
@@ -122,7 +123,7 @@ export function MealScreen({ id }: { id: string }) {
     return { meal, photo: meal?.photoId ? await db.photos.get(meal.photoId) : undefined };
   }, [id]);
 
-  if (!data) return <main className="screen meal" />;
+  if (!data) return <Loading className="screen meal" />;
   const { meal, photo } = data;
   if (!meal) {
     return (

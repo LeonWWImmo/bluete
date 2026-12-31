@@ -24,8 +24,10 @@ export type ModelState =
 
 /** Steht auf "aus", wenn jemand die Erkennung selbst entfernt hat. */
 const AUTO_KEY = 'fotoerkennung-automatisch';
-/** Erst starten lassen, dann laden. */
-const AUTO_DELAY_MS = 3000;
+/** Erst in Ruhe starten lassen, dann laden. */
+const AUTO_DELAY_MS = 20_000;
+/** Atempause zwischen zwei Stücken, damit Einträge und Seiten nicht warten müssen. */
+const PART_PAUSE_MS = 250;
 
 let current: ModelState = { state: 'missing' };
 let running: Promise<void> | undefined;
@@ -101,6 +103,7 @@ async function downloadFile(file: string, onBytes: (bytes: number) => void): Pro
     received += loaded.part.size;
     total = loaded.total;
     onBytes(loaded.part.size);
+    if (!saved) await new Promise((resolve) => setTimeout(resolve, PART_PAUSE_MS));
   }
   await cache.put(url, new Response(new Blob(parts)));
 }
@@ -150,8 +153,16 @@ async function installIfWanted(): Promise<void> {
 
 /** Lädt die Erkennung von selbst und macht weiter, sobald wieder Netz da ist. */
 export function watchOfflineModel(): () => void {
-  const check = () => void installIfWanted();
-  const timer = window.setTimeout(check, AUTO_DELAY_MS);
+  let timer = 0;
+  const check = () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => void installIfWanted(), AUTO_DELAY_MS);
+  };
+  check();
+  // Ob sie schon da ist, zählt sofort.
+  void isOfflineModelInstalled().then((isInstalled) => {
+    if (isInstalled && !running) publish({ state: 'ready' });
+  });
   window.addEventListener('online', check);
   document.addEventListener('visibilitychange', check);
   return () => {

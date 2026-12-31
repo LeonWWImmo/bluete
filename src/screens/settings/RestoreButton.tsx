@@ -1,5 +1,4 @@
 import { useRef, useState, type ChangeEvent } from 'react';
-import { importBackup, IncompleteBackupError, isForeignFile } from '../../data/backup';
 
 /** Wählt eine Sicherung aus und spielt sie ein. */
 export function RestoreButton({ label }: { label: string }) {
@@ -12,6 +11,9 @@ export function RestoreButton({ label }: { label: string }) {
     if (!file) return;
     setIsBusy(true);
     setMessage('Wird eingespielt');
+    // Erst jetzt laden, die Prüfregeln würden sonst jeden Start der App bremsen.
+    const { importBackup, IncompleteBackupError, isForeignFile } =
+      await import('../../data/backup');
     try {
       const count = await importBackup(file);
       setMessage(

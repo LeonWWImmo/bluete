@@ -1,7 +1,8 @@
-import { exportBackup, markBackup } from '../data/backup';
+import { markBackup } from '../data/backupStatus';
 import { dayKey } from '../domain/days';
 
 export async function createBackupFile(): Promise<File> {
+  const { exportBackup } = await import('../data/backup');
   const blob = await exportBackup();
   return new File([blob], `bluete-${dayKey(new Date())}.bluete`, { type: blob.type });
 }

@@ -4,13 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { findFood, toMealItem } from '../domain/foods';
 import { titleFromItems, type MealItem } from '../domain/meals';
 import { processQueue } from '../services/queue';
-import {
-  backupStatus,
-  exportBackup,
-  importBackup,
-  IncompleteBackupError,
-  markBackup,
-} from './backup';
+import { exportBackup, importBackup, IncompleteBackupError } from './backup';
+import { backupStatus, markBackup } from './backupStatus';
 import { db } from './db';
 import { saveProfile } from './profileStore';
 import {

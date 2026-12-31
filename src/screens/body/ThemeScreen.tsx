@@ -6,6 +6,7 @@ import { checkValue } from '../../domain/health';
 import { labelsOf, markersOf, type Theme } from '../../domain/themes';
 import { useAverage } from '../../hooks/useAverage';
 import { usePerson } from '../../hooks/usePerson';
+import { Loading } from '../../ui/Loading';
 import { Blossom } from '../../ui/Blossom';
 import { BackButton } from '../../ui/controls';
 import { CheckList, summarize } from './CheckList';
@@ -17,7 +18,7 @@ export function ThemeScreen({ theme }: { theme: Theme }) {
   const { profile, person, targets, rules, hasCycle } = usePerson();
   const average = useAverage(targets);
   const values = useLiveQuery(allBloodValues);
-  if (average === undefined || !values) return <main className="screen body detail" />;
+  if (average === undefined || !values) return <Loading className="screen body detail" />;
   const checks =
     average && theme.roles.map(([key]) => checkValue(key, average, targets, rules.neutral));
   const markers = markersOf(theme, person.sex);

@@ -1,8 +1,8 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { allSupplements, mealsBetween } from '../data/repository';
 import { dayKey, shiftDay } from '../domain/days';
 import { averageOf, type Average } from '../domain/health';
 import type { NutrientTotals } from '../domain/nutrients';
+import { useRemembered } from './useRemembered';
 
 const LOOKBACK_DAYS = 30;
 
@@ -12,9 +12,8 @@ export function useAverage(
   { onlyFood = false } = {},
 ): Average | null | undefined {
   const today = dayKey(new Date());
-  const data = useLiveQuery(
-    () => Promise.all([mealsBetween(shiftDay(today, -LOOKBACK_DAYS), today), allSupplements()]),
-    [today],
+  const data = useRemembered(`schnitt ${today}`, () =>
+    Promise.all([mealsBetween(shiftDay(today, -LOOKBACK_DAYS), today), allSupplements()]),
   );
   if (!data) return undefined;
   const [meals, supplements] = data;

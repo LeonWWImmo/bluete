@@ -267,4 +267,10 @@ export function foodsInSection({ match }: FoodSection, foods: readonly Food[]): 
 }
 
 /** Sofort bereit, bis die ganze Liste geladen ist. */
-export const searchSwissFoods = createFoodSearch(FOODS);
+let swissSearch: FoodSearch | undefined;
+
+/** Das Verzeichnis entsteht erst bei der ersten Suche, es würde sonst jeden Start bremsen. */
+export const searchSwissFoods: FoodSearch = (query, limit) => {
+  swissSearch ??= createFoodSearch(FOODS);
+  return swissSearch(query, limit);
+};

@@ -11,6 +11,7 @@ import {
   timeOnDay,
 } from '../domain/days';
 import { sumItems, type Meal } from '../domain/meals';
+import { useRemembered } from '../hooks/useRemembered';
 import { hrefFor, redirect } from '../router';
 import { PhotoImage } from '../ui/PhotoImage';
 import { formatNumber } from '../ui/format';
@@ -46,8 +47,8 @@ function MealRow({ meal }: { meal: Meal }) {
 }
 
 export function MealsScreen({ day }: { day: string }) {
-  const meals = useLiveQuery(() => mealsOfDay(day), [day]);
-  const recent = useLiveQuery(() => recentMeals(), []);
+  const meals = useRemembered(`tag ${day}`, () => mealsOfDay(day));
+  const recent = useRemembered('letzte', () => recentMeals());
   const recipeCount = useLiveQuery(() => db.recipes.count());
   const today = dayKey(new Date());
   const isToday = day === today;

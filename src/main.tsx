@@ -8,15 +8,16 @@ import './styles/body.css';
 import './styles/features.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from './App';
+import { Root } from './Root';
 import { watchBars } from './services/barColor';
 import { watchInstall } from './services/install';
 import { watchSaveErrors } from './services/saveErrors';
+import { watchStorage } from './services/storageRecovery';
 import { startUpdates } from './services/updates';
-import { ErrorBoundary } from './ui/ErrorBoundary';
 
 watchInstall();
 watchSaveErrors();
+watchStorage();
 startUpdates();
 
 const root = document.getElementById('root');
@@ -24,8 +25,6 @@ if (!root) throw new Error('Startelement fehlt');
 watchBars(root);
 createRoot(root).render(
   <StrictMode>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
+    <Root />
   </StrictMode>,
 );

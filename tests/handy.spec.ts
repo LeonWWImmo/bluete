@@ -75,6 +75,27 @@ test('Werte bleiben, auch wenn die App sofort danach zugeht', async ({ page, con
   );
 });
 
+test('Antwortet die Datenbank nicht mehr, fängt sich die App von selbst', async ({ page }) => {
+  // So verhält sich Safari manchmal, wenn die App aus dem Hintergrund zurückkommt.
+  await page.addInitScript(() => {
+    const isBroken = sessionStorage.getItem('stumm') === 'ja';
+    sessionStorage.removeItem('stumm');
+    if (!isBroken) return;
+    const silent = () => new EventTarget() as never;
+    for (const method of ['get', 'getAll', 'count', 'openCursor'] as const) {
+      IDBObjectStore.prototype[method] = silent;
+      IDBIndex.prototype[method] = silent;
+    }
+  });
+  await start(page);
+  await page.evaluate(() => sessionStorage.setItem('stumm', 'ja'));
+  await page.reload();
+  await expect(page.getByText('Einträge werden geladen')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Noch nichts eingetragen' })).toBeVisible({
+    timeout: 20_000,
+  });
+});
+
 test('Beim Einrichten bleiben die Werte, wenn die App dazwischen zugeht', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('slider', { name: 'Grösse' }).fill('162');
@@ -119,7 +140,7 @@ test.describe('Ohne eigenes Zutun', () => {
     test.slow();
     await start(page);
     await page.goto('/#/bedarf');
-    await expect(page.getByText(/Fotoerkennung lädt, \d+/)).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Fotoerkennung lädt, \d+/)).toBeVisible({ timeout: 40_000 });
     await context.setOffline(true);
     await page.waitForTimeout(1000);
     await context.setOffline(false);

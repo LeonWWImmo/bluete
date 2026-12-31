@@ -13,6 +13,7 @@ import {
 import { formatLongDate, parseDay } from '../../domain/days';
 import { useAverage } from '../../hooks/useAverage';
 import { usePerson } from '../../hooks/usePerson';
+import { Loading } from '../../ui/Loading';
 import { BackButton } from '../../ui/controls';
 import { formatMeasured, formatRounded } from '../../ui/format';
 import { Icon } from '../../ui/Icon';
@@ -95,7 +96,7 @@ export function MarkerScreen({ marker }: { marker: Marker }) {
   const [toDelete, setToDelete] = useState<BloodValue | null>(null);
   const entries = useLiveQuery(() => bloodValuesOf(marker.id), [marker.id]);
   const average = useAverage(targets);
-  if (!entries || average === undefined) return <main className="screen body detail" />;
+  if (!entries || average === undefined) return <Loading className="screen body detail" />;
 
   const latest = entries.at(-1);
   const side = rateLatest(entries, person)?.band?.side;

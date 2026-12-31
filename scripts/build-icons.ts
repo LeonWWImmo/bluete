@@ -39,7 +39,7 @@ await mkdir(TARGET_DIR, { recursive: true });
 const browser = await chromium.launch({ channel: 'chrome' });
 for (const { file, size, radius } of ICONS) {
   const page = await browser.newPage({ viewport: { width: size, height: size } });
-  await page.setContent(`<style>*{margin:0;display:block}</style>${iconSvg(radius)}`);
+  await page.setContent(`<style>body{margin:0}svg{display:block}</style>${iconSvg(radius)}`);
   await page.screenshot({ path: `${TARGET_DIR}/${file}` });
   await page.close();
 }

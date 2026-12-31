@@ -1,4 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useRemembered } from '../../hooks/useRemembered';
 import { useState } from 'react';
 import { allBloodValues, allWeights } from '../../data/repository';
 import { findMarker, rateLatest, type BloodValue } from '../../domain/bloodMarkers';
@@ -11,6 +11,7 @@ import { labelsOf, markersOf, THEMES, type Theme, type ThemeKind } from '../../d
 import { useHistory } from '../../hooks/useHistory';
 import { usePerson } from '../../hooks/usePerson';
 import { hrefFor, type Screen } from '../../router';
+import { Loading } from '../../ui/Loading';
 import { BarRow } from '../../ui/Bars';
 import { Segments } from '../../ui/controls';
 import { FillUpList } from '../../ui/FillUpList';
@@ -197,9 +198,9 @@ export function BodyScreen() {
   const [range, setRange] = useState(remembered.range);
   const [selected, setSelected] = useState<string | null>(null);
   const history = useHistory();
-  const values = useLiveQuery(allBloodValues);
-  const weights = useLiveQuery(allWeights);
-  if (!history || !values || !weights) return <main className="screen body" />;
+  const values = useRemembered('blutwerte', allBloodValues);
+  const weights = useRemembered('gewichte', allWeights);
+  if (!history || !values || !weights) return <Loading className="screen body" />;
 
   const { meals, supplements, today } = history;
   const eaten =

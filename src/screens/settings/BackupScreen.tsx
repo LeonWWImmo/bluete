@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
-import { backupStatus } from '../../data/backup';
+import { backupStatus } from '../../data/backupStatus';
 import { db } from '../../data/db';
 import { formatDate } from '../../domain/days';
 import { canShareFile, createBackupFile, handOver, keepStorage } from '../../services/backupFile';

@@ -1,4 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useRemembered } from './useRemembered';
 import { allCycleDays, allSupplements, mealsBetween } from '../data/repository';
 import type { CycleDay } from '../domain/cycle';
 import { dayKey, shiftDay } from '../domain/days';
@@ -18,7 +18,7 @@ export interface History {
 /** Alles, was die Vorschläge und der Bereich Körper brauchen. `undefined`, solange geladen wird. */
 export function useHistory(): History | undefined {
   const today = dayKey(new Date());
-  return useLiveQuery(async () => {
+  return useRemembered(`verlauf ${today}`, async () => {
     const [meals, supplements, cycleDays] = await Promise.all([
       mealsBetween(shiftDay(today, -LOOKBACK_DAYS), today),
       allSupplements(),
@@ -30,5 +30,5 @@ export function useHistory(): History | undefined {
       supplements,
       cycleDays,
     };
-  }, [today]);
+  });
 }

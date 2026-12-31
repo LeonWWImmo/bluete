@@ -8,6 +8,7 @@ import { itemsForServings, type Recipe } from '../../domain/recipes';
 import { usePerson } from '../../hooks/usePerson';
 import { goBack, navigate } from '../../router';
 import { logMeal } from '../../services/logMeal';
+import { Loading } from '../../ui/Loading';
 import { BackButton } from '../../ui/controls';
 import { formatNumber, formatPercent } from '../../ui/format';
 import { Icon } from '../../ui/Icon';
@@ -166,7 +167,7 @@ function RecipeView({ recipe, onEdit }: { recipe: Recipe; onEdit: () => void }) 
 export function RecipeScreen({ id }: { id: string }) {
   const [isEditing, setIsEditing] = useState(false);
   const data = useLiveQuery(async () => ({ recipe: await findRecipe(id) }), [id]);
-  if (!data) return <main className="screen recipe detail" />;
+  if (!data) return <Loading className="screen recipe detail" />;
   const { recipe } = data;
   return (
     <main className="screen recipe detail">
