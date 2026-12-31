@@ -22,20 +22,19 @@ const MEAL_RANGE = { min: 20, max: 40 };
 const MEALS_PER_DAY = 4;
 const ADULT = 18;
 
-/** Bei Sichelzell- oder Nierenkrankheit und unter 18 legt das Training das Ziel nicht höher. */
-export type TrainingLimit = 'nieren' | 'sichelzellen' | 'jugend';
+/** Bei einer Nierenkrankheit und unter 18 legt das Training das Ziel nicht höher. */
+export type TrainingLimit = 'nieren' | 'jugend';
 
 export function trainingLimit(
-  { conditions = {} }: { conditions?: { kidneys?: boolean; sickleCell?: boolean } },
+  { conditions = {} }: { conditions?: { kidneys?: boolean } },
   age: number,
 ): TrainingLimit | null {
   if (conditions.kidneys) return 'nieren';
-  if (conditions.sickleCell) return 'sichelzellen';
   return age < ADULT ? 'jugend' : null;
 }
 
 export const proteinPerKg = (
-  profile: { training?: Training; conditions?: { kidneys?: boolean; sickleCell?: boolean } },
+  profile: { training?: Training; conditions?: { kidneys?: boolean } },
   rules: Rules,
   age: number,
 ) =>

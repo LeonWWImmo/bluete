@@ -160,3 +160,16 @@ test('Einkaufsliste: nach Abteilung, in den Korb legen, leeren und zurückholen'
   await page.getByRole('button', { name: 'Rückgängig' }).click();
   await expect(page.locator('.basket')).toContainText('Cola');
 });
+
+test('Training: Mit Sichelzellkrankheit ist das Eiweissziel frei wählbar', async ({ page }) => {
+  await start(page);
+  await page.goto('/#/besonderheiten');
+  await page.getByRole('switch', { name: /^Sichelzellkrankheit/ }).click();
+  await page.goto('/#/training');
+  const total = page.locator('.bars .bar-row').first();
+  await page.getByRole('switch', { name: /Krafttraining/ }).click();
+  const before = await total.textContent();
+  await page.getByRole('button', { name: 'Abnehmen' }).click();
+  await expect(total).not.toHaveText(before ?? '');
+  await expect(page.locator('.training-limit')).toHaveCount(0);
+});

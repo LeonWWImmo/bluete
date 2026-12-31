@@ -20,7 +20,7 @@ Eingestellt unter «Körper», «Besonderheiten». Die Regeln stehen in `src/dom
 
 - Grundumsatz 10 % höher. Gemessen wurden bei HbSS 19 % (Singhal et al., Am J Clin Nutr 1993), aber
   nur an 20 Personen. Bei HbSC ist er vermutlich etwas zu hoch.
-- Eiweiss 1,2 g pro kg, Folat 400 µg, Vitamin D 40 µg, Zink 10 mg.
+- Eiweiss 1,2 g pro kg (mit Krafttraining gilt das selbst gewählte Trainingsziel), Folat 400 µg, Vitamin D 40 µg, Zink 10 mg.
 - Nach dem Wiegen schlägt die App nie von sich aus einen tieferen Bedarf vor.
 
 Die App fragt nur Ja oder Nein. Formen (HbSS, HbSC) unterscheidet sie nicht: Beim Hämoglobin gilt der

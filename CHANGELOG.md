@@ -2,6 +2,10 @@
 
 Die App aktualisiert sich von selbst. Die eigene Version steht unter «Dein Bedarf», «App».
 
+## Nächste Version
+
+- Training: Auch mit Sichelzellkrankheit wählst du dein Eiweissziel jetzt selbst
+
 ## 1.7.1 (31. Dezember 2026)
 
 - Behoben: Fiel beim Laden der Produkte eine einzelne Datei aus, blieb der Rest liegen. Jetzt lädt die App weiter und holt das Fehlende nach

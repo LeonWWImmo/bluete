@@ -2,7 +2,8 @@ name: Prüfen und veröffentlichen
 
 on:
   push:
-    branches: [main]
+    # Auf dev wird nur geprüft, veröffentlicht wird allein von main.
+    branches: [main, dev]
   pull_request:
   workflow_dispatch:
 

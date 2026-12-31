@@ -135,7 +135,8 @@ npm run setup   # einmalig: Bildmodell (63 MB) und Texterkennung (8 MB)
 npm run dev     # http://localhost:5180
 ```
 
-Jeder Push auf `main` wird geprüft, getestet und danach veröffentlicht. Für eine neue Version die Nummer in
+Gearbeitet wird auf `dev`, dort wird jeder Push geprüft und getestet. Erst was auf `main` kommt, wird auch
+veröffentlicht. Für eine neue Version die Nummer in
 `package.json` erhöhen und [CHANGELOG.md](CHANGELOG.md) ergänzen.
 
 | Befehl                         | Zweck                                                           |

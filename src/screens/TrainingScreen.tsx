@@ -1,7 +1,7 @@
 import { changeProfile } from '../data/profileStore';
 import { addToShopping } from '../data/repository';
 import { suggestBakes } from '../domain/baking';
-import type { Note } from '../domain/conditions';
+import { hasSickleCellDisease, type Note } from '../domain/conditions';
 import { formatTime, formatWeekday, parseDay, shiftDay } from '../domain/days';
 import { bestFoods } from '../domain/foodGroups';
 import { groupByDay } from '../domain/garden';
@@ -52,8 +52,6 @@ const MAX_BAKES = 3;
 const LIMIT_TEXT: Record<TrainingLimit, string> = {
   nieren:
     'Bei einer Nierenkrankheit kann viel Eiweiss schaden. Dein Ziel bleibt darum tief. Wie viel gut ist, sagt dir die Praxis.',
-  sichelzellen:
-    'Bei Sichelzellkrankheit bleibt dein Eiweissziel, wie es ist, das schont die Nieren. Trainier nie bis zur Erschöpfung, mach viele Pausen, trink vorher, dabei und danach, und halte dich warm. Was für dich geht, sagt dir die Praxis.',
   jugend: 'Unter 18 erhöht die App das Eiweissziel nicht. Normales Essen reicht zum Wachsen.',
 };
 
@@ -76,6 +74,11 @@ const NOTES: readonly Note[] = [
     text: 'International Society of Sports Nutrition, Position Stand: protein and exercise (Jäger et al., 2017). Für gesunde Erwachsene.',
   },
 ];
+
+const SICKLE_NOTE: Note = {
+  title: 'Training mit Sichelzellkrankheit',
+  text: 'Wie viel Eiweiss du nimmst, entscheidest du. Lass die Nierenwerte regelmässig prüfen, bei Nierenproblemen kann viel Eiweiss schaden. Mach genug Pausen, trink vorher, dabei und danach, und halte dich warm.',
+};
 
 export function TrainingScreen() {
   const { profile, targets, rules } = usePerson();
@@ -248,7 +251,12 @@ export function TrainingScreen() {
           </ul>
         </section>
       )}
-      <MoreInfo notes={limit ? NOTES.slice(1) : NOTES} />
+      <MoreInfo
+        notes={[
+          ...(hasSickleCellDisease(profile.conditions) ? [SICKLE_NOTE] : []),
+          ...(limit ? NOTES.slice(1) : NOTES),
+        ]}
+      />
     </main>
   );
 }
