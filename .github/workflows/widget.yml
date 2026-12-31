@@ -2,6 +2,7 @@ name: Android-Widget
 
 on:
   push:
+    branches: ['**']
     paths: ['android/**', '.github/workflows/widget.yml']
   workflow_dispatch:
 
