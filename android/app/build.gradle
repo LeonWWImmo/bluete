@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.github.leonwwimmo.bluete.widget'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'io.github.leonwwimmo.bluete.widget'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '1.0'
+    }
+
+    // Der Schlüssel liegt nie im Repo. Ohne ihn entsteht nur die Testversion.
+    def keyFile = System.getenv('WIDGET_KEY_FILE')
+    signingConfigs {
+        if (keyFile) {
+            release {
+                storeFile file(keyFile)
+                storeType 'PKCS12'
+                storePassword System.getenv('WIDGET_KEY_PASSWORD')
+                keyAlias 'bluete'
+                keyPassword System.getenv('WIDGET_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (keyFile) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    lint {
+        warningsAsErrors false
+        abortOnError true
+        disable 'OldTargetApi', 'GradleDependency', 'AndroidGradlePluginVersion'
+    }
+}

@@ -8,3 +8,4 @@ data/source
 package-lock.json
 test-results
 playwright-report
+android/**/build
