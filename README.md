@@ -63,17 +63,19 @@ Zu sehen ist nur die Blume, ohne Hintergrund. Auf dem iPhone braucht das iOS 27.
 
 ## Was sie kann
 
-| Bereich    | Inhalt                                                                                                                                              |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Heute**  | Tagesblüte, offene Kalorien, Vorschläge nach Uhrzeit (abends auch fürs Frühstück), Trinken                                                          |
-| **Essen**  | Tagebuch, frühere Mahlzeiten mit einem Tipp nochmals, eigene Rezepte auch aus einem Screenshot, Backideen nach fehlenden Nährstoffen, Einkaufsliste |
-| **Kamera** | Foto, Galerie, Strichcode und QR-Code, Suche in rund 7400 Lebensmitteln                                                                             |
-| **Garten** | Kalender mit einer Blüte pro Tag, Wochenrückblick, Zyklus mit Vorhersage und spontanen Tagen                                                        |
-| **Körper** | Wie gut das Essen Hormone und Körper versorgt und was den Rest auffüllt, Blutwerte auch vom Foto, Gewicht, Eiweiss beim Krafttraining               |
-| **Profil** | Ernährungsweise, Präparate, Unverträglichkeiten, Sichelzellkrankheit, zu viel Eisen, Nierenkrankheit, Sicherung                                     |
+| Bereich    | Inhalt                                                                                                                                                               |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Heute**  | Tagesblüte, offene Kalorien, Vorschläge nach Uhrzeit (abends auch fürs Frühstück), Trinken                                                                           |
+| **Essen**  | Tagebuch, frühere Mahlzeiten mit einem Tipp nochmals, eigene Rezepte auch aus einem Screenshot, 60 Backideen als Pinnwand, Kochen Schritt für Schritt, Einkaufsliste |
+| **Kamera** | Foto, Galerie, Strichcode mit rund 396'000 Produkten auch ohne Netz, Suche in rund 7400 Lebensmitteln                                                                |
+| **Garten** | Kalender mit einer Blüte pro Tag, Wochenrückblick, Zyklus mit Vorhersage und spontanen Tagen                                                                         |
+| **Körper** | Wie gut das Essen Hormone und Körper versorgt und was den Rest auffüllt, Blutwerte auch vom Foto, Gewicht, Eiweiss beim Krafttraining                                |
+| **Profil** | Ernährungsweise, Präparate, Unverträglichkeiten, Sichelzellkrankheit, zu viel Eisen, Nierenkrankheit, Sicherung                                                      |
 
 <div align="center">
 <img src="public/bilder/essen.png" width="30%" alt="Tagebuch"> <img src="public/bilder/garten.png" width="30%" alt="Kalender mit einer Blüte pro Tag"> <img src="public/bilder/zyklus.png" width="30%" alt="Zykluskalender">
+<br>
+<img src="public/bilder/backen.png" width="30%" alt="Backideen als Pinnwand mit Bildern"> <img src="public/bilder/einkauf.png" width="30%" alt="Einkaufsliste mit Kacheln">
 </div>
 
 ## Deine Daten

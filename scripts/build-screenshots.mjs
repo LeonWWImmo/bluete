@@ -36,7 +36,8 @@ const mealId = await page.evaluate(async (base64) => {
   const data = await import('/src/data/repository.ts');
   const { itemsFromIds } = await import('/src/domain/foods.ts');
   const { addTime } = { addTime: (days, hour) => new Date(2026, 5, 17 - days, hour, 15).getTime() };
-  await data.saveProfile({
+  const { saveProfile } = await import('/src/data/profileStore.ts');
+  await saveProfile({
     ...{ sex: 'w', birthYear: 1996, heightCm: 168, weightKg: 62 },
     ...{ activity: 1.6, goal: 'halten' },
   });
@@ -76,6 +77,12 @@ const mealId = await page.evaluate(async (base64) => {
     { title: bowl[0], items: toItems(bowl[1]), status: 'ready', eatenAt: addTime(0, 12) },
     { jpeg },
   );
+  for (const label of ['Äpfel', 'Tomaten', 'Broccoli', 'Brot', 'Milch', 'Eier', 'Lachs']) {
+    await data.addToShopping([{ label }]);
+  }
+  const [, , , bread, milk] = await data.allShopping();
+  for (const { id } of [bread, milk]) await data.tickShopping(id, true);
+  await data.toggleSavedBake('shakshuka');
   await data.addDrink('2026-06-17', 900);
   for (const day of [1, 2, 3, 4]) {
     await data.changeCycleDay(`2026-06-0${day}`, () => ({ flow: 'mittel' }));
@@ -90,6 +97,8 @@ const SHOTS = [
   ['essen', 'essen'],
   ['garten', 'garten'],
   ['zyklus', 'garten/zyklus'],
+  ['backen', 'backen'],
+  ['einkauf', 'einkauf'],
 ];
 for (const [name, route] of SHOTS) {
   await page.goto(`${APP}/#/${route}`);

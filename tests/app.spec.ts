@@ -242,6 +242,8 @@ test('Umzug: Sicherung mit Foto auf ein leeres Gerät', async ({ page, browser }
   await page.goto('/#/aufnehmen');
   await pickPhoto(page, PHOTO);
   await expect(page.locator('.meal-photo img')).toBeVisible();
+  // Vorher rutscht der Link noch, dann ginge der Tipp daneben.
+  await expect(page.getByText(/^Sobald die Fotoerkennung geladen ist/)).toBeVisible();
   // Ein Foto allein zählt noch nicht als Mahlzeit, eine Zutat gehört dazu.
   await page.getByRole('link', { name: 'Zutat ergänzen' }).click();
   await page.getByRole('searchbox').fill('apfel');
