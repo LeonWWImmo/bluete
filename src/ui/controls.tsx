@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { formatMl, LITRE, type Unit } from '../domain/amounts';
 import { goBack } from '../router';
 import { Icon } from './Icon';
@@ -46,6 +46,8 @@ interface SliderProps {
 }
 
 export function Slider({ label, value, unit, min, max, step = 1, onChange }: SliderProps) {
+  // Scrollt der Finger weiter, war der Regler nicht gemeint: zurück zum Wert davor.
+  const before = useRef(value);
   return (
     <label className="slider">
       <span className="slider-text">
@@ -60,6 +62,8 @@ export function Slider({ label, value, unit, min, max, step = 1, onChange }: Sli
         max={max}
         step={step}
         value={value}
+        onPointerDown={() => (before.current = value)}
+        onPointerCancel={() => onChange(before.current)}
         onChange={(event) => onChange(Number(event.target.value))}
       />
     </label>

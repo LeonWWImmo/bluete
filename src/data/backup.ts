@@ -43,6 +43,8 @@ const backupSchema = z.object({
     .object({
       sex: z.enum(['m', 'w']),
       birthYear: z.number(),
+      birthMonth: z.number().int().min(1).max(12).optional(),
+      birthDay: z.number().int().min(1).max(31).optional(),
       heightCm: z.number(),
       weightKg: z.number(),
       activity: z.number(),

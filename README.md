@@ -49,7 +49,7 @@ Zu sehen ist nur die Blume, ohne Hintergrund. Auf dem iPhone braucht das iOS 27.
 
 ## So benutzt du sie
 
-1. **Einrichten.** Grösse, Gewicht, Alter, Aktivität und Ziel einstellen. Daraus rechnet die App den
+1. **Einrichten.** Grösse, Gewicht, Geburtstag, Aktivität und Ziel einstellen. Daraus rechnet die App den
    Tagesbedarf.
 2. **Kurz im WLAN offen lassen.** Die Fotoerkennung (einmalig 78 MB) lädt von selbst. Nach einem
    Unterbruch macht sie dort weiter.

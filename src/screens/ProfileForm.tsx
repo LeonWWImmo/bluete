@@ -2,13 +2,13 @@ import {
   ageOf,
   allowedGoals,
   dailyNeeds,
-  MIN_AGE,
   phaseOf,
   type Goal,
   type Phase,
   type Profile,
 } from '../domain/needs';
 import { mapValues, VALUE_INFO } from '../domain/nutrients';
+import { BirthdayPicker } from '../ui/Birthday';
 import { Bloom, Heart } from '../ui/Bloom';
 import { Segments, Slider } from '../ui/controls';
 import { formatNumber } from '../ui/format';
@@ -110,14 +110,7 @@ export function ProfileForm({ profile, onChange }: ProfileFormProps) {
         value={profile.heightCm}
         onChange={(heightCm) => set({ heightCm })}
       />
-      <Slider
-        label="Alter"
-        unit="Jahre"
-        min={MIN_AGE}
-        max={95}
-        value={age}
-        onChange={(next) => set({ birthYear: new Date().getFullYear() - next })}
-      />
+      <BirthdayPicker value={profile} onChange={set} />
       <Slider
         label="Aktivität"
         unit="× Grundumsatz"

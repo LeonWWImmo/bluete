@@ -2,8 +2,10 @@
 
 Die App aktualisiert sich von selbst. Die eigene Version steht unter «Dein Bedarf», «App».
 
-## Nächste Version
+## 1.8.0 (1. Januar 2027)
 
+- Behoben: Das Alter stieg an Neujahr bei allen um ein Jahr. Jetzt gibst du deinen Geburtstag ein, und das Alter stimmt immer. Bitte einmal nachtragen unter «Dein Bedarf»
+- Behoben: Gewicht und Grösse verstellten sich, wenn der Finger beim Scrollen einen Regler streifte
 - Neu: Dein Garten wächst. Jeder eingetragene Tag ist eine Pflanze, die Sorte zeigt, wovon es besonders viel gab. Jahreszeit, Tageslicht, Baum und Teich verändern sich mit
 - Neu: Zwölf Tiere ziehen nach und nach in den Garten ein und bleiben für immer
 - Neu: Vorrat. Was im Korb liegt, kommt mit einem Tipp nach Hause. Die App zeigt, was bald weg muss und was sich daraus kochen lässt
