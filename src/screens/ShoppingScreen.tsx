@@ -2,18 +2,22 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   addToShopping,
+  allPantry,
   allShopping,
   removeShopping,
   restoreShopping,
+  storeShopping,
   tickShopping,
 } from '../data/repository';
 import { groupByAisle, placeOf } from '../domain/aisles';
+import { dayKey } from '../domain/days';
 import { bestFoods } from '../domain/foodGroups';
 import { VALUE_INFO } from '../domain/nutrients';
 import { sortShopping, type ShoppingItem } from '../domain/shopping';
 import { usePerson } from '../hooks/usePerson';
 import { useQuickAdds } from '../hooks/useQuickAdds';
 import { useShortages } from '../hooks/useShortages';
+import { hrefFor } from '../router';
 import { Loading } from '../ui/Loading';
 import { BackButton } from '../ui/controls';
 import { formatList } from '../ui/format';
@@ -56,6 +60,16 @@ const Sign = ({ label }: { label: string }) => (
     {placeOf(label).sign}
   </span>
 );
+
+/** Kurzer Weg zum Vorrat, damit man nichts doppelt kauft. */
+function PantryLink() {
+  const count = useLiveQuery(() => allPantry())?.length ?? 0;
+  return (
+    <a className="pantry-link" href={hrefFor('vorrat')}>
+      <Icon name="jar" size={20} /> Vorrat{count > 0 && ` (${count})`}
+    </a>
+  );
+}
 
 interface TileProps {
   item: ShoppingItem;
@@ -127,6 +141,13 @@ export function ShoppingScreen() {
     }, SETTLE_MS);
     timers.current.add(timer);
   };
+  const store = async () => {
+    const undo = await storeShopping(done, dayKey(new Date()));
+    showToast({
+      text: 'Im Vorrat verstaut',
+      action: { label: 'Rückgängig', run: () => void undo() },
+    });
+  };
   const empty = async () => {
     await removeShopping(done.map(({ id }) => id));
     showToast({
@@ -139,6 +160,7 @@ export function ShoppingScreen() {
     <main className="screen shopping detail">
       <header className="toolbar">
         <BackButton />
+        <PantryLink />
       </header>
       <div className="shopping-head">
         <div>
@@ -200,8 +222,11 @@ export function ShoppingScreen() {
               <Tile key={item.id} item={item} onTick={tick} />
             ))}
           </ul>
-          <button type="button" className="button quiet" onClick={() => void empty()}>
-            Korb leeren
+          <button type="button" className="button" onClick={() => void store()}>
+            Zu Hause, in den Vorrat
+          </button>
+          <button type="button" className="text-button" onClick={() => void empty()}>
+            Nur leeren
           </button>
         </section>
       )}

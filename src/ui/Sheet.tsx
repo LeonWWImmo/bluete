@@ -12,6 +12,9 @@ export function Sheet({ label, onClose, children }: SheetProps) {
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
+    // Der Fokus landet auf dem ersten Knopf. Liegt der weit unten, bleibt der Titel trotzdem zu sehen.
+    dialog?.scrollTo(0, 0);
+    dialog?.firstElementChild?.scrollTo(0, 0);
     return () => dialog?.close();
   }, []);
   return (

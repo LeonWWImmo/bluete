@@ -3,6 +3,8 @@ import Dexie from 'dexie';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { findFood, toMealItem } from '../domain/foods';
 import { titleFromItems, type MealItem } from '../domain/meals';
+import { mapValues } from '../domain/nutrients';
+import { enrichHistory, enrichHistoryAgain } from '../services/products';
 import { processQueue } from '../services/queue';
 import { exportBackup, importBackup, IncompleteBackupError } from './backup';
 import { backupStatus, markBackup } from './backupStatus';
@@ -10,6 +12,13 @@ import { db } from './db';
 import { saveProfile } from './profileStore';
 import {
   addDrink,
+  addGuests,
+  addToPantry,
+  allGuests,
+  allPantry,
+  allShopping,
+  greetGuests,
+  storeShopping,
   addSupplement,
   addToShopping,
   allWeights,
@@ -257,6 +266,65 @@ describe('Sicherung', () => {
       avoid: ['laktose'],
       dislikes: ['Rosenkohl'],
     });
+  });
+
+  it('sichert Vorrat und Tiere im Garten mit', async () => {
+    await addToPantry(['Spinat', 'Reis'], '2027-01-01');
+    await addGuests(['schnecke', 'biene']);
+    await greetGuests(['schnecke']);
+    const before = [await allPantry(), await allGuests()];
+    const file = await exportBackup();
+    await Promise.all(db.tables.map((table) => table.clear()));
+    await importBackup(file);
+    expect([await allPantry(), await allGuests()]).toEqual(before);
+  });
+
+  it('räumt den Korb in den Vorrat und wieder zurück', async () => {
+    await addToPantry(['Milch'], '2026-12-01');
+    await addToShopping([{ label: 'Milch' }, { label: 'Reis' }, { label: 'Seife' }]);
+    const basket = await allShopping();
+    const undo = await storeShopping(basket, '2027-01-01');
+    expect((await allPantry()).map(({ label }) => label).sort()).toEqual(['Milch', 'Reis']);
+    expect((await allPantry())[0].until > '2027-01-01').toBe(true);
+    expect(await allShopping()).toEqual([]);
+    await undo();
+    expect((await allPantry()).map(({ label }) => label)).toEqual(['Milch']);
+    expect(await allShopping()).toHaveLength(3);
+  });
+
+  it('ergänzt Mineralstoffe bei schon gescannten Produkten und Mahlzeiten', async () => {
+    const per100 = mapValues((key) =>
+      key === 'kcal'
+        ? 359
+        : key === 'protein'
+          ? 13
+          : key === 'carbs'
+            ? 71
+            : key === 'fat'
+              ? 2
+              : null,
+    );
+    const product = { foodId: 'ean:1', code: '1', name: 'Spaghetti', per100, grams: 100 } as const;
+    await db.products.put(product);
+    const meal = await createMeal({
+      title: 'Spaghetti',
+      items: [{ foodId: 'ean:1', name: 'Spaghetti', grams: 80, per100 }, apple],
+      status: 'ready',
+    });
+    const recipe = await saveRecipe({ title: 'Pasta', servings: 1, items: meal.items });
+    await enrichHistory();
+    const [spaghetti, untouched] = (await db.meals.get(meal.id))?.items ?? [];
+    expect(spaghetti.per100.Mg).toBeGreaterThan(20);
+    expect(spaghetti.per100.kcal).toBe(359);
+    expect(spaghetti.similar).toBe(800);
+    expect(untouched).toEqual(apple);
+    expect((await db.products.get('1'))?.per100.Fe).toBeGreaterThan(0);
+    expect((await findRecipe(recipe))?.items[0].per100.Mg).toBeGreaterThan(20);
+    // Was gefüllt ist, bleibt, auch wenn es nochmals läuft.
+    const filled = await db.meals.get(meal.id);
+    await enrichHistoryAgain();
+    await enrichHistory();
+    expect(await db.meals.get(meal.id)).toEqual(filled);
   });
 
   it('liest Sicherungen von früher und füllt neue Nährwerte nach', async () => {

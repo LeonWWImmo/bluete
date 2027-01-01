@@ -1,5 +1,8 @@
+import { isLiquid } from './amounts';
+import { findFood } from './foods';
 import type { FoodId, MealItem } from './meals';
 import { kindOf, typicalValues } from './productKinds';
+import { fillHidden, similarFood } from './similarFoods';
 import { mapValues, VALUE_KEYS, type NutrientValues, type ValueKey } from './nutrients';
 
 /** Gescanntes oder selbst erfasstes Produkt, damit es beim nächsten Mal ohne Netz bekannt ist. */
@@ -16,6 +19,8 @@ export interface Product {
   own?: boolean;
   /** Die Datenbank kennt nur das Produkt. Die Werte stammen von einem gleichartigen. */
   estimated?: boolean;
+  /** Vitamine und Mineralstoffe, die nicht auf der Packung stehen, stammen von diesem Lebensmittel. */
+  similar?: number;
 }
 
 export const DEFAULT_GRAMS = 100;
@@ -183,7 +188,16 @@ const ESTIMATED: readonly ValueKey[] = [
 ];
 const ZERO: readonly ValueKey[] = ['kcal', 'protein', 'carbs', 'fat', 'sugar', 'satFat', 'fiber'];
 
-/** Wertet einen Eintrag von Open Food Facts aus. `null`, wenn nicht einmal ein Name dasteht. */
+/** Füllt auf, was nicht auf der Packung steht. */
+export const complete = (product: Product): Product => ({
+  ...product,
+  per100: fillHidden(product.per100, product.similar),
+});
+
+/**
+ * Wertet einen Eintrag von Open Food Facts aus. `null`, wenn nicht einmal ein Name dasteht. Was nicht
+ * auf der Packung steht, bleibt offen, siehe `complete`.
+ */
 export function parseProduct(code: string, data: ApiProduct): ParsedProduct | null {
   const tags = data.categories_tags ?? [];
   const nutriments = data.nutriments ?? {};
@@ -214,6 +228,12 @@ export function parseProduct(code: string, data: ApiProduct): ParsedProduct | nu
   if (per100.kcal === null) return { state: 'incomplete', draft: { code, name, drink, per100 } };
 
   const serving = Math.round(Number(data.serving_quantity));
+  const similar = similarFood(name, tags, per100);
+  // Ohne Kategorie verrät der Name, ob es ein Getränk ist.
+  drink ||=
+    tags.length === 0 &&
+    similar !== undefined &&
+    isLiquid({ foodId: similar, name: findFood(similar)?.name ?? '' });
   const usual = drink ? DEFAULT_DRINK_ML : DEFAULT_GRAMS;
   return {
     state: 'found',
@@ -225,32 +245,49 @@ export function parseProduct(code: string, data: ApiProduct): ParsedProduct | nu
       per100,
       ...(drink && { drink }),
       ...(estimated && { estimated }),
+      ...(similar !== undefined && { similar }),
     },
   };
 }
 
-export const productToItem = ({ foodId, name, grams, per100, drink }: Product): MealItem => ({
+export const productToItem = ({
+  foodId,
+  name,
+  grams,
+  per100,
+  drink,
+  similar,
+}: Product): MealItem => ({
   foodId,
   name,
   grams,
   per100,
   ...(drink && { drink }),
+  ...(similar !== undefined && { similar }),
 });
 
 /**
- * Zeile im Produktpaket: Nummer, Name, Portion, Getränk, dann die Werte in der Reihenfolge von
- * VALUE_KEYS. Leere Felder am Ende fallen weg.
+ * Zeile im Produktpaket: Nummer, Name, Portion, Zeichen und Vergleichs-Lebensmittel, dann die
+ * Werte in der Reihenfolge von VALUE_KEYS. Leere Felder am Ende fallen weg.
  */
 const SEPARATOR = '\t';
 const DRINK_FLAG = 'd';
 const ESTIMATED_FLAG = 's';
 
-export const packProduct = ({ code, name, grams, drink, estimated, per100 }: Product): string =>
+export const packProduct = ({
+  code,
+  name,
+  grams,
+  drink,
+  estimated,
+  similar,
+  per100,
+}: Product): string =>
   [
     code,
     name.replace(/[\t\n]/g, ' '),
     grams,
-    `${drink ? DRINK_FLAG : ''}${estimated ? ESTIMATED_FLAG : ''}`,
+    `${drink ? DRINK_FLAG : ''}${estimated ? ESTIMATED_FLAG : ''}${similar ?? ''}`,
     ...VALUE_KEYS.map((key) => (per100[key] === null ? '' : Number(per100[key]?.toPrecision(3)))),
   ]
     .join(SEPARATOR)
@@ -258,7 +295,8 @@ export const packProduct = ({ code, name, grams, drink, estimated, per100 }: Pro
 
 export function unpackProduct(line: string): Product {
   const [code, name, grams, flags, ...values] = line.split(SEPARATOR);
-  return {
+  const [similar] = /\d+$/.exec(flags) ?? [];
+  return complete({
     code,
     foodId: `ean:${code}`,
     name,
@@ -268,7 +306,8 @@ export function unpackProduct(line: string): Product {
     ) as NutrientValues,
     ...(flags.includes(DRINK_FLAG) && { drink: true }),
     ...(flags.includes(ESTIMATED_FLAG) && { estimated: true }),
-  };
+    ...(similar && { similar: Number(similar) }),
+  });
 }
 
 export const SHARDS = 128;

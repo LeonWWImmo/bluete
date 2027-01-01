@@ -116,14 +116,16 @@ export function placeOf(label: string): { sign: string; aisle: AisleId } {
   return rule ? { sign: rule[1], aisle: rule[2] } : { sign: '🛒', aisle: 'rest' };
 }
 
-export interface AisleGroup {
+type Listed = Pick<ShoppingItem, 'label' | 'addedAt'>;
+
+export interface AisleGroup<T extends Listed = ShoppingItem> {
   id: AisleId;
   label: string;
-  items: ShoppingItem[];
+  items: T[];
 }
 
 /** Die Liste nach Abteilungen, leere fallen weg. */
-export function groupByAisle(items: readonly ShoppingItem[]): AisleGroup[] {
+export function groupByAisle<T extends Listed>(items: readonly T[]): AisleGroup<T>[] {
   const sorted = [...items].sort((a, b) => a.addedAt - b.addedAt);
   return AISLES.map(([id, label]) => ({
     id,

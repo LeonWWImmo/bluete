@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { neutralNote } from '../../domain/conditions';
 import { checkValue, type Average, type Check, type CheckState } from '../../domain/health';
 import { LIMIT_KEYS, VALUE_INFO, type NutrientTotals, type ValueKey } from '../../domain/nutrients';
+import { formatAmount } from '../../domain/amounts';
 import { sourcesOf } from '../../domain/sources';
 import { usePerson } from '../../hooks/usePerson';
 import { formatNumber, formatPercent } from '../../ui/format';
@@ -37,8 +38,8 @@ function Sources({ nutrient, target }: { nutrient: ValueKey; target: number }) {
     <p className="check-sources">
       {'Eine Portion deckt: '}
       {sources
-        .map(({ name, grams, amount }) =>
-          `${name.split(',')[0]} (${grams} g) ${formatPercent(amount / target)}`.replaceAll(
+        .map(({ id, name, grams, amount }) =>
+          `${name.split(',')[0]} (${formatAmount({ foodId: id, name, grams })}) ${formatPercent(amount / target)}`.replaceAll(
             ' ',
             '\u00a0',
           ),

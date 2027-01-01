@@ -57,7 +57,7 @@ test('Screenshot wird zum Rezept, essen und einkaufen', async ({ page }) => {
   const lentils = page.getByRole('checkbox', { name: /^Linse/ });
   await lentils.click();
   await expect(lentils).toBeChecked();
-  await page.getByRole('button', { name: 'Korb leeren' }).click();
+  await page.getByRole('button', { name: 'Nur leeren' }).click();
   await expect(lentils).toHaveCount(0);
 });
 
@@ -116,7 +116,7 @@ test('Sichelzellkrankheit ändert Bedarf, Trinkziel und Eisen', async ({ page })
   await expect(page.getByText('Eisen nicht auffüllen')).toBeVisible();
   await page.goto('/#/heute');
   await expect(page.getByText('von 3 l')).toBeVisible();
-  await page.getByRole('button', { name: /Glas/ }).click();
+  await page.getByRole('button', { name: /^Glas/ }).click();
   await expect(page.locator('.drinks h2')).toContainText('0.2 l');
   await page.goto('/#/bedarf');
   await page.getByRole('button', { name: 'Hinzufügen' }).click();

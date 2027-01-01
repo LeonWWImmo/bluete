@@ -1,6 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../data/db';
-import { createMeal, mealsOfDay, recentMeals } from '../data/repository';
+import { allPantry, createMeal, mealsOfDay, recentMeals } from '../data/repository';
 import {
   dayKey,
   formatDate,
@@ -11,6 +11,7 @@ import {
   timeOnDay,
 } from '../domain/days';
 import { sumItems, type Meal } from '../domain/meals';
+import { describePantry } from '../domain/pantry';
 import { useRemembered } from '../hooks/useRemembered';
 import { hrefFor, redirect } from '../router';
 import { PhotoImage } from '../ui/PhotoImage';
@@ -50,6 +51,7 @@ export function MealsScreen({ day }: { day: string }) {
   const meals = useRemembered(`tag ${day}`, () => mealsOfDay(day));
   const recent = useRemembered('letzte', () => recentMeals());
   const recipeCount = useLiveQuery(() => db.recipes.count());
+  const pantry = useLiveQuery(allPantry);
   const today = dayKey(new Date());
   const isToday = day === today;
 
@@ -106,6 +108,17 @@ export function MealsScreen({ day }: { day: string }) {
         <span>
           <b>Deine Rezepte</b>
           {recipeCount ? `${recipeCount} gespeichert` : 'Screenshot von Pinterest genügt'}
+        </span>
+        <Icon name="forward" size={18} />
+      </a>
+
+      <a className="notice recipes-link" href={hrefFor('vorrat')}>
+        <Icon name="jar" size={24} />
+        <span>
+          <b>Vorrat</b>
+          {pantry?.length
+            ? describePantry(pantry, today)
+            : 'Was zu Hause ist und was sich daraus kochen lässt'}
         </span>
         <Icon name="forward" size={18} />
       </a>

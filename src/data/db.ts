@@ -8,6 +8,7 @@ import type { CycleDay } from '../domain/cycle';
 import { findFood } from '../domain/foods';
 import type { Meal, MealItem } from '../domain/meals';
 import type { Profile } from '../domain/needs';
+import type { PantryItem } from '../domain/pantry';
 import type { Product } from '../domain/products';
 import { completeValues } from '../domain/nutrients';
 import type { Supplement } from '../domain/supplements';
@@ -32,10 +33,20 @@ export interface SavedBake {
   at: number;
 }
 
+/** Tier, das in den Garten eingezogen ist. Es bleibt für immer. */
+export interface GardenGuest {
+  id: string;
+  at: number;
+  /** Im Garten schon begrüsst. */
+  seen: boolean;
+}
+
 /** Was die App sich über sich selbst merkt. Gehört nicht in die Sicherung. */
 interface AppState {
-  id: 'sicherung';
+  id: 'sicherung' | 'ergaenzt';
   at: number;
+  /** Für welches Produktpaket es gilt. */
+  version?: string;
 }
 
 // "strict": Chrome meldet erst Erfolg, wenn die Daten wirklich auf dem Speicher liegen.
@@ -52,6 +63,8 @@ export const db = new Dexie('bluete', { chromeTransactionDurability: 'strict' })
   weights: EntityTable<Weight, 'day'>;
   drinks: EntityTable<DrinkDay, 'day'>;
   savedBakes: EntityTable<SavedBake, 'id'>;
+  pantry: EntityTable<PantryItem, 'id'>;
+  guests: EntityTable<GardenGuest, 'id'>;
   state: EntityTable<AppState, 'id'>;
 };
 
@@ -112,3 +125,5 @@ db.version(5)
   );
 
 db.version(6).stores({ savedBakes: 'id, at' });
+
+db.version(7).stores({ pantry: 'id, until', guests: 'id' });

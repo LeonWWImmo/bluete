@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from '../data/db';
 import { changeMeal, deleteMeal, updateMeal } from '../data/repository';
+import { formatAmount, unitOf } from '../domain/amounts';
 import { scaleItems, shareOf, sumItems, type Meal, type MealItem } from '../domain/meals';
 import { dayKey } from '../domain/days';
 import { mapValues } from '../domain/nutrients';
@@ -111,7 +112,7 @@ function ItemSheet({ item: saved, onChange, onRemove, onClose }: ItemSheetProps)
   return (
     <Sheet label={item.name} onClose={onClose}>
       <h2>{item.name}</h2>
-      <GramsInput grams={grams} unit={item.drink ? 'ml' : 'g'} onChange={change} />
+      <GramsInput grams={grams} unit={unitOf(item)} onChange={change} />
       <HandPortions item={item} onChange={change} />
       <p className="hint">{formatNumber(sumItems([item]).kcal)} kcal</p>
       <button type="button" className="button" onClick={onClose}>
@@ -245,15 +246,13 @@ export function MealScreen({ id }: { id: string }) {
 
       {!isEmptyPlate && (
         <>
-          <NutrientList totals={totals} targets={targets} />
+          <NutrientList items={items} totals={totals} targets={targets} />
           <ul className="ingredients">
             {items.map((item, index) => (
               <li key={`${item.foodId}-${index}`}>
                 <button type="button" onClick={() => setEditing(index)}>
                   {item.name}
-                  <span>
-                    {item.grams} {item.drink ? 'ml' : 'g'}
-                  </span>
+                  <span>{formatAmount(item)}</span>
                 </button>
               </li>
             ))}

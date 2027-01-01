@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { recentItems } from '../../data/repository';
+import { unitOf } from '../../domain/amounts';
 import { toMealItem, type Food } from '../../domain/foods';
 import { foodsInSection, SECTIONS, type FoodSection } from '../../domain/foodSearch';
 import type { MealItem } from '../../domain/meals';
@@ -26,6 +27,7 @@ function Section({ section, foods, onChoose }: BrowseProps & { section: FoodSect
             <FoodRow
               name={food.name}
               kcal={food.per100.kcal}
+              unit={unitOf({ foodId: food.id, name: food.name })}
               onChoose={() => onChoose(toMealItem(food))}
             />
           </li>

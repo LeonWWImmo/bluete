@@ -1,4 +1,5 @@
 import { BAKES } from '../data/bakes';
+import { formatAmount } from './amounts';
 import { isSuitable, type Avoided } from './avoid';
 import { itemsFromIds, splitName } from './foods';
 import { fitsDiet, type Diet, type FoodOrigin } from './foodGroups';
@@ -58,8 +59,8 @@ const EGG = 290;
 const EGG_GRAMS = 55;
 
 /** Menge, wie sie in der Küche steht: Eier zählt man, der Rest kommt auf die Waage. */
-export const kitchenAmount = ({ foodId, grams }: Pick<MealItem, 'foodId' | 'grams'>) =>
-  foodId === EGG ? `${Math.round(grams / EGG_GRAMS)} Stück` : `${grams} g`;
+export const kitchenAmount = (item: Pick<MealItem, 'foodId' | 'name' | 'grams'>) =>
+  item.foodId === EGG ? `${Math.round(item.grams / EGG_GRAMS)} Stück` : formatAmount(item);
 
 const SALT = 762;
 /** Bei Mehl, Quark und Linsen zählt die Sorte, sonst reicht das erste Wort. */

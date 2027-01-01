@@ -21,6 +21,7 @@ import { GardenScreen } from './screens/GardenScreen';
 import { MealScreen } from './screens/MealScreen';
 import { MealsScreen } from './screens/MealsScreen';
 import { NeedsScreen } from './screens/NeedsScreen';
+import { PantryScreen } from './screens/PantryScreen';
 import { ConditionsScreen } from './screens/person/ConditionsScreen';
 import { WeightScreen } from './screens/person/WeightScreen';
 import { NEW_RECIPE, RecipeScreen } from './screens/recipes/RecipeScreen';
@@ -36,6 +37,7 @@ import { WidgetScreen } from './screens/WidgetScreen';
 import { keepStorage } from './services/backupFile';
 import { watchOfflineModel } from './services/offlineModel';
 import { watchProductPack } from './services/productPack';
+import { enrichHistory } from './services/products';
 import { watchQueue } from './services/queue';
 import { Loading } from './ui/Loading';
 import { Nav } from './ui/Nav';
@@ -64,6 +66,8 @@ function CurrentScreen({ screen, param }: Route) {
       );
     case 'einkauf':
       return <ShoppingScreen />;
+    case 'vorrat':
+      return <PantryScreen />;
     case 'backen': {
       const bake = findBake(param);
       return bake ? <BakeScreen key={bake.id} bake={bake} /> : <BakingScreen />;
@@ -123,7 +127,7 @@ export function App() {
   useEffect(() => {
     if (!hasProfile) return;
     void keepStorage();
-    const stops = [watchOfflineModel(), watchProductPack()];
+    const stops = [watchOfflineModel(), watchProductPack(() => void enrichHistory())];
     return () => stops.forEach((stop) => stop());
   }, [hasProfile]);
   return (

@@ -71,7 +71,7 @@ test('Training: Eiweissziel steigt, bleibt gespeichert und steht auf Heute', asy
     'true',
   );
   await page.goto('/#/heute');
-  await expect(page.getByRole('link', { name: /g Eiweiss/ })).toBeVisible();
+  await expect(page.locator('.today').getByRole('link', { name: /g Eiweiss/ })).toBeVisible();
 });
 
 test('Training: Bei einer Nierenkrankheit steigt das Eiweissziel nicht', async ({ page }) => {
@@ -155,7 +155,7 @@ test('Einkaufsliste: nach Abteilung, in den Korb legen, leeren und zurückholen'
   await page.getByRole('button', { name: 'Hinzufügen' }).click();
   await expect(page.locator('.shopping-list')).toHaveCount(7);
   await expect(page.locator('.aisle h2').first()).toHaveText('Früchte und Gemüse');
-  await page.getByRole('button', { name: 'Korb leeren' }).click();
+  await page.getByRole('button', { name: 'Nur leeren' }).click();
   await expect(page.locator('.basket')).toHaveCount(0);
   await page.getByRole('button', { name: 'Rückgängig' }).click();
   await expect(page.locator('.basket')).toContainText('Cola');

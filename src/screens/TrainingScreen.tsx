@@ -1,3 +1,4 @@
+import { formatAmount } from '../domain/amounts';
 import { changeProfile } from '../data/profileStore';
 import { addToShopping } from '../data/repository';
 import { suggestBakes } from '../domain/baking';
@@ -192,8 +193,8 @@ export function TrainingScreen() {
             <li key={group.id}>
               <span>
                 <b>{group.label}</b>
-                {item.grams} g liefern {Math.round(((item.per100.protein ?? 0) * item.grams) / 100)}{' '}
-                g Eiweiss
+                {formatAmount(item)} liefern{' '}
+                {Math.round(((item.per100.protein ?? 0) * item.grams) / 100)} g Eiweiss
               </span>
               <button
                 type="button"

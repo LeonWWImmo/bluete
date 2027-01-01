@@ -17,6 +17,8 @@ export interface MealItem {
   per100: NutrientValues;
   /** Gescanntes Getränk, zählt beim Trinken mit. */
   drink?: boolean;
+  /** Lebensmittel, nach dem fehlende Vitamine und Mineralstoffe geschätzt sind. */
+  similar?: number;
 }
 
 /** `waiting`: Strichcode gemerkt, das Produkt wird bei Empfang nachgeschlagen. */

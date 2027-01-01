@@ -4,6 +4,7 @@ import type { CycleDay } from '../domain/cycle';
 import { dayKey, shiftDay } from '../domain/days';
 import type { FoodId, Meal, MealItem } from '../domain/meals';
 
+import { belongsInPantry, usualUntil, type PantryItem } from '../domain/pantry';
 import type { Recipe } from '../domain/recipes';
 import type { ShoppingItem } from '../domain/shopping';
 import type { Supplement } from '../domain/supplements';
@@ -225,6 +226,69 @@ export const removeShopping = (ids: readonly string[]) => db.shopping.bulkDelete
 
 /** Legt entfernte Einträge zurück auf die Liste. */
 export const restoreShopping = (items: readonly ShoppingItem[]) => db.shopping.bulkPut([...items]);
+
+export const allMeals = () => db.meals.toArray();
+
+export const allDrinks = () => db.drinks.toArray();
+
+export const allGuests = () => db.guests.toArray();
+
+export const addGuests = (ids: readonly string[]) =>
+  db.transaction('rw', db.guests, async () => {
+    const known = new Set((await allGuests()).map(({ id }) => id));
+    await db.guests.bulkAdd(
+      ids.filter((id) => !known.has(id)).map((id) => ({ id, at: Date.now(), seen: false })),
+    );
+  });
+
+export const greetGuests = (ids: readonly string[]) =>
+  db.guests.bulkUpdate(ids.map((id) => ({ key: id, changes: { seen: true } })));
+
+export const allPantry = () => db.pantry.orderBy('until').toArray();
+
+/** Legt Dinge in den Vorrat. Was schon da ist, bekommt das neue Datum statt doppelt dazustehen. */
+export async function addToPantry(labels: readonly string[], today: string): Promise<void> {
+  await db.transaction('rw', db.pantry, async () => {
+    const now = Date.now();
+    for (const [index, label] of labels.entries()) {
+      const key = label.toLowerCase();
+      const same = await db.pantry.filter((item) => item.label.toLowerCase() === key).first();
+      await db.pantry.put({
+        id: same?.id ?? crypto.randomUUID(),
+        label,
+        until: usualUntil(label, today),
+        addedAt: now + index,
+      });
+    }
+  });
+}
+
+export const changePantry = (id: string, until: string) => db.pantry.update(id, { until });
+
+export const removePantry = (id: string) => db.pantry.delete(id);
+
+export const restorePantry = (item: PantryItem) => db.pantry.put(item);
+
+/**
+ * Räumt den Korb in den Vorrat: in einem Schritt, damit unterwegs nichts verloren geht. Gibt
+ * zurück, womit es sich rückgängig machen lässt.
+ */
+export async function storeShopping(
+  items: readonly ShoppingItem[],
+  today: string,
+): Promise<() => Promise<void>> {
+  const before = await allPantry();
+  await db.transaction('rw', db.pantry, db.shopping, async () => {
+    await addToPantry(items.map(({ label }) => label).filter(belongsInPantry), today);
+    await removeShopping(items.map(({ id }) => id));
+  });
+  return () =>
+    db.transaction('rw', db.pantry, db.shopping, async () => {
+      await db.pantry.clear();
+      await db.pantry.bulkPut(before);
+      await restoreShopping(items);
+    });
+}
 
 /** Gemerkte Backideen, die neueste zuerst. */
 export const allSavedBakes = async () =>

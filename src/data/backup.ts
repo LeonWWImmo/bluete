@@ -4,6 +4,7 @@ import { isDayKey } from '../domain/days';
 import { AVOIDABLE, type AvoidId } from '../domain/avoid';
 import type { DrinkDay } from '../domain/drinks';
 import type { Recipe } from '../domain/recipes';
+import type { PantryItem } from '../domain/pantry';
 import type { ShoppingItem } from '../domain/shopping';
 import type { Weight } from '../domain/weight';
 import { FLOWS, SYMPTOMS, type CycleDay, type Flow, type Symptom } from '../domain/cycle';
@@ -14,7 +15,7 @@ import type { Product } from '../domain/products';
 import { THEMES, type ThemeId } from '../domain/themes';
 import { VALUE_KEYS } from '../domain/nutrients';
 import { SUPPLEMENT_KEYS, type Supplement } from '../domain/supplements';
-import { db, hadSickleCellDisease, upgradeItem, type SavedBake } from './db';
+import { db, hadSickleCellDisease, upgradeItem, type GardenGuest, type SavedBake } from './db';
 
 const valuesSchema = z.partialRecord(z.enum(VALUE_KEYS), z.number().nullable());
 const daySchema = z.string().refine(isDayKey);
@@ -31,6 +32,7 @@ const itemsSchema = z.array(
     grams: z.number().positive(),
     per100: valuesSchema,
     drink: z.boolean().optional(),
+    similar: z.number().optional(),
   }),
 );
 
@@ -142,6 +144,10 @@ const backupSchema = z.object({
   weights: z.array(z.object({ day: daySchema, kg: z.number().positive() })).default([]),
   drinks: z.array(z.object({ day: daySchema, ml: z.number().positive() })).default([]),
   savedBakes: z.array(z.object({ id: z.string(), at: z.number() })).default([]),
+  pantry: z
+    .array(z.object({ id: z.string(), label: z.string(), until: daySchema, addedAt: z.number() }))
+    .default([]),
+  guests: z.array(z.object({ id: z.string(), at: z.number(), seen: z.boolean() })).default([]),
   products: z
     .array(
       z.object({
@@ -153,6 +159,7 @@ const backupSchema = z.object({
         drink: z.boolean().optional(),
         own: z.boolean().optional(),
         estimated: z.boolean().optional(),
+        similar: z.number().optional(),
       }),
     )
     .default([]),
@@ -171,6 +178,8 @@ const PLAIN_TABLES = [
   'weights',
   'drinks',
   'savedBakes',
+  'pantry',
+  'guests',
 ] as const;
 
 /**
@@ -299,6 +308,8 @@ export async function importBackup(file: Blob): Promise<number> {
         await addMissing<Weight, 'day'>(db.weights, 'day', data.weights),
         await addMissing<DrinkDay, 'day'>(db.drinks, 'day', data.drinks),
         await addMissing<SavedBake, 'id'>(db.savedBakes, 'id', data.savedBakes),
+        await addMissing<PantryItem, 'id'>(db.pantry, 'id', data.pantry),
+        await addMissing<GardenGuest, 'id'>(db.guests, 'id', data.guests),
       ];
       return counts.reduce((sum, count) => sum + count, 0);
     },

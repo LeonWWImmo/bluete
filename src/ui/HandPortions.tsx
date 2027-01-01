@@ -1,3 +1,4 @@
+import { formatAmount } from '../domain/amounts';
 import { handPortions } from '../domain/portions';
 import type { MealItem } from '../domain/meals';
 
@@ -19,7 +20,7 @@ export function HandPortions({ item, onChange }: HandPortionsProps) {
           aria-pressed={item.grams === grams}
           onClick={() => onChange(grams)}
         >
-          {label} <small>{grams} g</small>
+          {label} <small>{formatAmount({ ...item, grams })}</small>
         </button>
       ))}
     </div>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatAmount } from '../domain/amounts';
 import type { FillUp } from '../domain/fillUp';
 import type { FoodOffer } from '../domain/foodGroups';
 import { VALUE_INFO } from '../domain/nutrients';
@@ -27,7 +28,7 @@ function OfferRow({
     <li>
       <span>
         <b>
-          {group.label}, {item.grams} g
+          {group.label}, {formatAmount(item)}
         </b>
         {describeDelivers(delivers, effect ? 3 : 2)}
         {effect && <small>{effect}</small>}

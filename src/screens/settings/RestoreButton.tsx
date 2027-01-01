@@ -16,6 +16,7 @@ export function RestoreButton({ label }: { label: string }) {
       await import('../../data/backup');
     try {
       const count = await importBackup(file);
+      void import('../../services/products').then(({ enrichHistoryAgain }) => enrichHistoryAgain());
       setMessage(
         count === 0
           ? 'Es war schon alles da.'

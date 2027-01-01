@@ -82,6 +82,8 @@ export function loadAllFoods(): Promise<readonly Food[]> {
 /** Der erste Buchstabe im BLS nennt die Gruppe, auch wenn die Liste nicht geladen ist. */
 const BLS_CATEGORIES: Record<string, string> = {
   M: 'Milch und Milchprodukte',
+  N: 'Alkoholfreie Getränke',
+  P: 'Alkoholhaltige Getränke',
   T: 'Fisch',
   U: 'Fleisch und Innereien',
   V: 'Fleisch und Innereien',

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { formatMl, LITRE, type Unit } from '../domain/amounts';
 import { goBack } from '../router';
 import { Icon } from './Icon';
 
@@ -89,12 +90,13 @@ export function Segments<T extends string>({ label, options, value, onChange }: 
   );
 }
 
-const MAX_GRAMS = 2000;
-const stepFor = (grams: number) => (grams < 20 ? 1 : grams < 200 ? 5 : 10);
+const MAX_GRAMS = 3000;
+const stepFor = (amount: number, unit: Unit) =>
+  unit === 'ml' ? (amount < 100 ? 10 : 50) : amount < 20 ? 1 : amount < 200 ? 5 : 10;
 
 interface GramsInputProps {
   grams: number;
-  unit?: 'g' | 'ml';
+  unit?: Unit;
   onChange: (grams: number) => void;
 }
 
@@ -108,7 +110,11 @@ export function GramsInput({ grams, unit = 'g', onChange }: GramsInputProps) {
   };
   return (
     <div className="grams">
-      <button type="button" aria-label="Weniger" onClick={() => step(grams - stepFor(grams - 1))}>
+      <button
+        type="button"
+        aria-label="Weniger"
+        onClick={() => step(grams - stepFor(grams - 1, unit))}
+      >
         <Icon name="minus" />
       </button>
       <label>
@@ -126,8 +132,9 @@ export function GramsInput({ grams, unit = 'g', onChange }: GramsInputProps) {
           onBlur={() => setDraft(null)}
         />
         {unit}
+        {unit === 'ml' && grams >= LITRE && <small>{formatMl(grams)}</small>}
       </label>
-      <button type="button" aria-label="Mehr" onClick={() => step(grams + stepFor(grams))}>
+      <button type="button" aria-label="Mehr" onClick={() => step(grams + stepFor(grams, unit))}>
         <Icon name="plus" />
       </button>
     </div>

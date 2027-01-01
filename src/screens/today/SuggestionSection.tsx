@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { changeProfile } from '../../data/profileStore';
 import { addToShopping } from '../../data/repository';
+import { formatAmount } from '../../domain/amounts';
 import { cycleStatus, focusOfCycle, PHASE_FOOD } from '../../domain/cycle';
 import { shiftDay } from '../../domain/days';
 import { splitName } from '../../domain/foods';
@@ -145,10 +146,10 @@ function SuggestionSheet({
         {formatNumber(kcal)} kcal. Deckt {describeDelivers(delivers, 3)}.
       </p>
       <ul className="sheet-items">
-        {items.map(({ foodId, name, grams }) => (
-          <li key={foodId}>
-            {name}
-            <span>{grams} g</span>
+        {items.map((item) => (
+          <li key={item.foodId}>
+            {item.name}
+            <span>{formatAmount(item)}</span>
           </li>
         ))}
       </ul>

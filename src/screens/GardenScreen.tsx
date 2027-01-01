@@ -10,6 +10,7 @@ import { Segments } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { MonthCalendar } from '../ui/MonthCalendar';
 import { CycleView } from './cycle/CycleView';
+import { GardenStage } from './garden/GardenStage';
 import { WeekReviewSection } from './garden/WeekReviewSection';
 import { MoreInfo } from '../ui/MoreInfo';
 
@@ -61,9 +62,10 @@ function Shortages({ days }: { days: readonly DayShares[] }) {
 interface FoodViewProps {
   month: Date;
   today: string;
+  onShift: (months: number) => void;
 }
 
-function FoodView({ month, today }: FoodViewProps) {
+function FoodView({ month, today, onShift }: FoodViewProps) {
   const { targets } = usePerson();
   const { days } = monthGrid(month.getFullYear(), month.getMonth());
   const [first] = days;
@@ -77,6 +79,7 @@ function FoodView({ month, today }: FoodViewProps) {
     .map(([, dayShares]) => dayShares);
   return (
     <>
+      <GardenStage month={month} today={today} onShift={onShift} />
       <MonthCalendar
         month={month}
         renderDay={(day, number) => {
@@ -155,7 +158,11 @@ export function GardenScreen({ view }: { view?: string }) {
       {isCycle ? (
         <CycleView month={month} today={today} neutral={rules.neutral} />
       ) : (
-        <FoodView month={month} today={today} />
+        <FoodView
+          month={month}
+          today={today}
+          onShift={(offset) => (offset < 0 || !isCurrentMonth) && shiftMonth(offset)}
+        />
       )}
     </main>
   );
