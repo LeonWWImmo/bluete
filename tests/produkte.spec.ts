@@ -65,7 +65,12 @@ test.describe('mit nachgestellten Antworten', () => {
         return names.length === 0 ? 0 : (await (await caches.open(names[0])).keys()).length;
       });
     await expect.poll(saved, { timeout: 60_000 }).toBe(128);
-    await page.clock.fastForward(61_000);
+    // Der nächste Versuch ist erst geplant, wenn der erste ganz fertig ist.
+    const retry = async () => {
+      await page.clock.fastForward(61_000);
+      return saved();
+    };
+    await expect.poll(retry, { timeout: 20_000 }).toBe(129);
     await expect(page.getByText(/396.517 Produkte sind auf dem Handy/)).toBeVisible();
     expect(failures).toBe(2);
   });

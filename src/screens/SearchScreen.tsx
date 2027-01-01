@@ -1,3 +1,4 @@
+import { unitOf } from '../domain/amounts';
 import { useDeferredValue, useState } from 'react';
 import { db } from '../data/db';
 import { allRecipes, createMeal, updateMeal } from '../data/repository';
@@ -102,6 +103,7 @@ export function SearchScreen({ mealId, day }: SearchScreenProps) {
                 <FoodRow
                   name={food.name}
                   kcal={food.per100.kcal}
+                  unit={unitOf({ foodId: food.id, name: food.name })}
                   warning={reasonToAvoid(food.name, profile)}
                   onChoose={() => setChosen(toMealItem(food))}
                 />
@@ -119,7 +121,7 @@ export function SearchScreen({ mealId, day }: SearchScreenProps) {
           <h2>{chosen.name}</h2>
           <GramsInput
             grams={chosen.grams}
-            unit={chosen.drink ? 'ml' : 'g'}
+            unit={unitOf(chosen)}
             onChange={(grams) => setChosen({ ...chosen, grams })}
           />
           <HandPortions item={chosen} onChange={(grams) => setChosen({ ...chosen, grams })} />

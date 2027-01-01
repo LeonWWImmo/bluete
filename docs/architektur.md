@@ -69,6 +69,29 @@ das Frühstück für morgen, und bewertet Ideen
 - `CookMode.tsx` zeigt einen Schritt nach dem anderen. Zeiten liest `cooking.ts` aus dem Text.
 - `aisles.ts` ordnet Einträge der Einkaufsliste nach ihrem Namen einer Abteilung zu.
 
+## Vorrat
+
+- `pantry.ts` schätzt die Haltbarkeit nach dem Namen und erkennt, ob zwei Namen dasselbe Lebensmittel meinen
+  («Milch» und «Vollmilch, pasteurisiert», aber nicht «Kokosmilch»).
+- `PantryScreen.tsx` ordnet eigene Rezepte, Backideen und Alltagsküche danach, wie viel davon da ist. Was
+  etwas vor dem Wegwerfen rettet, steht weiter oben.
+
+## Garten
+
+- `plants.ts` macht aus jedem Tag eine Pflanze. Die Sorte kommt vom Nährstoff, der gemessen an einem guten Tag
+  (`GOOD_DAY`) am stärksten vertreten ist, die Grösse von der Abdeckung ohne Kalorien. Die Vergleichswerte sind
+  fest, damit eine Blume nie nachträglich zu einer anderen wird.
+- `guests.ts` zählt nur Dinge, die wachsen können. Darum zieht nie ein Tier wieder aus, und verpasste Tage kosten
+  nichts. Eingezogene Tiere liegen in der Tabelle `guests`.
+- `scene/` zeichnet alles als SVG. Bewegungen hören nach kurzer Zeit auf, das schont den Akku.
+
+## Vitamine und Mineralstoffe bei Gescanntem
+
+`similarFoods.ts` sucht beim Bauen des Pakets und beim Nachschlagen das ähnlichste Lebensmittel der Schweizer
+Datenbank: zuerst nach der Kategorie, sonst nach dem Namen. Passen Kalorien, Eiweiss, Kohlenhydrate und Fett nicht
+zusammen, bleibt das Feld leer. Gefüllt wird nur, was fehlt. `similar` merkt sich die Quelle für den Hinweis.
+`enrichHistory()` holt das bei früheren Produkten und Mahlzeiten nach.
+
 ## Daten sichern
 
 Alles liegt in der IndexedDB des Geräts. `keepStorage()` bittet den Browser bei jedem Start, sie nie

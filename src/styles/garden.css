@@ -1,0 +1,207 @@
+/* Der gewachsene Garten */
+.garden-stage {
+  margin: 14px -12px 0;
+}
+.garden-scene {
+  display: block;
+  width: 100%;
+  border-radius: 28px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.garden-scene [role='button'] {
+  cursor: pointer;
+  outline: none;
+}
+.garden-scene [role='button']:focus-visible > :first-child {
+  stroke: var(--green);
+  stroke-width: 2;
+}
+.plant {
+  animation: sprout 0.8s cubic-bezier(0.2, 1.3, 0.4, 1) backwards;
+}
+@keyframes sprout {
+  from {
+    transform: scale(0);
+  }
+}
+.plant-sway {
+  animation: sway 1.1s ease-in-out;
+}
+@keyframes sway {
+  20% {
+    transform: rotate(-9deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+  75% {
+    transform: rotate(-3deg);
+  }
+}
+.animal-hop {
+  animation: hop 0.9s cubic-bezier(0.3, 0, 0.4, 1);
+}
+@keyframes hop {
+  25%,
+  75% {
+    transform: translateY(-13px);
+  }
+  50% {
+    transform: none;
+  }
+}
+/* Bewegung endet nach einer Weile, das schont den Akku. */
+.animal-biene,
+.animal-schmetterling,
+.animal-libelle {
+  animation: hover 3.6s ease-in-out 12 alternate;
+}
+.animal-schmetterling {
+  animation-duration: 5.2s;
+}
+@keyframes hover {
+  30% {
+    transform: translate(9px, -7px);
+  }
+  65% {
+    transform: translate(-6px, 4px);
+  }
+  to {
+    transform: translate(12px, 2px);
+  }
+}
+.animal .wing {
+  animation: flap 0.5s ease-in-out 90 alternate;
+}
+@keyframes flap {
+  to {
+    transform: scaleX(0.72);
+  }
+}
+.flake {
+  animation: fall 9s linear 4;
+  transform: translateY(-20px);
+}
+@keyframes fall {
+  from {
+    transform: translate(0, -10px);
+  }
+  50% {
+    transform: translate(14px, 170px);
+  }
+  to {
+    transform: translate(-4px, 340px);
+  }
+}
+.firefly {
+  animation: glow 2.6s ease-in-out 16 alternate;
+}
+@keyframes glow {
+  from {
+    opacity: 0.25;
+    transform: translate(0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate(8px, -9px);
+  }
+}
+.free-place {
+  fill: none;
+  stroke: #fdf1ea;
+  stroke-width: 2;
+  stroke-dasharray: 4 5;
+}
+.pond-water {
+  transition: transform 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* Was unter dem Bild steht */
+.garden-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 62px;
+  margin-top: 12px;
+}
+.garden-note p {
+  flex: 1;
+  color: var(--muted-on-green);
+  font-size: 15px;
+}
+.garden-note b {
+  display: block;
+  color: var(--cream);
+  font-size: 17px;
+}
+.garden-note a {
+  flex: none;
+  color: var(--cream);
+  font-weight: 600;
+}
+.next-guest {
+  display: grid;
+  grid-template-columns: 60px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 24px;
+  background: var(--green-raised);
+  color: var(--muted-on-green);
+  font-size: 14.5px;
+  text-align: left;
+}
+.next-guest b {
+  display: block;
+  color: var(--cream);
+  font-size: 16px;
+}
+.next-guest progress {
+  --bar: var(--butter);
+  height: 6px;
+  margin-top: 7px;
+  border-radius: 3px;
+}
+.guest-picture {
+  display: block;
+  width: 100%;
+  max-width: 64px;
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+.guest-picture[data-hidden] {
+  filter: brightness(0);
+  opacity: 0.28;
+}
+.next-guest .guest-picture[data-hidden] {
+  filter: brightness(0) invert(1);
+  opacity: 0.35;
+}
+.guest-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+}
+.guest-list li {
+  padding: 10px 6px 12px;
+  border-radius: 22px;
+  background: #fff;
+  font-size: 12.5px;
+  line-height: 1.3;
+  text-align: center;
+  color: var(--muted-on-light);
+}
+.guest-list li[data-hidden] {
+  background: #12382c0d;
+}
+.guest-list b {
+  display: block;
+  color: var(--green);
+  font-size: 14px;
+  hyphens: auto;
+}

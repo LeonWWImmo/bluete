@@ -34,11 +34,17 @@ describe('Eiweissziel beim Training', () => {
     expect(proteinWith({ training: { goal: 'abnehmen', days: [] } })).toBe(160);
   });
 
-  it('steigt bei Nieren- und Sichelzellkrankheit und unter 18 nicht', () => {
+  it('richtet sich auch bei Sichelzellkrankheit nach dem gewählten Ziel', () => {
+    const conditions = { sickleCell: true };
+    expect(proteinWith({ conditions })).toBe(96);
+    expect(proteinWith({ conditions, training: { goal: 'aufbau', days: [] } })).toBe(144);
+    expect(proteinWith({ conditions, training: { goal: 'abnehmen', days: [] } })).toBe(160);
+  });
+
+  it('steigt bei einer Nierenkrankheit und unter 18 nicht', () => {
     const training = { goal: 'abnehmen', days: [] } as const;
     for (const changes of [
       { conditions: { kidneys: true } },
-      { conditions: { sickleCell: true } },
       { conditions: { sickleCell: true, kidneys: true } },
       { birthYear: new Date().getFullYear() - 16 },
     ]) {

@@ -2,6 +2,7 @@ import { useDeferredValue, useState } from 'react';
 import { toMealItem } from '../domain/foods';
 import type { MealItem } from '../domain/meals';
 import { useFoodCatalog } from '../hooks/useFoodCatalog';
+import { unitOf } from '../domain/amounts';
 import { FoodRow } from '../screens/search/FoodRow';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
@@ -40,6 +41,7 @@ export function FoodPicker({ title, initialQuery = '', onChoose, onClose }: Food
             <FoodRow
               name={food.name}
               kcal={food.per100.kcal}
+              unit={unitOf({ foodId: food.id, name: food.name })}
               onChoose={() => onChoose(toMealItem(food))}
             />
           </li>

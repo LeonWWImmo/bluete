@@ -118,7 +118,7 @@ const mayDownload = () => {
   const { connection } = navigator as { connection?: { saveData?: boolean } };
   return navigator.onLine && document.visibilityState === 'visible' && !connection?.saveData;
 };
-const isReady = () => state === 'ready';
+export const isReady = () => state === 'ready';
 
 /** Holt, was noch fehlt. Bricht es ab, geht es beim nächsten Mal dort weiter. */
 async function install(): Promise<void> {
@@ -150,12 +150,13 @@ async function install(): Promise<void> {
 }
 
 /** Lädt das Paket von selbst, nach der Fotoerkennung. */
-export function watchProductPack(): () => void {
+export function watchProductPack(onReady: () => void): () => void {
   let timer = 0;
   let isActive = true;
   const run = async () => {
     if (running || isReady() || !hasCache()) return;
     await install();
+    if (isReady()) onReady();
     if (isActive && !isReady() && mayDownload()) plan(RETRY_MS);
   };
   const plan = (delay = START_DELAY_MS) => {

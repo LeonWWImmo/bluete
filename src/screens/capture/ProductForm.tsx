@@ -3,7 +3,8 @@ import { db } from '../../data/db';
 import { LABEL_KEYS, parseNutritionLabel, type LabelKey } from '../../domain/nutritionLabel';
 import { DRINK_KINDS, typicalValues, type ProductKind } from '../../domain/productKinds';
 import { mapValues, type NutrientValues } from '../../domain/nutrients';
-import { DEFAULT_DRINK_ML, DEFAULT_GRAMS, type Product } from '../../domain/products';
+import { complete, DEFAULT_DRINK_ML, DEFAULT_GRAMS, type Product } from '../../domain/products';
+import { similarFood } from '../../domain/similarFoods';
 import { parseNumber } from '../../domain/numbers';
 import { Segments } from '../../ui/controls';
 import { Sheet } from '../../ui/Sheet';
@@ -62,7 +63,8 @@ export function ProductForm({ start, onSaved, onClose }: ProductFormProps) {
     const per100 = mapValues(
       (key) => (typed as Partial<NutrientValues>)[key] ?? (typical ?? start.per100)?.[key] ?? null,
     ) as NutrientValues;
-    const product: Product = {
+    const similar = similarFood(name, [], per100);
+    const product = complete({
       code: start.code,
       foodId: `ean:${start.code}`,
       name: name.trim(),
@@ -70,7 +72,8 @@ export function ProductForm({ start, onSaved, onClose }: ProductFormProps) {
       per100,
       own: true,
       ...(isDrink && { drink: true }),
-    };
+      ...(similar !== undefined && { similar }),
+    });
     await db.products.put(product);
     onSaved(product);
   };

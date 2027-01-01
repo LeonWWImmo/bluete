@@ -22,6 +22,7 @@ import {
 } from '../domain/nutrients';
 import { supplementTotals } from '../domain/supplements';
 import { usePerson } from '../hooks/usePerson';
+import { hasBirthday } from '../domain/needs';
 import { useRemembered } from '../hooks/useRemembered';
 import { hrefFor } from '../router';
 import { Loading } from '../ui/Loading';
@@ -29,6 +30,7 @@ import { Bloom, Heart } from '../ui/Bloom';
 import { formatList, formatNumber, formatPercent } from '../ui/format';
 import { Icon } from '../ui/Icon';
 import { WidgetSync } from '../ui/WidgetSync';
+import { GardenNews } from './garden/GardenNews';
 import { DrinkSection } from './today/DrinkSection';
 import { ProteinSection } from './today/ProteinSection';
 import { SuggestionSection } from './today/SuggestionSection';
@@ -164,6 +166,22 @@ function OpenMeals({ meals }: { meals: Meal[] }) {
   );
 }
 
+/** Frühere Profile kennen nur das Geburtsjahr, das Alter ist dann ungenau. */
+function BirthdayReminder() {
+  const { profile } = usePerson();
+  if (hasBirthday(profile)) return null;
+  return (
+    <a className="notice" href={hrefFor('bedarf')}>
+      <Icon name="person" size={24} />
+      <span>
+        <b>Wann hast du Geburtstag?</b>
+        Damit Alter und Bedarf stimmen
+      </span>
+      <Icon name="forward" size={18} />
+    </a>
+  );
+}
+
 /** Die Daten gibt es nur auf diesem Handy. Geht es verloren, hilft nur eine Sicherung. */
 function BackupReminder() {
   const status = useLiveQuery(() => backupStatus());
@@ -241,10 +259,12 @@ export function TodayScreen({ day }: { day: string }) {
         )}
       </section>
       <OpenMeals meals={meals} />
+      {isToday && <GardenNews trigger={meals} />}
       {isToday && !selected && <SuggestionSection />}
       {isToday && <WidgetSync />}
       {isToday && !selected && <ProteinSection meals={meals} eaten={totals.protein} />}
       <DrinkSection day={day} meals={meals} />
+      {isToday && <BirthdayReminder />}
       {isToday && <BackupReminder />}
     </main>
   );

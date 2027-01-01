@@ -1,15 +1,35 @@
 import { describe, expect, it } from 'vitest';
-import { allowedGoals, dailyNeeds, micronutrientTargets, type Profile } from './needs';
+import { ageOf, allowedGoals, dailyNeeds, micronutrientTargets, type Profile } from './needs';
 
 const TODAY = new Date(2026, 11, 29);
 const profile: Profile = {
   sex: 'm',
   birthYear: 1997,
+  birthMonth: 1,
+  birthDay: 1,
   heightCm: 180,
   weightKg: 78,
   activity: 1.5,
   goal: 'halten',
 };
+
+describe('ageOf', () => {
+  const born = { birthYear: 2008, birthMonth: 5, birthDay: 14 };
+
+  it.each([
+    [new Date(2026, 11, 31), 18],
+    [new Date(2027, 0, 1), 18],
+    [new Date(2027, 4, 13), 18],
+    [new Date(2027, 4, 14), 19],
+  ])('zählt erst am Geburtstag weiter (%s)', (today, age) => {
+    expect(ageOf(born, today)).toBe(age);
+  });
+
+  it('macht ohne Geburtstag an Neujahr niemanden älter', () => {
+    expect(ageOf({ birthYear: 2008 }, new Date(2026, 11, 31))).toBe(18);
+    expect(ageOf({ birthYear: 2008 }, new Date(2027, 0, 1))).toBe(18);
+  });
+});
 
 describe('dailyNeeds', () => {
   it('rechnet Grundumsatz, Kalorien und Makros', () => {

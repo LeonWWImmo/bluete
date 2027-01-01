@@ -21,8 +21,8 @@ describe('searchProducts', () => {
     vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ hits })));
     const products = await searchProducts('rivella');
     expect(products?.map(({ name, grams }) => [name, grams])).toEqual([
-      ['Rivella Rot', 100],
-      ['Limo, Beispiel', 100],
+      ['Rivella Rot', 330],
+      ['Limo, Beispiel', 330],
     ]);
   });
 

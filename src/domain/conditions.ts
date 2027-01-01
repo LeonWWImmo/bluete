@@ -11,7 +11,7 @@ export interface Conditions {
   drinkMl?: number;
 }
 
-export const hasSickleCellDisease = ({ sickleCell }: Conditions) => sickleCell === true;
+export const hasSickleCellDisease = ({ sickleCell }: Conditions = {}) => sickleCell === true;
 
 export interface Note {
   title: string;

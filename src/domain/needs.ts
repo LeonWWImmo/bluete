@@ -13,6 +13,9 @@ export type Phase = 'periode' | 'ohne' | 'danach';
 export interface Profile extends Avoided {
   sex: Sex;
   birthYear: number;
+  /** 1 bis 12. Fehlt bei Profilen aus der Zeit, als die App nur nach dem Alter fragte. */
+  birthMonth?: number;
+  birthDay?: number;
   heightCm: number;
   weightKg: number;
   /** Faktor auf den Grundumsatz (PAL), etwa 1,2 bis 2,2. */
@@ -56,8 +59,20 @@ const KCAL_PER_G = { protein: 4, carbs: 4, fat: 9 };
 
 const roundTo = (value: number, step: number) => Math.round(value / step) * step;
 
-export const ageOf = (profile: Profile, today = new Date()) =>
-  today.getFullYear() - profile.birthYear;
+type Birthday = Pick<Profile, 'birthYear' | 'birthMonth' | 'birthDay'>;
+
+/** Ohne Geburtstag zählt der letzte Tag des Jahres, sonst würden am Neujahr alle ein Jahr älter. */
+export function ageOf(
+  { birthYear, birthMonth = 12, birthDay = 31 }: Birthday,
+  today = new Date(),
+): number {
+  const month = today.getMonth() + 1;
+  const hadBirthday = month > birthMonth || (month === birthMonth && today.getDate() >= birthDay);
+  return today.getFullYear() - birthYear - (hadBirthday ? 0 : 1);
+}
+
+export const hasBirthday = ({ birthMonth, birthDay }: Birthday) =>
+  birthMonth !== undefined && birthDay !== undefined;
 
 /** Unter 18 Jahren bietet die App bewusst kein Abnehmziel an. */
 export const allowedGoals = (age: number): Goal[] =>

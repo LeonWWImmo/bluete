@@ -1,0 +1,90 @@
+/* Vorrat */
+.pantry-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 16px;
+  border-radius: 22px;
+  background: #fff8;
+  font-weight: 600;
+  text-decoration: none;
+}
+.pantry .tile[data-soon] {
+  background: var(--butter);
+}
+.pantry .tile[data-soon] small {
+  color: var(--green);
+  font-weight: 600;
+}
+.pantry-empty {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin-top: 36px;
+  text-align: center;
+}
+.pantry-empty span {
+  font-size: 44px;
+  letter-spacing: 6px;
+}
+.pantry-empty .button {
+  width: 100%;
+}
+.dishes {
+  display: grid;
+  gap: 8px;
+}
+.dish {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 14px;
+  border-radius: 22px;
+  background: #fff8;
+  color: inherit;
+  font-size: 14.5px;
+  text-align: left;
+  text-decoration: none;
+}
+.dish b {
+  display: block;
+  font-size: 16px;
+  line-height: 1.25;
+}
+.dish progress {
+  --bar: var(--good);
+  height: 5px;
+  margin-top: 7px;
+  border-radius: 3px;
+}
+.dish-signs {
+  font-size: 30px;
+  line-height: 1.2;
+}
+.pantry-sign {
+  display: block;
+  font-size: 46px;
+  line-height: 1.1;
+}
+.pantry-date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 10px 0 14px;
+  font-weight: 600;
+}
+.pantry-date input {
+  min-height: 48px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}

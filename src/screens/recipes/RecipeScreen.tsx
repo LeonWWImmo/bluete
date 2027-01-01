@@ -1,3 +1,4 @@
+import { formatAmount } from '../../domain/amounts';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { db } from '../../data/db';
@@ -62,9 +63,9 @@ function RecipeView({ recipe, onEdit }: { recipe: Recipe; onEdit: () => void }) 
   };
   const shop = async (missing: ReadonlySet<string>) => {
     const count = await addToShopping(
-      recipe.items.flatMap(({ name, grams, drink }, index) =>
+      recipe.items.flatMap((item, index) =>
         missing.has(`z${index}`)
-          ? [{ label: shopName(name), note: `${grams} ${drink ? 'ml' : 'g'}, ${recipe.title}` }]
+          ? [{ label: shopName(item.name), note: `${formatAmount(item)}, ${recipe.title}` }]
           : [],
       ),
     );
@@ -122,10 +123,10 @@ function RecipeView({ recipe, onEdit }: { recipe: Recipe; onEdit: () => void }) 
       </h2>
       <IngredientList
         lines={[
-          ...recipe.items.map(({ name, grams, drink }, index) => ({
+          ...recipe.items.map((item, index) => ({
             key: `z${index}`,
-            name,
-            amount: `${grams} ${drink ? 'ml' : 'g'}`,
+            name: item.name,
+            amount: formatAmount(item),
           })),
           ...(recipe.extras ?? []).map((text) => ({ key: text, name: text })),
         ]}

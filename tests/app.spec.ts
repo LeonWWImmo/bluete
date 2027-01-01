@@ -12,8 +12,9 @@ test.beforeEach(({ page }) => {
 test('Bedarf folgt den Körperdaten', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('slider', { name: 'Gewicht' }).fill('100');
-  await expect(page.getByText('Dein Grundumsatz')).toContainText('949');
-  await page.getByRole('slider', { name: 'Alter' }).fill('16');
+  await expect(page.getByText('Dein Grundumsatz')).toContainText('954');
+  const year = new Date().getFullYear() - 17;
+  await page.getByRole('combobox', { name: 'Jahr' }).selectOption(String(year));
   await expect(page.getByRole('button', { name: 'Abnehmen' })).toHaveCount(0);
 });
 
@@ -547,4 +548,28 @@ test('App ist installierbar und erklärt den Weg', async ({ page, isMobile }, in
   await page.getByRole('button', { name: 'Loslegen' }).click();
   await page.goto('/#/bedarf');
   await expect(page.getByText(/^Version \d+\.\d+\.\d+/)).toBeVisible();
+});
+
+test('Geburtstag statt Alter: bleibt gespeichert und fragt nur, solange er fehlt', async ({
+  page,
+}) => {
+  await start(page);
+  const hint = page.getByRole('link', { name: /Wann hast du Geburtstag/ });
+  await hint.click();
+  const birthday = page.getByRole('group', { name: 'Geburtstag' });
+  await birthday.getByLabel('Jahr').selectOption('2008');
+  await birthday.getByLabel('Monat').selectOption('März');
+  await birthday.getByLabel('Tag').selectOption('31');
+  // Den 31. Februar gibt es nicht, der Tag rückt nach.
+  await birthday.getByLabel('Monat').selectOption('Februar');
+  await expect(birthday.getByLabel('Tag')).toHaveValue('29');
+  await birthday.getByLabel('Monat').selectOption('Mai');
+  await birthday.getByLabel('Tag').selectOption('14');
+  await page.reload();
+  await expect(birthday.getByLabel('Jahr')).toHaveValue('2008');
+  await expect(birthday.getByLabel('Monat')).toHaveValue('5');
+  await expect(birthday.getByLabel('Tag')).toHaveValue('14');
+  await page.goto('/#/heute');
+  await expect(page.getByRole('heading', { name: 'Noch nichts eingetragen' })).toBeVisible();
+  await expect(hint).toHaveCount(0);
 });

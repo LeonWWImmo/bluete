@@ -55,6 +55,7 @@ export function BrandSearch({ query, onChoose }: BrandSearchProps) {
             <FoodRow
               name={product.name}
               kcal={product.per100.kcal}
+              unit={product.drink ? 'ml' : 'g'}
               onChoose={() => void choose(product)}
             />
           </li>

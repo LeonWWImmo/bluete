@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Meal } from './meals';
 import { drinksInMeals } from './drinks';
+import { findFood } from './foods';
 import { VALUE_KEYS } from './nutrients';
 import {
+  complete,
   fullCode,
   packProduct,
   parseProduct,
@@ -96,6 +98,48 @@ describe('parseProduct', () => {
   });
 });
 
+describe('Vitamine und Mineralstoffe, die nicht auf der Packung stehen', () => {
+  const pasta = { 'energy-kcal_100g': 359, proteins_100g: 13, carbohydrates_100g: 71, fat_100g: 2 };
+
+  it('kommen vom ähnlichsten Lebensmittel, die Packung geht vor', () => {
+    const product = found({
+      product_name: 'Spaghetti N.5',
+      categories_tags: ['en:pastas', 'en:spaghetti'],
+      nutriments: { ...pasta, iron_100g: 0.005 },
+    });
+    expect(product.per100.Mg).toBeNull();
+    const { per100, similar } = complete(product);
+    expect(similar).toBe(800);
+    expect(per100.Mg).toBe(findFood(800)?.per100.Mg);
+    expect(per100.Fe).toBe(5);
+    expect(per100.protein).toBe(13);
+  });
+
+  it('trockene und gekochte Ware werden unterschieden', () => {
+    const cooked = {
+      'energy-kcal_100g': 110,
+      proteins_100g: 8,
+      carbohydrates_100g: 16,
+      fat_100g: 1,
+    };
+    const dry = { 'energy-kcal_100g': 340, proteins_100g: 25, carbohydrates_100g: 50, fat_100g: 2 };
+    const name = { product_name: 'Linsen' };
+    expect(found({ ...name, nutriments: cooked }).similar).toBe(1060);
+    expect(found({ ...name, nutriments: dry }).similar).toBe(370);
+  });
+
+  it('bleiben offen, wenn die Werte nicht passen oder es ein Präparat ist', () => {
+    const wrong = { 'energy-kcal_100g': 20, proteins_100g: 1, carbohydrates_100g: 3, fat_100g: 0 };
+    expect(found({ product_name: 'Spaghetti', nutriments: wrong }).similar).toBeUndefined();
+    expect(found({ product_name: 'Whey Isolat Pasta', nutriments: pasta }).similar).toBeUndefined();
+  });
+
+  it('der Name verrät ein Getränk, wenn die Kategorie fehlt', () => {
+    const nutriments = { 'energy-kcal_100g': 42, sugars_100g: 10.6, carbohydrates_100g: 10.6 };
+    expect(found({ product_name: 'Cola', nutriments }).drink).toBe(true);
+  });
+});
+
 describe('Produktpaket', () => {
   it('gibt zurück, was hineinging', () => {
     const product = found({
@@ -104,7 +148,7 @@ describe('Produktpaket', () => {
       nutriments: { 'energy-kcal_100g': 30, sugars_100g: 7.2, salt_100g: 0 },
     });
     const copy = unpackProduct(packProduct(product));
-    expect(copy).toEqual({ ...product, name: 'Eistee Pfirsich' });
+    expect(copy).toEqual(complete({ ...product, name: 'Eistee Pfirsich' }));
     expect(Object.keys(copy.per100)).toHaveLength(VALUE_KEYS.length);
   });
 

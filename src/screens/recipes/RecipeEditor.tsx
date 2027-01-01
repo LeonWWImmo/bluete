@@ -1,3 +1,4 @@
+import { formatAmount, unitOf } from '../../domain/amounts';
 import { useState, type FormEvent } from 'react';
 import type { RecipeDraft } from '../../data/repository';
 import { sumItems, type MealItem } from '../../domain/meals';
@@ -44,7 +45,7 @@ function IngredientSheet(props: IngredientSheetProps) {
     <Sheet label={item.name} onClose={onClose}>
       <h2>{item.name}</h2>
       {text && <p className="hint">Im Rezept: {text}</p>}
-      <GramsInput grams={item.grams} onChange={setGrams} />
+      <GramsInput grams={item.grams} unit={unitOf(item)} onChange={setGrams} />
       <HandPortions item={item} onChange={setGrams} />
       <p className="hint">{formatNumber(sumItems([item]).kcal)} kcal im ganzen Rezept</p>
       <button type="button" className="button" onClick={onClose}>
@@ -158,7 +159,7 @@ export function RecipeEditor({ start, onSave }: RecipeEditorProps) {
                 <b>{item?.name ?? text}</b>
                 {item ? text : isExtra ? 'ohne Nährwerte' : 'Lebensmittel wählen'}
               </span>
-              {item && <span>{item.grams} g</span>}
+              {item && <span>{formatAmount(item)}</span>}
             </button>
             {!item && (
               <button

@@ -2,6 +2,19 @@
 
 Die App aktualisiert sich von selbst. Die eigene Version steht unter «Dein Bedarf», «App».
 
+## 1.8.0 (1. Januar 2027)
+
+- Behoben: Das Alter stieg an Neujahr bei allen um ein Jahr. Jetzt gibst du deinen Geburtstag ein, und das Alter stimmt immer. Bitte einmal nachtragen unter «Dein Bedarf»
+- Behoben: Gewicht und Grösse verstellten sich, wenn der Finger beim Scrollen einen Regler streifte
+- Neu: Dein Garten wächst. Jeder eingetragene Tag ist eine Pflanze, die Sorte zeigt, wovon es besonders viel gab. Jahreszeit, Tageslicht, Baum und Teich verändern sich mit
+- Neu: Zwölf Tiere ziehen nach und nach in den Garten ein und bleiben für immer
+- Neu: Vorrat. Was im Korb liegt, kommt mit einem Tipp nach Hause. Die App zeigt, was bald weg muss und was sich daraus kochen lässt
+- Trinken: Ein Tipp auf die Vase giesst die Blume mit einem Glas. Sie richtet sich auf und blüht beim Trinkziel
+- Gescannte Produkte zeigen jetzt Vitamine und Mineralstoffe. Stehen sie nicht auf der Packung, sind sie nach einem ähnlichen Lebensmittel geschätzt und so beschriftet. Schon Gescanntes wird nachgefüllt
+- Getränke stehen überall in ml oder l statt in g
+- Zutaten, die im Vorrat liegen, sind in Rezepten schon abgehakt
+- Training: Auch mit Sichelzellkrankheit wählst du dein Eiweissziel jetzt selbst
+
 ## 1.7.1 (31. Dezember 2026)
 
 - Behoben: Fiel beim Laden der Produkte eine einzelne Datei aus, blieb der Rest liegen. Jetzt lädt die App weiter und holt das Fehlende nach
